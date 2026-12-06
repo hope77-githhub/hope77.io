@@ -36,8 +36,8 @@ export const MILESTONES_DATA = [
   {
     id: 'm3',
     projectId: 'log-entry-f1',
-    periodKo: '2026.07 – 2026.11',
-    periodEn: '2026.07 – 2026.11',
+    periodKo: '2026.07 – 2026.12',
+    periodEn: '2026.07 – 2026.12',
     titleKo: 'F125 Tool — 실시간 텔레메트리 & AI 음성 엔지니어',
     titleEn: 'F125 Tool — Live Telemetry & AI Voice Engineer',
     shortTitleKo: 'F125 Tool',
@@ -45,10 +45,10 @@ export const MILESTONES_DATA = [
     statusKo: 'Demo 완성',
     statusEn: 'Demo Complete',
     chipType: 'success',
-    summaryKo: '게임 데이터 실시간 분석 & 파인튜닝한 엔지니어 목소리 무전',
-    summaryEn: 'Live game-data analysis & radio in a fine-tuned engineer voice',
-    bodyKo: 'F1 게임이 1초에 60번 보내는 차량 데이터를 받아 코너 · 랩별로 분석하고, 직접 파인튜닝한 레이스 엔지니어 목소리로 제동 · 페이스 · 피트 무전과 질문 답변을 들려주는 데모를 완성했습니다.',
-    bodyEn: 'Completed a demo that analyzes the F1 game\'s 60 Hz car data by corner and lap, and gives braking, pace, and pit calls plus spoken answers in a race-engineer voice I fine-tuned.'
+    summaryKo: '73가지 레이스 상황 팀 라디오 & TV 중계 오버레이',
+    summaryEn: 'Team radio for 73 race situations & a TV broadcast overlay',
+    bodyKo: 'F1 게임이 1초에 60번 보내는 데이터로 73가지 레이스 상황을 판단해, 직접 파인튜닝한 엔지니어 목소리(미리 만든 1,174문장)로 실제 중계 같은 팀 라디오를 들려주고, 게임 화면 위에 TV 중계 그래픽을 그리는 데모를 완성했습니다.',
+    bodyEn: 'Completed a demo that judges 73 race situations from the F1 game\'s 60 Hz data, talks on the team radio like a broadcast in a race-engineer voice I fine-tuned (1,174 pre-made lines), and draws TV broadcast graphics over the game.'
   },
   {
     id: 'm4',

@@ -4,8 +4,8 @@ import f1Img6 from '../assets/images/f1/06_team_radio_setup_board.png';
 import f1Img7 from '../assets/images/f1/07_corner_analysis_silverstone.png';
 import f1Img8 from '../assets/images/f1/08_circuit_map_sectors.png';
 import f1Img9 from '../assets/images/f1/09_practice_setup_analysis.png';
-import f1DemoPoster from '../assets/images/f1/demo_poster.webp';
-import f1DemoVideo from '../assets/videos/f1_demo_silverstone.mp4';
+import f1DemoPoster from '../assets/images/f1/demo_poster_shanghai.webp';
+import f1DemoVideo from '../assets/videos/f1_demo_shanghai_race.mp4';
 import fcoImg1 from '../assets/images/fco/01_boost_stage.png';
 import fcoImg2 from '../assets/images/fco/02_boost_pitch.png';
 import fcoImg3 from '../assets/images/fco/03_boost_team.png';
@@ -845,209 +845,290 @@ A single match holds per-participant \`matchDetail\` (result, possession, cards,
     badgeTextKo: 'Demo 완성',
     badgeTextEn: 'Demo Complete',
     badgeType: 'success',
-    titleKo: 'F125 Tool — 게임 속 F1 차에 붙는 나만의 AI 레이스 엔지니어',
+    titleKo: 'F125 Tool — F1 게임 속 나만의 AI 레이스 엔지니어',
     titleEn: 'F125 Tool — Your Own AI Race Engineer for the F1 Game',
     tabLabelKo: 'F125 Tool',
     tabLabelEn: 'F125 Tool',
-    oneLinerKo: 'F1 게임이 1초에 60번 보내 주는 차량 데이터를 실시간으로 받아 분석하고, 직접 파인튜닝한 레이스 엔지니어 목소리로 무전을 해 주는 심레이싱 코칭 프로그램',
-    oneLinerEn: 'A sim-racing coach that reads the 60-per-second car data sent by the F1 game and talks to you over the radio in a race-engineer voice I fine-tuned myself.',
-    roleKo: '개인 프로젝트 · 전체 기획, 데이터 수신 · 분석 서버, 무전 규칙, 음성 파인튜닝, 대시보드 · 오버레이',
-    roleEn: 'Personal Project · Planning, Data Server, Radio Rules, Voice Fine-Tuning, Dashboard & Overlay',
-    period: '2026.07 – 2026.11 (Demo 완성)',
-    periodEn: '2026.07 – 2026.11 (Demo Complete)',
+    oneLinerKo: 'F1 게임이 1초에 60번 보내는 데이터로 레이스 상황을 판단해, 직접 파인튜닝한 엔지니어 목소리로 실제 F1처럼 팀 라디오를 하고 게임 화면 위에 TV 중계 그래픽을 그려 주는 심레이싱 앱',
+    oneLinerEn: 'A sim-racing app that reads the 60-per-second data from the F1 game, talks to you on the team radio like a real F1 engineer in a voice I fine-tuned, and draws TV broadcast graphics over the game.',
+    roleKo: '개인 프로젝트 · 기획, 데이터 수신 · 분석 서버, 무전 시스템, 음성 파인튜닝, 대시보드 · TV 오버레이',
+    roleEn: 'Personal Project · Planning, Data Server, Radio System, Voice Fine-Tuning, Dashboard & TV Overlay',
+    period: '2026.07 – 2026.12 (Demo 완성)',
+    periodEn: '2026.07 – 2026.12 (Demo Complete)',
     repoUrl: 'https://github.com/hope77-githhub/F125_Personal_RaceEngineer',
-    techStack: ['Python', 'FastAPI', 'UDP Socket (:20777)', 'WebSocket', 'React & SVG', 'GPT-SoVITS (Few-shot Fine-tuning)', 'faster-whisper', 'Electron Overlay'],
+    techStack: ['Python', 'FastAPI', 'UDP (60Hz)', 'WebSocket', 'React', 'Node · Electron Overlay', 'GPT-SoVITS (Few-shot Fine-tuning)', 'Whisper', 'pytest'],
 
     story: {
       problem: {
-        headlineKo: 'F1 게임을 하는 사람에게는, 실제 F1처럼 달리는 중에 귀로 알려 주는 "레이스 엔지니어"가 없었습니다.',
-        headlineEn: 'Players of the F1 game have no race engineer talking in their ear the way real F1 drivers do.',
+        headlineKo: 'F1 게임에는 실제 F1처럼 달리는 중에 무전으로 상황을 알려 주는 레이스 엔지니어가 없습니다.',
+        headlineEn: 'The F1 game has no race engineer on the radio telling you what is going on, the way real F1 drivers have.',
         pointsKo: [
-          '실제 F1 드라이버는 운전에만 집중하고, 피트월의 엔지니어가 무전으로 "앞차와 0.8초, DRS 가능", "이번 랩 박스(피트인)"처럼 필요한 정보를 말해 줍니다.',
-          '게임 화면에도 숫자는 나오지만, **시속 300km로 코너에 들어가면서 작은 숫자를 읽으면 실수가 납니다.**',
-          '주행이 끝난 뒤에도 "어느 코너에서 왜 느렸는지" 알려 주는 사람이 없어, **수만 개의 숫자를 혼자 뒤져야** 했습니다.'
+          '실제 F1 드라이버는 운전에만 집중하고, 엔지니어가 무전으로 **"앞차와 1.3초", "이번 랩 박스", "섹터 3 옐로 플래그"** 처럼 필요한 것만 알려 줍니다.',
+          '게임 화면에도 숫자는 있지만, **시속 300km로 달리면서 작은 숫자를 읽으면 실수가 납니다.**',
+          '달리고 난 뒤에도 **어느 코너에서 왜 느렸는지** 알려 주는 사람이 없습니다.'
         ],
         pointsEn: [
-          'A real F1 driver just drives while the pit-wall engineer radios what matters: "0.8 s to the car ahead, DRS available", "box this lap".',
-          'The game does show numbers, but **reading small figures while braking into a corner at 300 km/h causes mistakes.**',
-          'After a run, nobody explains which corner cost time and why; you are left **digging through tens of thousands of numbers** alone.'
+          'A real F1 driver just drives while the engineer radios only what matters: **"1.3 s to the car ahead", "box this lap", "yellow flag in sector three"**.',
+          'The game does show numbers, but **reading small figures at 300 km/h causes mistakes.**',
+          'After a run, nobody tells you **which corner cost time and why**.'
         ]
       },
       approach: {
-        headlineKo: '게임이 이미 내보내는 차량 데이터를 받아, 판단은 규칙으로 하고 말은 AI 목소리로 하는 "나만의 엔지니어"를 만들기로 했습니다.',
-        headlineEn: 'Take the car data the game already broadcasts and build a personal engineer: rules make the decisions, an AI voice does the talking.',
+        headlineKo: '게임이 내보내는 데이터로 상황을 판단하고, 미리 만든 엔지니어 목소리로 말하게 했습니다. 판단은 규칙, 목소리는 AI입니다.',
+        headlineEn: 'Judge the situation from the data the game broadcasts and speak with pre-made engineer lines: rules decide, AI provides the voice.',
         pointsKo: [
-          'F1 게임은 설정 하나만 켜면 차의 속도 · 기어 · 페달 · 위치 · 타이어 상태를 **1초에 60번** 네트워크로 내보냅니다. 이 데이터를 받아 해석하면 됩니다.',
-          '"제동이 늦었다" 같은 숫자 판단은 빠르고 정확해야 해서 **규칙**으로, 사람처럼 들리는 목소리는 **AI**로 역할을 나눴습니다.',
-          '게임이 그래픽카드를 거의 다 쓰기 때문에, 목소리는 달리는 중에 만들지 않고 **미리 만들어 두기로** 했습니다.'
+          '게임은 설정 하나로 속도 · 위치 · 순위 · 갭 · 타이어 · 깃발 · 페널티를 **1초에 60번** 내보냅니다. 이걸 받아 해석하면 됩니다.',
+          '무전은 **숫자가 틀리면 안 되기** 때문에 상황 판단은 규칙으로 하고, 게임의 실제 값만 말하게 했습니다.',
+          '게임이 그래픽카드를 거의 다 쓰므로, 목소리는 달리는 중에 만들지 않고 **모든 문장을 미리 만들어** 둡니다.'
         ],
         pointsEn: [
-          'With one setting, the F1 game sends speed, gear, pedals, position, and tyre state **60 times per second** over the network; the job is to receive and interpret it.',
-          'Numeric calls such as "you braked late" must be fast and exact, so they use **rules**; sounding human is the job of the **AI**.',
-          'The game uses nearly all of the graphics card, so voice lines are **made in advance** rather than generated mid-race.'
+          'With one setting, the game sends speed, position, places, gaps, tyres, flags, and penalties **60 times per second**; the job is to receive and interpret it.',
+          'A radio call **must never get a number wrong**, so rules make the decisions and only the game\'s real values are spoken.',
+          'The game uses nearly all of the graphics card, so **every line is made in advance** rather than generated mid-race.'
         ]
       },
       method: {
-        headlineKo: '초당 60번 들어오는 차량 데이터, 3분 36초 분량의 목소리 녹음, 24개 서킷의 코너 지도로 만들었습니다.',
-        headlineEn: 'Built from 60 Hz car telemetry, 3 min 36 s of recorded voice, and corner maps for 24 tracks.',
+        headlineKo: '60Hz 텔레메트리, 3분 36초의 목소리 녹음, 24개 서킷의 코너 맵으로 만들었습니다.',
+        headlineEn: 'Built from 60 Hz telemetry, 3 min 36 s of recorded voice, and corner maps for 24 tracks.',
         data: [
           {
-            nameKo: '차량 텔레메트리 (UDP)',
-            nameEn: 'Car telemetry (UDP)',
-            descKo: '속도 · 기어 · 페달 · 위치 · 타이어 상태 등, 게임이 **1초에 60번** 보내는 데이터 묶음(패킷)',
-            descEn: 'Speed, gear, pedals, position, and tyres: data packets the game sends **60 times per second**'
+            nameKo: '게임 텔레메트리 (UDP)',
+            nameEn: 'Game telemetry (UDP)',
+            descKo: '차 상태 · 랩 · 순위 · 세션 · 이벤트(세이프티카, 페널티, 충돌)를 담은 데이터 묶음(패킷), **1초에 60번**',
+            descEn: 'Packets with car state, laps, places, session, and events (safety car, penalties, collisions), **60 per second**'
           },
           {
             nameKo: '서킷 코너 맵 24개',
             nameEn: 'Corner maps for 24 tracks',
-            descKo: '서킷마다 공식 코너 번호와 위치를 정리해, 어느 코너에서 무슨 일이 있었는지 짚는 기준',
-            descEn: 'Official turn numbers and positions for each track, used to pin events to the right corner'
+            descKo: '공식 코너 번호와 위치. "7번 코너에서 시간을 잃었다"처럼 코너를 짚는 기준',
+            descEn: 'Official turn numbers and positions, used to say "we lost the time at turn seven"'
           },
           {
             nameKo: '레이스 엔지니어 목소리 녹음',
             nameEn: 'Race-engineer voice recordings',
-            descKo: '9개 클립, 총 **3분 36초**. 목소리 학습 재료',
-            descEn: '9 clips, **3 min 36 s** in total: the training material for the voice'
+            descKo: '9개 클립, 총 **3분 36초**. 목소리 파인튜닝 재료',
+            descEn: '9 clips, **3 min 36 s** in total: the material for voice fine-tuning'
           }
         ],
         methods: [
           {
             nameKo: '실시간 패킷 해석',
             nameEn: 'Real-time packet decoding',
-            descKo: '게임사가 공개한 형식대로 0과 1을 "속도 287km/h, 7단" 같은 값으로 변환',
-            descEn: 'Turns 0s and 1s into values such as "287 km/h, 7th gear" using the game\'s published format'
+            descKo: '게임사가 공개한 형식대로 0과 1을 "287km/h, 7단, 앞차와 1.3초" 같은 값으로 변환',
+            descEn: 'Turns 0s and 1s into values like "287 km/h, 7th gear, 1.3 s to the car ahead" using the published format'
           },
           {
-            nameKo: '규칙 기반 판단 엔진',
-            nameEn: 'Rule-based decision engine',
-            descKo: '세션 최고 랩과 비교해 기준을 벗어난 순간만 무전 (예: 제동 지점 5~45m 차이, 무전 사이 최소 6초)',
-            descEn: 'Compares with the session\'s best lap and calls only real deviations (e.g. braking point off by 5–45 m, at least 6 s between calls)'
+            nameKo: '상황 감지 + 우선순위 무전',
+            nameEn: 'Situation detection + prioritised radio',
+            descKo: '73가지 상황을 매 순간 확인하고, 급한 무전은 끼어들게, 나머지는 줄을 세워 직선 구간에서 내보냄',
+            descEn: 'Checks 73 situations continuously; urgent calls cut in, the rest queue and go out on a straight'
           },
           {
             nameKo: '퓨샷 음성 파인튜닝 (GPT-SoVITS)',
             nameEn: 'Few-shot voice fine-tuning (GPT-SoVITS)',
             descKo: '이미 말할 줄 아는 AI 모델에 짧은 녹음만 들려줘 "이 사람 목소리"로 맞춤',
-            descEn: 'Nudges a model that already speaks toward one person\'s voice using a short recording'
+            descEn: 'Nudges a model that already speaks toward one person\'s voice with a short recording'
           },
           {
             nameKo: 'AI 받아쓰기로 품질 채점 (Whisper)',
             nameEn: 'AI transcription as a quality check (Whisper)',
             descKo: '만든 음성을 다시 글자로 바꿔, 대본과 가장 같은 결과만 채택',
-            descEn: 'Transcribes each generated line back to text and keeps only the take closest to the script'
+            descEn: 'Transcribes each generated line back and keeps the take closest to the script'
           }
         ]
       },
       solution: {
-        headlineKo: '데이터 받기 → 해석 → 코너별 기록 → 판단 → 무전까지 이어지는 프로그램을 만들고, 대시보드와 TV 중계 오버레이로 보여 줬습니다.',
-        headlineEn: 'I built a program that runs from receiving data through decoding, per-corner logging, decisions, and radio calls, shown on a dashboard and a TV-style overlay.',
+        headlineKo: '데이터 받기 → 상황 판단 → 무전 · 화면까지 이어지는 앱을 만들고, 무전은 실제 중계처럼 들리게, 화면은 끊김 없이 보이게 다듬었습니다.',
+        headlineEn: 'I built an app that runs from receiving data through judging the situation to radio and screens, then tuned the radio to sound like a broadcast and the graphics to move without stutter.',
         flow: [
-          { titleKo: '게임이 데이터 보내기 (초당 60번)', titleEn: 'Game sends data (60 Hz)' },
+          { titleKo: '게임 데이터 받기 (초당 60번)', titleEn: 'Receive game data (60 Hz)' },
           { titleKo: '해석 · 랩 · 코너별 기록', titleEn: 'Decode & log laps / corners' },
-          { titleKo: '엔지니어 두뇌가 상황 판단', titleEn: 'Engineer brain decides' },
-          { titleKo: '파인튜닝한 목소리로 무전', titleEn: 'Radio in the fine-tuned voice' },
-          { titleKo: '대시보드 · TV 오버레이 표시', titleEn: 'Dashboard & TV overlay' }
+          { titleKo: '73가지 상황 판단', titleEn: 'Judge 73 situations' },
+          { titleKo: '우선순위대로 무전', titleEn: 'Radio by priority' },
+          { titleKo: '대시보드 · TV 오버레이', titleEn: 'Dashboard & TV overlay' }
         ],
         pointsKo: [
-          '2랩부터 코너를 빠져나올 때마다 이번 세션 가장 빠른 랩과 제동 지점을 비교해 **"제동이 13m 빨랐어"**처럼 바로 알려 줍니다. 레이스에서는 페이스 · 앞차 간격 · 피트인 시점도 알려 줍니다.',
-          '"앞차 잡을 수 있어?", "언제 피트인 해야 해?" 같은 **7가지 질문**에 지금 데이터로 계산한 숫자와 함께 음성으로 답합니다. (한국어 · 영어)',
-          '무전 · 답변 문장 **639개를 미리 만들어 두고** 상황에 맞는 파일만 골라 재생해, 게임이 끊기지 않고 무전이 바로 나옵니다.',
-          '세이프티카 · 피트인 랩은 비교에서 빼고 무전 사이에 간격을 두어 **엉뚱한 무전이 나오지 않게** 했습니다.'
+          '**포메이션 랩부터 체커 플래그까지 73가지 상황**에 반응합니다. 순위 변동, 앞 · 뒤차 갭과 그 변화, 앞차보다 빠른 섹터, 피트 타이밍과 복귀 예상 순위, 세이프티카 · 깃발, 페널티, 손상, 날씨, 남은 랩까지 다룹니다.',
+          '**실제 팀 라디오처럼**: 세이프티카 · 피트인 같은 급한 무전은 말하던 무전을 끊고 들어오고, 나머지는 줄을 서서 직선 구간에서 중요한 순서대로 나옵니다. 너무 늦어진 무전은 버립니다.',
+          '**숫자는 언제나 게임의 실제 값**입니다. 그 값에 맞는 녹음 문장이 없으면 비슷한 숫자로 바꾸지 않고, 그 부분을 말하지 않습니다.',
+          '**TV 오버레이는 끊김 없이**: 데이터가 고르게 도착하지 않아도 화면을 그릴 때마다 값을 보간 · 예측해 속도 · RPM · 갭 · 랩 시계가 부드럽게 움직입니다.',
+          '**데이터가 없으면 조용히**: 게임 데이터가 끊기면 무전을 멈추고, 3초 뒤 오버레이를 숨깁니다.'
         ],
         pointsEn: [
-          'From lap 2, after every corner it compares the braking point with the session\'s fastest lap and says things like **"braking was 13 m early"**; in races it also covers pace, the gap ahead, and when to pit.',
-          '**Seven questions** such as "Can I catch the car ahead?" or "When should I pit?" are answered by voice with numbers computed from live data (Korean or English).',
-          '**639 radio and answer lines are pre-made**, and the app just picks and plays the right one, so calls come instantly without stuttering the game.',
-          'Safety-car and pit laps are excluded and calls are spaced out, so **no nonsense calls go out**.'
+          '**73 situations from the formation lap to the chequered flag**: places, the gap ahead and behind and how it changes, sectors where you are quicker than the car ahead, pit timing and rejoin position, safety car and flags, penalties, damage, weather, and laps to go.',
+          '**Like real team radio**: urgent calls such as safety car or box cut in over the current call; the rest queue and go out on a straight in order of importance. Calls that have waited too long are dropped.',
+          '**Numbers are always the game\'s real values.** If there is no recorded sentence for a value, it is left out instead of being rounded to a nearby one.',
+          '**A TV overlay without stutter**: even when data arrives unevenly, every frame interpolates and briefly predicts values, so speed, RPM, gaps, and the lap clock move smoothly.',
+          '**Silent without data**: the radio stops when game data stops, and the overlay hides after 3 seconds.'
         ]
       },
       result: {
-        headlineKo: '실제 주행 중에 엔지니어가 데이터를 근거로 말을 거는 데모를 완성했습니다.',
-        headlineEn: 'I completed a working demo in which the engineer talks to you during a real run, backed by live data.',
+        headlineKo: '실제 레이스 중에 엔지니어가 데이터를 근거로 무전하고, TV 중계 그래픽이 함께 움직이는 데모를 완성했습니다.',
+        headlineEn: 'I completed a demo in which the engineer radios you during a real race, backed by live data, with TV graphics moving alongside.',
         metrics: [
           {
-            valueKo: '초당 60회',
-            valueEn: '60 per second',
-            labelKo: '실시간으로 받아 해석하는 게임 데이터',
-            labelEn: 'Game data received and decoded live',
-            noteKo: '실제 게임 연결 · 녹화 주행 리플레이 모두 지원',
-            noteEn: 'Works live or on recorded replays'
+            valueKo: '73가지',
+            valueEn: '73',
+            labelKo: '무전으로 반응하는 레이스 상황',
+            labelEn: 'Race situations the radio responds to',
+            noteKo: '포메이션 랩 ~ 체커 플래그, 우선순위 5단계',
+            noteEn: 'Formation lap to chequered flag, five priority levels'
           },
           {
-            valueKo: '3분 36초 → 639개',
-            valueEn: '3:36 → 639 lines',
-            labelKo: '녹음 분량 → 만든 무전 · 답변 음성',
-            labelEn: 'Recording length → radio and answer lines',
-            noteKo: '집 그래픽카드(RTX 3070 8GB)로 몇 분 만에 학습',
-            noteEn: 'Trained in minutes on a home RTX 3070 (8 GB)'
+            valueKo: '1,174문장',
+            valueEn: '1,174 lines',
+            labelKo: '미리 만든 엔지니어 음성 (56분)',
+            labelEn: 'Pre-made engineer lines (56 min)',
+            noteKo: '3분 36초 녹음으로 파인튜닝, 집 그래픽카드(RTX 3070 8GB)',
+            noteEn: 'Fine-tuned from 3 min 36 s of audio on a home RTX 3070 (8 GB)'
           },
           {
-            valueKo: '0.92',
-            valueEn: '0.92',
+            valueKo: '0.93',
+            valueEn: '0.93',
             labelKo: '생성 음성과 대본의 평균 일치율',
             labelEn: 'Average match between generated voice and script',
-            noteKo: '1에 가까울수록 대본과 똑같이 발음',
-            noteEn: 'Closer to 1 means closer to the script'
+            noteKo: 'Whisper 받아쓰기로 채점, 1에 가까울수록 대본과 같음',
+            noteEn: 'Scored by Whisper transcription; closer to 1 is closer to the script'
           },
           {
-            valueKo: '24개 · 7종',
-            valueEn: '24 · 7',
-            labelKo: '코너 맵을 갖춘 서킷 · 엔지니어에게 할 수 있는 질문',
-            labelEn: 'Tracks with corner maps · questions you can ask'
+            valueKo: '115개',
+            valueEn: '115',
+            labelKo: '통과한 자동 테스트',
+            labelEn: 'Automated tests passing',
+            noteKo: '상황별 무전, 랩 디브리프, 음성 파일 누락 검사',
+            noteEn: 'Radio situations, lap debrief, missing voice files'
           }
         ],
         pointsKo: [
-          '실버스톤 실제 주행 데모 영상(약 1분 40초)에서 TV 중계 오버레이와 엔지니어 무전이 함께 동작하는 모습을 볼 수 있습니다. (아래 기술 상세의 "데모 · 화면")'
+          '상하이 레이스 데모 영상(57초)에서 추월 · 옐로 플래그 · 타이어 온도 무전이 TV 오버레이와 함께 나오는 모습을 볼 수 있습니다. (아래 기술 상세의 "데모 · 화면")'
         ],
         pointsEn: [
-          'The Silverstone demo video (about 1 min 40 s) under "Demo & screens" below shows the TV overlay and engineer radio working together in a real run.'
+          'The Shanghai race demo (57 s) under "Demo & screens" below shows overtake, yellow-flag, and tyre-temperature calls together with the TV overlay.'
         ]
       }
     },
 
     sections: [
       {
+        titleKo: '데모 영상 & 화면',
+        titleEn: 'Demo Video & Screens',
+        tocKo: '데모 · 화면',
+        tocEn: 'Demo & screens',
+        highlight: true,
+        contentKo: `### 상하이 레이스 — 엔지니어 무전과 TV 중계 그래픽
+상하이 20랩 레이스의 2~3랩을 레드불로 달린 장면입니다. 차를 뺀 화면의 모든 것(순위표, 랩 카드, 무전 카드, 헤일로 HUD, 엔지니어 목소리)은 이 앱이 게임 데이터로 만든 것입니다. **소리를 켜고 보세요.**
+
+### 영상에서 보이고 들리는 것
+- **0:04** 추월해서 11위, 오른쪽에 무전 카드 — "Good move, that is the place. Position eleven. Keep it going."
+- **0:24** 다른 드라이버의 패스티스트 랩 배너
+- **0:30** 순위표에 옐로 플래그 — "Yellow flag in sector three. No overtaking, be ready to lift."
+- **0:38** 초반이라 타이어가 차가움 — "The tyres are cold. Push harder to bring the temperature up."`,
+        contentEn: `### Shanghai Race — Engineer Radio and TV Broadcast Graphics
+Laps 2–3 of a 20-lap race at Shanghai in the Red Bull. Everything on screen except the car (timing tower, lap card, radio card, halo HUD, the engineer's voice) is made by this app from the game's data. **Turn the sound on.**
+
+### What You See and Hear
+- **0:04** Overtake into P11, radio card on the right — "Good move, that is the place. Position eleven. Keep it going."
+- **0:24** Fastest-lap banner for another driver
+- **0:30** Yellow flag in the tower — "Yellow flag in sector three. No overtaking, be ready to lift."
+- **0:38** Cold tyres early in the race — "The tyres are cold. Push harder to bring the temperature up."`,
+        video: {
+          src: f1DemoVideo,
+          poster: f1DemoPoster,
+          titleKo: '데모 영상 — 상하이 레이스 2~3랩 (57초)',
+          titleEn: 'Demo Video — Shanghai Race, Laps 2–3 (57 s)',
+          descKo: '추월 · 옐로 플래그 · 타이어 온도 무전이 나오고, 순위표 갭이 앞차 간격과 선두 대비 갭으로 번갈아 바뀝니다. 헤일로 HUD는 속도 · 기어 · RPM · 페달 · 배터리 · 다음 코너를 보여 줍니다.',
+          descEn: 'Overtake, yellow-flag, and tyre-temperature calls; the tower alternates between interval and gap to the leader; the halo HUD shows speed, gear, RPM, pedals, battery, and the next turn.'
+        },
+        screenshots: [
+          {
+            src: f1Img5,
+            titleKo: '1. TV 중계 오버레이 · 헤일로 HUD',
+            titleEn: '1. TV Broadcast Overlay & Halo HUD',
+            descKo: '게임 화면 위에 투명하게 그리는 중계 그래픽만 따로 본 모습입니다. 순위표(랩 수 · 갭 · 타이어), 패스티스트 랩 배너, 섹터 카드, 헤일로 HUD(속도 · 기어 · RPM · 페달 · 배터리 · 오버테이크 · 액티브 에어로 · 다음 코너)가 모두 게임 데이터로 움직입니다.',
+            descEn: 'The broadcast graphics on their own: timing tower (laps, gaps, tyres), fastest-lap banner, sector card, and the halo HUD (speed, gear, RPM, pedals, battery, overtake, active aero, next turn), all driven by the game\'s data.'
+          },
+          {
+            src: f1Img1,
+            titleKo: '2. 시작 화면 — 실시간 연결 & 리플레이',
+            titleEn: '2. Start Screen — Live & Replay',
+            descKo: '실시간 게임 연결과 녹화 주행 리플레이 중 고르고, 한 · 영, km/h · mph, 엔지니어 무전, TV 오버레이를 켜고 끕니다.',
+            descEn: 'Choose the live game or a recorded replay, language, units, engineer radio, and the TV overlay.'
+          },
+          {
+            src: f1Img6,
+            titleKo: '3. 랩 기록 · 셋업 · 팀 라디오 패널',
+            titleEn: '3. Lap History, Setup & Team Radio Panel',
+            descKo: '랩별 기록과 베스트 대비 차이, 고른 랩의 코너 카드, 차량 셋업과 타이어 마모를 보여 줍니다. 팀 라디오 패널에는 방금 나간 무전과 근거 숫자, 엔지니어에게 질문하는 버튼이 있습니다.',
+            descEn: 'Lap history with deltas, per-corner cards for the chosen lap, car setup, and tyre wear. The team radio panel shows the latest call with its numbers and the ask-the-engineer buttons.'
+          },
+          {
+            src: f1Img7,
+            titleKo: '4. 코너별 분석 표',
+            titleEn: '4. Turn-by-Turn Table',
+            descKo: '모든 코너를 실제 이름과 함께 진입 · 정점 · 탈출 속도, 기어, 페달, 제동 지점, 최대 횡G, 앞차 대비 시간으로 정리하고 랩을 바꿔 가며 비교합니다.',
+            descEn: 'Every corner by name with entry / apex / exit speed, gear, pedals, braking point, peak lateral G, and time vs the car ahead, switchable by lap.'
+          },
+          {
+            src: f1Img8,
+            titleKo: '5. 서킷 맵 · 섹터',
+            titleEn: '5. Circuit Map & Sectors',
+            descKo: '주행 라인 위의 코너 번호를 누르면 그 코너 기록이 열리고, 오른쪽에는 랩별 섹터 기록과 경쟁 차 대비 섹터 차이가 나옵니다.',
+            descEn: 'Click a turn number on the racing line to open its data; sector times per lap and deltas against a rival on the right.'
+          },
+          {
+            src: f1Img9,
+            titleKo: '6. 프랙티스 셋업 분석',
+            titleEn: '6. Practice Setup Analysis',
+            descKo: '내 베스트 랩을 가장 빠른 차와 비교해 최고 속도와 저 · 중 · 고속 코너 속도 차이를 보여 주고, 타이어 공기압 · 윙 · 밸런스를 "유지 / 변경 추천"으로 판정해 바꿀 값을 제안합니다.',
+            descEn: 'Compares my best lap with the fastest car (top speed and slow / medium / fast corners), rates tyre pressure, wing, and balance as keep or change, and suggests new values.'
+          }
+        ]
+      },
+      {
         titleKo: '만든 기능',
         titleEn: 'What I Built',
         tocKo: '기능',
         tocEn: 'Features',
-        contentKo: `### 1. 실시간 대시보드
-- 지금 속도 · 기어 · 페달, 랩별 기록, 코너별 진입 · 정점 · 탈출 속도와 제동 지점을 보여 줍니다. 녹화한 주행을 1~4배속으로 다시 볼 수도 있습니다.
+        contentKo: `### 1. 엔지니어 무전 — 73가지 레이스 상황
+- **출발 · 순위**: 포메이션 랩, 첫 랩에서 얻거나 잃은 순위, 추월하거나 추월당했을 때, 앞차가 피트인해서 오른 순위.
+- **갭 · 배틀**: 앞 · 뒤차 갭과 지난 랩 대비 변화, 앞차보다 빠른 섹터, 상대 타이어. 1초 안이면 매 랩 공격 · 방어 조언(2026 규정은 오버테이크 모드, 이전 규정은 DRS).
+- **피트**: 타이어 마모, 피트 윈도우, "Box, box"와 복귀 예상 순위, 뒤차의 언더컷.
+- **세이프티카 · 깃발 · 페널티**: SC · VSC, 옐로(어느 섹터인지) · 블루 · 레드 플래그, 트랙 리밋 경고, 타임 페널티.
+- **차량 · 날씨 · 남은 랩**: 스핀, 손상, 연료, 배터리, 타이어 온도, 비 예보와 타이어 교체, 마지막 랩, 순위별 체커 무전.
 
-### 2. 엔지니어 자동 무전
-- 프랙티스 · 퀄리파잉 · 레이스를 스스로 알아보고, 상황에 맞춰 말합니다.
-- **코너 제동**: 2랩부터, 코너를 빠져나오면 이번 세션 가장 빠른 랩과 제동 지점을 비교해 "제동이 13m 빨랐어"처럼 알려 줍니다.
-- **페이스 · 앞차 간격 · 피트**: 랩 타임이 좋아지거나 떨어지면, 앞차와의 간격, 타이어가 많이 닳아 피트인할 때를 알려 줍니다.
-- **프랙티스 셋업 분석**: 내 베스트 랩을 프랙티스 기준 차(다른 차 최고 기록)와 비교해 최고 속도와 저속 · 중속 · 고속 코너별 속도 차이를 보여 주고, 타이어 공기압 · 윙 · 밸런스를 항목마다 "유지 / 변경 추천"으로 판정해 "FL 27 → 27.4 psi"처럼 바꿀 값을 제안합니다.
-- **팀 라디오 패널**: 방금 나간 무전을 "7랩 제동 지점 vs 기준 랩"처럼 근거 숫자와 함께 자막으로 보여 줍니다.
-- 무전끼리는 최소 6초 간격을 두고, 세이프티카 · 피트인 랩은 비교에서 빼서 엉뚱한 무전이 나오지 않게 했습니다.
+### 2. 랩 디브리프
+- 랩을 마치면 베스트보다 몇 초 느렸는지, 어느 섹터 · 코너에서 **왜**(브레이킹이 늦음 · 이름, 코너 속도, 탈출) 잃었는지 말해 줍니다.
 
-### 3. 엔지니어에게 물어보기
-- "1등 하려면 어떻게 해야 해?", "앞차 잡을 수 있어?", "어디서 시간을 잃고 있어?", "언제 피트인 해야 해?" 같은 7가지 질문에 지금 데이터로 계산한 숫자와 함께 음성으로 답합니다. (한국어 · 영어 질문 모두 가능)
+### 3. 엔지니어에게 질문
+- "앞차 잡을 수 있어?", "어디서 시간을 잃고 있어?", "언제 피트인 해야 해?" 등 **7가지 질문**에 지금 데이터로 계산한 답을 음성으로 들려줍니다. (한국어 · 영어)
 
-### 4. 24개 서킷 코너 맵
-- 서킷마다 공식 코너 번호와 위치를 정리해, 어느 코너에서 무슨 일이 있었는지 정확히 짚을 수 있습니다.
+### 4. TV 중계 오버레이
+- 순위표의 갭이 **5초마다 앞차 간격 ↔ 선두 대비 갭**으로 바뀌고, 한 바퀴 뒤진 차는 **+1 LAP**으로 표시합니다.
+- 엔지니어가 말하는 동안 **무전 카드**가 뜨고, 문장은 무전 차임이 울리는 사이 빠르게 채워져 목소리가 시작될 때 이미 완성돼 있습니다.
+- 헤일로 HUD는 팀마다 차에 자동으로 맞춰지고, 차가 피트에 있거나 데이터가 끊기면 알아서 숨습니다.
 
-### 5. TV 중계 오버레이
-- 게임 화면 위에 실제 중계처럼 순위표, 랩 카드, 속도 · 기어 · 페달 HUD를 투명하게 그립니다. 오픈소스 오버레이(MIT)를 가져와 우리 데이터와 연결했습니다.`,
-        contentEn: `### 1. Live Dashboard
-- Speed, gear, pedals, lap history, and per-corner entry / apex / exit speed and braking point; recorded runs replay at 1–4x.
+### 5. 대시보드 · 리플레이
+- 랩 · 섹터 기록, 타이어, 셋업, 코너별 분석 표(앞차 · 선두와 비교), 프랙티스 셋업 분석, 24개 서킷 코너 맵. 녹화한 주행은 게임 없이 리플레이로 다시 봅니다.`,
+        contentEn: `### 1. Engineer Radio — 73 Race Situations
+- **Start & places**: formation lap, places won or lost on lap one, overtakes made or suffered, places gained when the car ahead pits.
+- **Gaps & battles**: the gap ahead and behind and its change since last lap, sectors where you are quicker than the car ahead, the rival's tyres; within 1 s, attack / defend advice every lap (overtake mode under 2026 rules, DRS before).
+- **Pit**: tyre wear, the pit window, "Box, box" with the rejoin position, an undercut from behind.
+- **Safety car, flags, penalties**: SC / VSC, yellow (with the sector), blue and red flags, track-limit warnings, time penalties.
+- **Car, weather, laps to go**: spins, damage, fuel, battery, tyre temperature, rain and tyre changes, last lap, a finish call for every position.
 
-### 2. Automatic Engineer Radio
-- Detects practice / qualifying / race and talks accordingly.
-- **Corner braking**: from lap 2, after each corner it compares the braking point with the session's fastest lap ("braking was 13 m early").
-- **Pace, gap, pit calls**: pace gains or drops, the gap ahead, and when worn tyres mean it's time to pit.
-- **Practice setup analysis**: compares my best lap with the practice reference car (the best rival time) for top speed and slow / medium / fast corner speeds, rates tyre pressure, wing, and balance as "keep" or "change", and suggests values such as "FL 27 → 27.4 psi".
-- **Team radio panel**: shows each call as a caption with the numbers behind it (e.g. lap 7 braking point vs the reference lap).
-- At least 6 seconds between calls; safety-car and pit laps are excluded so no false calls go out.
+### 2. Lap Debrief
+- After a lap: how far off the best it was, and in which sector and turn the time went and **why** (late or early braking, corner speed, exit).
 
 ### 3. Ask the Engineer
-- Seven questions such as "How can I win?", "Can I catch the car ahead?", "Where am I losing time?", and "When should I pit?" are answered by voice with the numbers behind them (Korean or English).
+- **Seven questions** such as "Can I catch the car ahead?", "Where am I losing time?", and "When should I pit?" are answered by voice from live data (Korean or English).
 
-### 4. Corner Maps for 24 Tracks
-- Official turn numbers and positions for every track, so events are pinned to the right corner.
+### 4. TV Broadcast Overlay
+- The tower's gap column alternates **every 5 s between interval and gap to the leader**; lapped cars show **+1 LAP**.
+- A **radio card** opens while the engineer speaks; its text fills in during the radio chime, so it is complete when the voice starts.
+- The halo HUD fits each team's car automatically and hides in the pits or when data stops.
 
-### 5. TV Broadcast Overlay
-- A transparent broadcast-style timing tower, lap card, and speed / gear / pedal HUD over the game, built by connecting an open-source (MIT) overlay to our data.`
+### 5. Dashboard & Replay
+- Lap and sector times, tyres, setup, a turn-by-turn table against the car ahead and the leader, practice setup analysis, and corner maps for 24 tracks. Recorded runs replay without the game.`
       },
       {
         titleKo: '시스템 구조 — 데이터가 무전이 되기까지',
@@ -1055,21 +1136,21 @@ A single match holds per-participant \`matchDetail\` (result, possession, cards,
         tocKo: '구조',
         tocEn: 'Architecture',
         contentKo: `### 데이터가 무전이 되기까지 5단계
-1. **받기**: 게임이 1초에 60번 보내는 데이터 묶음(패킷)을 내 PC의 Python 서버가 받습니다. 편지가 쉬지 않고 쏟아지는 우체통이라고 생각하면 됩니다.
-2. **해석하기**: 패킷은 0과 1로 된 정해진 모양이라, 게임 회사가 공개한 형식대로 잘라 "속도 287km/h, 기어 7단, 브레이크 0%" 같은 값으로 바꿉니다.
-3. **기록하기**: 차 위치를 코너 맵과 맞춰 보면서 랩마다, 코너마다 제동 지점 · 최저 속도 · 탈출 속도를 정리합니다.
-4. **판단하기**: '엔지니어 두뇌'가 정해 둔 규칙으로 지금 무전할 일이 있는지 결정합니다. 판단은 빠르고 정확해야 해서 AI가 아닌 규칙으로 만들었습니다.
-5. **말하기 · 보여 주기**: 미리 만들어 둔 목소리 파일을 골라 재생하고, 같은 내용을 대시보드와 TV 오버레이에 보여 줍니다.
+1. **받기**: 게임이 1초에 60번 보내는 데이터 묶음(패킷)을 내 PC의 Python 서버가 받습니다. 받자마자 TV 오버레이에도 그대로 넘겨, 오버레이는 분석을 기다리지 않습니다.
+2. **해석하기**: 게임사가 공개한 형식대로 0과 1을 "287km/h, 7단, 앞차와 1.3초" 같은 값으로 바꿉니다.
+3. **기록하기**: 차 위치를 코너 맵과 맞춰 랩마다, 코너마다 제동 지점 · 최저 속도 · 탈출 속도를 정리합니다.
+4. **판단하기**: 매 순간 게임 상태를 한 장의 스냅샷으로 만들고, 73가지 상황 중 지금 말할 것이 있는지 규칙으로 확인합니다. 무전 디렉터가 우선순위를 정해 끼어들지, 줄을 설지 결정합니다.
+5. **말하기 · 보여 주기**: 무전 차임 뒤에 미리 만든 문장을 재생하고, 같은 내용을 대시보드 자막과 TV 오버레이의 무전 카드로 보여 줍니다.
 
-> 핵심 설계: **판단은 규칙으로, 목소리는 AI로.** 숫자 판단은 규칙이 더 정확하고, 사람 같은 목소리는 AI가 잘합니다.`,
+> 핵심 설계: **판단은 규칙으로, 목소리는 AI로.** 숫자는 규칙이 정확하고, 사람 같은 목소리는 AI가 잘합니다.`,
         contentEn: `### Five Steps from Data to Radio
-1. **Receive**: the Python server on my PC catches the data packets the game sends 60 times per second — like a mailbox that never stops filling.
-2. **Decode**: packets are fixed patterns of 0s and 1s; following the game's published format turns them into values like "287 km/h, 7th gear, 0% brake".
+1. **Receive**: the Python server on my PC catches the packets the game sends 60 times per second and passes each one straight to the TV overlay, so the overlay never waits for the analysis.
+2. **Decode**: following the game's published format, 0s and 1s become values like "287 km/h, 7th gear, 1.3 s to the car ahead".
 3. **Record**: matching the car's position to the corner map, it logs braking point, minimum speed, and exit speed for every corner of every lap.
-4. **Decide**: the "engineer brain" checks fixed rules to see whether something is worth saying. Decisions must be fast and exact, so they use rules, not AI.
-5. **Speak & show**: it plays a pre-made voice clip and shows the same message on the dashboard and TV overlay.
+4. **Decide**: the game state becomes a snapshot many times a second, and rules check which of the 73 situations is worth a call. The radio director sets the priority: cut in, or queue.
+5. **Speak & show**: after the radio chime it plays the pre-made line and shows the same words as a dashboard caption and a radio card on the TV overlay.
 
-> Key design: **rules for decisions, AI for the voice.** Rules are more exact with numbers; AI is better at sounding human.`,
+> Key design: **rules for decisions, AI for the voice.** Rules are exact with numbers; AI is better at sounding human.`,
         architectureDiagrams: [
           {
             id: 'diag-system-runtime',
@@ -1080,23 +1161,23 @@ A single match holds per-participant \`matchDetail\` (result, possession, cards,
             defaultScale: 0.75,
             mermaidChart: `flowchart TD
     subgraph Input["입력"]
-        G["F1 25 게임<br/>차 상태를 1초에 60번 전송<br/>(UDP 20777)"]
-        RP["녹화한 주행 파일<br/>(리플레이 모드)"]
+        G["F1 25 게임<br/>데이터를 1초에 60번 전송<br/>(UDP 20777)"]
+        RP["녹화한 주행 파일<br/>(리플레이)"]
     end
 
     subgraph Server["내 PC의 Python 서버 (FastAPI)"]
-        L["① 수신기<br/>데이터 묶음(패킷) 받기"]
-        P["② 해석기<br/>0과 1 → 속도 · 기어 · 위치 · 타이어"]
-        C["코너 맵 24개<br/>(서킷별 공식 코너 번호)"]
-        S["③ 기록 관리자<br/>랩 · 코너 · 타이어 정리"]
-        B["④ 엔지니어 두뇌<br/>규칙으로 무전 · 답변 결정"]
-        V["⑤ 음성 창고<br/>미리 만든 목소리 639개"]
+        L["① 수신기<br/>패킷 받기"]
+        P["② 해석기<br/>0과 1 → 속도 · 순위 · 갭 · 깃발"]
+        C["코너 맵 24개"]
+        S["③ 기록 관리자<br/>랩 · 코너 · 타이어"]
+        B["④ 무전 디렉터<br/>73가지 상황 · 우선순위"]
+        V["⑤ 음성 창고<br/>미리 만든 문장 1,174개"]
     end
 
     subgraph Screens["보고 듣는 곳"]
-        O["TV 중계 오버레이<br/>(게임 화면 위에 표시)"]
-        D["웹 대시보드<br/>(React · 실시간 WebSocket)"]
-        H["엔지니어 무전<br/>음성 + 자막 + 근거 숫자"]
+        D["웹 대시보드<br/>(React · WebSocket)"]
+        H["엔지니어 무전<br/>차임 + 음성 + 자막"]
+        O["TV 중계 오버레이<br/>(게임 화면 위)"]
     end
 
     G --> L
@@ -1105,26 +1186,27 @@ A single match holds per-participant \`matchDetail\` (result, possession, cards,
     C --> S
     S --> B --> V --> H
     S -- "실시간 전송" --> D
-    L -- "같은 데이터 복사 (20778)" --> O`,
+    L -- "받자마자 전달 (20778)" --> O
+    H -- "무전 카드" --> O`,
             mermaidChartEn: `flowchart TD
     subgraph Input["Input"]
-        G["F1 25 game<br/>sends car state 60 times per second<br/>(UDP 20777)"]
-        RP["Recorded run files<br/>(replay mode)"]
+        G["F1 25 game<br/>sends data 60 times per second<br/>(UDP 20777)"]
+        RP["Recorded run files<br/>(replay)"]
     end
 
     subgraph Server["Python Server on My PC (FastAPI)"]
-        L["① Receiver<br/>catches data packets"]
-        P["② Decoder<br/>0s and 1s → speed · gear · position · tyres"]
-        C["24 corner maps<br/>(official turn numbers)"]
-        S["③ Recorder<br/>organizes laps · corners · tyres"]
-        B["④ Engineer brain<br/>rules decide radio · answers"]
-        V["⑤ Voice library<br/>639 pre-made clips"]
+        L["① Receiver<br/>catches packets"]
+        P["② Decoder<br/>0s and 1s → speed · places · gaps · flags"]
+        C["24 corner maps"]
+        S["③ Recorder<br/>laps · corners · tyres"]
+        B["④ Radio director<br/>73 situations · priorities"]
+        V["⑤ Voice library<br/>1,174 pre-made lines"]
     end
 
     subgraph Screens["Where You See and Hear It"]
-        O["TV broadcast overlay<br/>(drawn over the game)"]
-        D["Web dashboard<br/>(React · live WebSocket)"]
-        H["Engineer radio<br/>voice + caption + numbers"]
+        D["Web dashboard<br/>(React · WebSocket)"]
+        H["Engineer radio<br/>chime + voice + caption"]
+        O["TV broadcast overlay<br/>(over the game)"]
     end
 
     G --> L
@@ -1133,60 +1215,69 @@ A single match holds per-participant \`matchDetail\` (result, possession, cards,
     C --> S
     S --> B --> V --> H
     S -- "live stream" --> D
-    L -- "copies the same data (20778)" --> O`
+    L -- "forwarded on arrival (20778)" --> O
+    H -- "radio card" --> O`
           },
           {
             id: 'diag-f1-radio',
             tabTitleKo: '무전이 나오기까지',
             tabTitleEn: 'How a Radio Call Happens',
-            titleKo: '무전이 나오기까지 — 지켜보기 → 판단하기 → 말하기',
-            titleEn: 'How a Radio Call Happens — Watch → Decide → Speak',
+            titleKo: '무전이 나오기까지 — 지켜보기 → 판단하기 → 순서 정하기 → 말하기',
+            titleEn: 'How a Radio Call Happens — Watch → Decide → Order → Speak',
             defaultScale: 0.85,
             mermaidChart: `flowchart TD
     subgraph Watch["1. 지켜보기"]
         direction LR
-        W1["코너를 빠져나옴"] ~~~ W2["한 랩을 마침"] ~~~ W3["타이어 마모 · 앞차 간격 변화"]
+        W1["게임 상태 스냅샷<br/>순위 · 갭 · 타이어 · 깃발"] ~~~ W2["게임 이벤트<br/>세이프티카 · 페널티 · 충돌"]
     end
     subgraph Ask["드라이버가 물어볼 때"]
         direction LR
-        Q1["질문 입력 · 버튼<br/>(앞차 잡을 수 있어?)"] --> Q2["질문 종류 알아보기<br/>(키워드)"] --> Q3["지금 데이터로 답 계산"]
+        Q1["질문 · 버튼<br/>(앞차 잡을 수 있어?)"] --> Q2["지금 데이터로 답 계산"]
     end
     subgraph Judge["2. 판단하기 (규칙)"]
         direction LR
-        J1["이번 세션 가장 빠른 랩과 비교"] --> J2["차이가 기준 안인가?<br/>(예: 제동 5~45m)"] --> J3["지난 무전 후 6초 지났나?<br/>세이프티카 · 피트 랩은 제외"]
+        J1["73가지 상황 중<br/>지금 해당하는 것"] --> J2["그 숫자의 녹음 문장이 있나?<br/>없으면 그 숫자는 말하지 않기"]
     end
-    subgraph Speak["3. 말하기"]
+    subgraph Order["3. 순서 정하기 (무전 디렉터)"]
         direction LR
-        K1["숫자까지 들어간 문장 고르기"] --> K2["미리 만든 목소리 재생"] --> K3["무전 패널에 자막 · 근거 숫자"]
+        R1["우선순위 5단계<br/>긴급 · 중요 · 보통 · 분위기"] --> R2["긴급이면 끼어들기<br/>아니면 줄 서서 직선에서"] --> R3["너무 늦어진 무전은 버리기"]
     end
-    Watch --> Judge --> Speak
+    subgraph Speak["4. 말하기"]
+        direction LR
+        K1["무전 차임 + 음성"] --> K2["대시보드 자막"] --> K3["TV 오버레이 무전 카드"]
+    end
+    Watch --> Judge --> Order --> Speak
     Ask --> Speak`,
             mermaidChartEn: `flowchart TD
     subgraph Watch["1. Watch"]
         direction LR
-        W1["Car leaves a corner"] ~~~ W2["Lap completed"] ~~~ W3["Tyre wear · gap changes"]
+        W1["Game state snapshot<br/>places · gaps · tyres · flags"] ~~~ W2["Game events<br/>safety car · penalties · collisions"]
     end
     subgraph Ask["When the Driver Asks"]
         direction LR
-        Q1["Typed question · preset<br/>(Can I catch the car ahead?)"] --> Q2["Detect question type<br/>(keywords)"] --> Q3["Compute answer from live data"]
+        Q1["Question · preset<br/>(Can I catch the car ahead?)"] --> Q2["Answer from live data"]
     end
     subgraph Judge["2. Decide (rules)"]
         direction LR
-        J1["Compare with the session's fastest lap"] --> J2["Is the gap in range?<br/>(e.g. braking 5–45 m)"] --> J3["6 s since last call?<br/>skip safety-car · pit laps"]
+        J1["Which of the 73<br/>situations applies now"] --> J2["Is there a recorded line for that number?<br/>if not, leave the number out"]
     end
-    subgraph Speak["3. Speak"]
+    subgraph Order["3. Order (radio director)"]
         direction LR
-        K1["Pick the sentence with the number"] --> K2["Play pre-made voice"] --> K3["Caption · numbers in radio panel"]
+        R1["Five priority levels<br/>urgent · important · normal · colour"] --> R2["Urgent cuts in<br/>others queue for a straight"] --> R3["Drop calls that waited too long"]
     end
-    Watch --> Judge --> Speak
+    subgraph Speak["4. Speak"]
+        direction LR
+        K1["Radio chime + voice"] --> K2["Dashboard caption"] --> K3["Radio card on the TV overlay"]
+    end
+    Watch --> Judge --> Order --> Speak
     Ask --> Speak`
           },
           {
             id: 'diag-f1-voice',
             tabTitleKo: '목소리 파인튜닝',
             tabTitleEn: 'Voice Fine-Tuning',
-            titleKo: '목소리 파인튜닝 — 3분 36초 녹음이 엔지니어 목소리가 되기까지',
-            titleEn: 'Voice Fine-Tuning — From 3 min 36 s of Audio to an Engineer Voice',
+            titleKo: '목소리 파인튜닝 — 3분 36초 녹음이 1,174개 무전 문장이 되기까지',
+            titleEn: 'Voice Fine-Tuning — From 3 min 36 s of Audio to 1,174 Radio Lines',
             defaultScale: 0.85,
             mermaidChart: `flowchart TD
     subgraph Base["2. 이미 말할 줄 아는 모델"]
@@ -1195,17 +1286,17 @@ A single match holds per-participant \`matchDetail\` (result, possession, cards,
     end
     subgraph Data["1. 재료 준비"]
         direction LR
-        A1["엔지니어 목소리 녹음<br/>9개 · 3분 36초"] --> A2["조용한 부분에서 자르기<br/>문장 44개 (3~10초)"] --> A3["받아쓰기<br/>(Whisper · 대본 있으면 대본)"]
+        A1["엔지니어 목소리 녹음<br/>9개 · 3분 36초"] --> A2["조용한 부분에서 자르기<br/>문장 44개 (3~10초)"] --> A3["받아쓰기<br/>(Whisper)"]
     end
     subgraph Tune["3. 살짝 맞추기 (파인튜닝)"]
         direction LR
-        T1["목소리 색깔(음색) 배우기<br/>SoVITS · 12번 반복"] --> T2["말투 · 억양 배우기<br/>GPT · 10번째 결과 선택"]
+        T1["목소리 색깔(음색)<br/>SoVITS · 12번 반복"] --> T2["말투 · 억양<br/>GPT · 10번째 결과 선택"]
     end
     subgraph Bake["4. 무전 문장 미리 만들기"]
         direction LR
-        K1["문장마다 6~12번 생성"] --> K2["Whisper로 다시 받아쓰기"] --> K3["대본과 가장 같은 것 채택<br/>(평균 일치율 0.92)"]
+        K1["문장마다 여러 번 생성"] --> K2["Whisper로 다시 받아쓰기"] --> K3["대본과 가장 같은 것 채택<br/>(평균 0.93)"]
     end
-    OUT["무전 · 답변 음성 파일<br/>(앱은 골라서 재생만)"]
+    OUT["무전 문장 1,174개 · 56분<br/>(앱은 골라서 재생만)"]
     Data --> Tune
     Base --> Tune
     Tune --> Bake --> OUT`,
@@ -1216,17 +1307,17 @@ A single match holds per-participant \`matchDetail\` (result, possession, cards,
     end
     subgraph Data["1. Prepare the Material"]
         direction LR
-        A1["Engineer voice recordings<br/>9 clips · 3 min 36 s"] --> A2["Cut at silences<br/>44 sentences (3–10 s)"] --> A3["Transcribe<br/>(Whisper · script if known)"]
+        A1["Engineer voice recordings<br/>9 clips · 3 min 36 s"] --> A2["Cut at silences<br/>44 sentences (3–10 s)"] --> A3["Transcribe<br/>(Whisper)"]
     end
     subgraph Tune["3. Nudge It (Fine-Tuning)"]
         direction LR
-        T1["Learn the timbre<br/>SoVITS · 12 rounds"] --> T2["Learn delivery · intonation<br/>GPT · round 10 chosen"]
+        T1["Timbre<br/>SoVITS · 12 rounds"] --> T2["Delivery · intonation<br/>GPT · round 10 chosen"]
     end
     subgraph Bake["4. Pre-Make Every Line"]
         direction LR
-        K1["Generate each line 6–12 times"] --> K2["Transcribe back with Whisper"] --> K3["Keep the closest match<br/>(avg 0.92)"]
+        K1["Generate each line several times"] --> K2["Transcribe back with Whisper"] --> K3["Keep the closest match<br/>(avg 0.93)"]
     end
-    OUT["Radio & answer clips<br/>(the app just picks and plays)"]
+    OUT["1,174 radio lines · 56 min<br/>(the app just picks and plays)"]
     Data --> Tune
     Base --> Tune
     Tune --> Bake --> OUT`
@@ -1239,120 +1330,53 @@ A single match holds per-participant \`matchDetail\` (result, possession, cards,
         tocKo: '목소리 파인튜닝',
         tocEn: 'Voice fine-tuning',
         contentKo: `### 1. 파인튜닝이란? — 이미 잘하는 학생에게 '말투'만 가르치기
-처음부터 말하는 법을 가르치려면 수천 시간의 녹음이 필요합니다. 그래서 이미 수천 시간 동안 말하기를 배운 AI 모델(GPT-SoVITS)을 가져와, 엔지니어 목소리 **3분 36초**만 들려주며 "이 사람처럼 말해 봐" 하고 **조금만 고쳐 주는** 방식을 썼습니다. 이걸 소량의 데이터로 맞춘다고 해서 '퓨샷(few-shot) 파인튜닝'이라고 부릅니다.
+처음부터 말하는 법을 가르치려면 수천 시간의 녹음이 필요합니다. 그래서 이미 말하기를 배운 AI 모델(GPT-SoVITS)에 엔지니어 목소리 **3분 36초**만 들려주며 **조금만 고쳐 주는** 퓨샷(few-shot) 파인튜닝을 썼습니다.
 
 ### 2. 목소리는 두 단계로 만들어진다
-- **① 무엇을 어떻게 말할지 (GPT 단계)**: 글자를 발음 기호로 바꾸고, 어디서 높이고 얼마나 빠르게 말할지 '말소리 설계도'를 그립니다. 여기서 **말투와 억양**을 배웁니다.
-- **② 누구 목소리로 낼지 (SoVITS 단계)**: 설계도를 실제 소리로 바꾸면서 **목소리 색깔(음색)** 을 입힙니다.
-- 숫자는 미리 영어 단어로 풀어 씁니다. (13 → thirteen, 0.8 → zero point eight)
+- **① 무엇을 어떻게 말할지 (GPT 단계)**: 발음과 억양, 말하는 속도를 정합니다. 여기서 **말투**를 배웁니다.
+- **② 누구 목소리로 낼지 (SoVITS 단계)**: 실제 소리로 바꾸면서 **목소리 색깔(음색)**을 입힙니다.
 
-### 3. 학습 과정
-1. 녹음 9개(3분 36초)를 조용한 부분에서 잘라 3~10초 문장 44개로 만들고, 받아쓰기 AI(Whisper)로 글자를 붙였습니다. 대본을 알고 있는 녹음은 받아쓰기 대신 대본을 썼습니다.
-2. **음색 학습**을 12번 반복하고, **말투 학습**을 15번 반복했습니다.
-3. 그런데 말투를 15번까지 배우자 오히려 발음이 불안정해졌습니다. 시험 문제만 외운 학생이 새 문제를 못 푸는 것과 같은 **과학습(overfitting)** 이라, **10번째 결과**를 골라 썼습니다.
-4. 집에 있는 그래픽카드(RTX 3070 8GB)로 몇 분이면 학습이 끝납니다.
+### 3. 학습 — 오래 배운다고 좋은 건 아니었다
+- 녹음 9개를 3~10초 문장 44개로 자르고 Whisper로 받아쓴 뒤, 음색은 12번, 말투는 15번 반복 학습했습니다.
+- 말투를 15번까지 배우자 오히려 발음이 불안정해졌습니다(**과학습**). 그래서 귀로 비교해 **10번째 결과**를 골랐습니다.
+- 집 그래픽카드(RTX 3070 8GB)로 몇 분이면 끝납니다.
 
 ### 4. 품질 검사 — AI가 만든 목소리를 AI가 채점
-- 같은 문장을 6~12번 만들고, 각각을 받아쓰기 AI로 다시 글자로 바꿔 **원래 대본과 가장 똑같은 것**을 골랐습니다. 평균 일치율은 0.92입니다.
-- "제동이 13m 빨랐어"처럼 숫자가 들어간 문장은 숫자마다 **문장 전체를 따로** 만들어, 조각을 이어 붙인 것보다 자연스럽게 들리게 했습니다.
+- 문장마다 여러 번 만들고 Whisper로 다시 받아써, **대본과 가장 같은 것**을 남겼습니다. 평균 일치율은 **0.93**입니다.
+- 계속 또렷하지 않은 문장은 표현을 바꿨습니다. 예를 들어 문장 끝의 숫자는 흐려지기 쉬워서, 숫자를 문장 앞쪽에 두었습니다.
+- "Position eleven", "zero point three seconds"처럼 숫자가 들어간 문장은 **숫자마다 문장 전체를** 따로 만들어, 조각을 이어 붙인 것보다 자연스럽게 들립니다.
 
-### 5. 왜 '미리' 만들어 둘까?
-- 게임이 그래픽카드를 거의 다 쓰기 때문에, 달리는 중에 목소리를 새로 만들면 게임이 끊길 수 있습니다. 그래서 무전 · 답변 문장 **639개를 미리 만들어 두고**, 실제 주행 중에는 상황에 맞는 파일을 **골라서 재생만** 합니다.
+### 5. 왜 미리 만들어 둘까?
+- 게임이 그래픽카드를 거의 다 쓰기 때문에, 달리는 중에 목소리를 만들면 게임이 끊길 수 있습니다. 그래서 **1,174문장(56분, 43MB)**을 미리 만들어 두고, 앱은 상황에 맞는 파일을 **골라서 재생만** 합니다.
+- 목소리마다 폴더 하나라서, 다른 엔지니어 목소리는 코드 수정 없이 폴더만 추가하면 됩니다.
 
 ### 6. 시도했다가 버린 방법
 - **학습 없이 바로 따라 하는 모델(XTTS-v2)**: 목소리가 덜 닮았고 짧은 문장 뒤에 잡음이 붙었습니다.
 - **더 큰 최신 모델(Fish Audio S2 Pro)**: 그래픽카드 메모리가 16~24GB 필요해 8GB로는 돌릴 수 없었습니다.`,
         contentEn: `### 1. What Is Fine-Tuning? — Teaching a Good Student a New Accent
-Teaching speech from scratch needs thousands of hours of audio. Instead, I took an AI model that had already learned to speak from thousands of hours (GPT-SoVITS) and, with just **3 min 36 s** of the engineer's voice, **nudged it slightly** to "speak like this person". Using so little data is called few-shot fine-tuning.
+Teaching speech from scratch needs thousands of hours of audio. Instead I took a model that already speaks (GPT-SoVITS) and **nudged it slightly** with just **3 min 36 s** of the engineer's voice: few-shot fine-tuning.
 
 ### 2. A Voice Is Made in Two Steps
-- **① What to say and how (GPT step)**: turns letters into pronunciation symbols and draws a "speech blueprint" of pitch and pace. This step learns **delivery and intonation**.
-- **② Whose voice (SoVITS step)**: turns the blueprint into sound and applies the **timbre**.
-- Numbers are spelled out first (13 → thirteen, 0.8 → zero point eight).
+- **① What to say and how (GPT step)**: pronunciation, intonation, and pace. This step learns the **delivery**.
+- **② Whose voice (SoVITS step)**: turns it into sound with the right **timbre**.
 
-### 3. Training
-1. Nine recordings (3 min 36 s) were cut at silences into 44 sentences of 3–10 s and transcribed with Whisper; recordings with a known script used the script instead.
-2. **Timbre** was trained for 12 rounds and **delivery** for 15.
-3. At 15 rounds, pronunciation became unstable — like a student who memorized the practice test and fails new questions (**overfitting**) — so the **round-10** result was used.
-4. Training takes a few minutes on a home graphics card (RTX 3070 8 GB).
+### 3. Training — Longer Was Not Better
+- Nine recordings were cut into 44 sentences of 3–10 s and transcribed with Whisper; timbre was trained for 12 rounds and delivery for 15.
+- At 15 rounds pronunciation became unstable (**overfitting**), so I compared by ear and used **round 10**.
+- It takes a few minutes on a home RTX 3070 (8 GB).
 
 ### 4. Quality Check — AI Grading AI
-- Each line was generated 6–12 times, transcribed back with Whisper, and the take **closest to the script** was kept (average match 0.92).
-- Lines with numbers ("braking was 13 m early") were made as **whole sentences for each number**, which sounds more natural than stitching pieces.
+- Each line was generated several times, transcribed back with Whisper, and the take **closest to the script** was kept (average match **0.93**).
+- Lines that stayed unclear were reworded; for example a number at the very end of a sentence tends to blur, so numbers sit earlier.
+- Lines with numbers ("Position eleven", "zero point three seconds") are **whole sentences for each number**, which sounds more natural than stitched pieces.
 
 ### 5. Why Make Them in Advance?
-- The game uses almost all of the graphics card, so generating speech mid-race could make it stutter. All **639 radio and answer lines are pre-made**, and the app only **picks and plays** the right file.
+- The game uses almost all of the graphics card, so generating speech mid-race could make it stutter. **1,174 lines (56 min, 43 MB)** are pre-made, and the app only **picks and plays** the right file.
+- Each voice is one folder, so another engineer voice needs a new folder, not new code.
 
 ### 6. Tried and Dropped
 - **Zero-shot cloning (XTTS-v2)**: less similar voice and noise after short phrases.
 - **A larger new model (Fish Audio S2 Pro)**: needs 16–24 GB of graphics memory; won't run on 8 GB.`
-      },
-      {
-        titleKo: '데모 영상 & 화면',
-        titleEn: 'Demo Video & Screens',
-        tocKo: '데모 · 화면',
-        tocEn: 'Demo & screens',
-        highlight: true,
-        contentKo: `### Demo 완성 — 실제 주행에서 엔지니어가 말을 겁니다
-아래 데모 영상(약 1분 40초)은 실버스톤 프랙티스 1에서 실제로 주행하는 화면입니다. 게임 화면 위에서 TV 중계 오버레이와 헤일로 HUD가 실시간으로 움직이고, 엔지니어 무전이 함께 나옵니다.
-
-게임을 켜고 세션에 들어가면 대시보드가 데이터를 받기 시작하고, 2랩부터 코너 제동 무전이, 레이스에서는 페이스 · 앞차 간격 · 피트 무전이 나옵니다. 엔지니어에게 질문하면 지금 데이터로 계산한 답을 목소리로 들려주고, 게임 화면 위에는 TV 중계 오버레이가 함께 뜹니다. 녹화한 주행은 리플레이로 다시 볼 수 있습니다.`,
-        contentEn: `### Demo Complete — The Engineer Talks During a Real Run
-The demo video below (about 1 min 40 s) is a real practice run at Silverstone, with the TV overlay and halo HUD updating live over the game and the engineer radio playing along.
-
-Enter a session and the dashboard starts receiving data; corner braking calls begin on lap 2, and in races you also get pace, gap, and pit calls. Ask the engineer and it answers by voice from live data, while the TV overlay runs on top of the game. Recorded runs can be replayed.`,
-        video: {
-          src: f1DemoVideo,
-          poster: f1DemoPoster,
-          titleKo: '데모 영상 — 실버스톤 프랙티스 1 실제 주행 (약 1분 40초)',
-          titleEn: 'Demo Video — Live Practice Run at Silverstone (about 1 min 40 s)',
-          descKo: '게임 화면 위에서 순위표 · 섹터 카드 · 랩 델타 · 헤일로 HUD(속도 · 기어 · 코너 번호)가 텔레메트리에 맞춰 실시간으로 움직이고, 엔지니어 무전이 함께 나옵니다. 소리를 켜고 보세요.',
-          descEn: 'The timing tower, sector cards, lap delta, and halo HUD (speed, gear, turn number) update live from telemetry over the game, with the engineer radio playing. Turn the sound on.'
-        },
-        screenshots: [
-          {
-            src: f1Img5,
-            titleKo: '1. TV 중계 오버레이 · 헤일로 HUD (오버레이 그래픽)',
-            titleEn: '1. TV Broadcast Overlay & Halo HUD (Overlay Graphics)',
-            descKo: '게임 화면 위에 투명하게 겹쳐 그리는 중계 그래픽만 따로 본 모습입니다. 왼쪽 순위표(랩 수 · 간격 · 타이어), 패스티스트 랩 배너, 오른쪽 섹터 카드, 가운데 헤일로 HUD(속도 · 기어 · RPM · 브레이크/스로틀 · 배터리 · 오버테이크 · 액티브 에어로 · 코너 번호 T15)가 모두 게임이 보내는 텔레메트리로 움직입니다.',
-            descEn: 'The broadcast graphics on their own, as drawn transparently over the game: timing tower (lap count, intervals, tyres), fastest-lap banner, sector card, and a centred halo HUD showing speed, gear, RPM, brake / throttle, battery, overtake, active aero, and the turn number (T15), all driven by the game’s telemetry.'
-          },
-          {
-            src: f1Img1,
-            titleKo: '2. 세션 설정 및 리플레이 (Session Configuration & Replay)',
-            titleEn: '2. Session Configuration & Replay',
-            descKo: '실시간 게임 연결(UDP 20777)과 녹화 주행 리플레이 중 선택하고, 한 · 영 전환, 단위(km/h · mph), 엔지니어 목소리, 무전(TTS) · TV 오버레이 켜기를 고르는 시작 화면입니다.',
-            descEn: 'Start screen to choose live game (UDP 20777) or a recorded replay, language, units, engineer voice, and radio (TTS) / TV overlay toggles.'
-          },
-          {
-            src: f1Img6,
-            titleKo: '3. 랩 기록 · 차량 셋업 · 팀 라디오 (Lap Archive, Setup & Team Radio)',
-            titleEn: '3. Lap Archive, Car Setup & Team Radio',
-            descKo: '랩별 기록과 베스트 랩 대비 차이, 고른 랩의 코너별 카드(진입 · 정점 · 탈출), 차량 셋업 값과 4개 타이어 마모율을 보여 줍니다. 오른쪽 아래 팀 라디오 패널에는 방금 나간 무전("9m 늦게 제동")과 근거 숫자, 엔지니어에게 질문하는 버튼이 있습니다.',
-            descEn: 'Lap history with deltas, per-corner cards (entry / apex / exit) for the chosen lap, car setup, and tyre wear. The team radio panel shows the latest call ("braking 9 m late") with its numbers and the ask-the-engineer buttons.'
-          },
-          {
-            src: f1Img7,
-            titleKo: '4. 코너별 정밀 분석 표 (Turn-by-Turn Matrix)',
-            titleEn: '4. Turn-by-Turn Matrix',
-            descKo: '실버스톤의 모든 코너를 실제 이름(Abbey, Farm, Village …)과 함께 진입 · 정점 · 탈출 속도, 기어, 스로틀 · 브레이크, 제동 지점, 최대 횡G, 앞차 대비 시간 차이로 정리하고, 랩을 바꿔 가며 비교합니다.',
-            descEn: 'Every Silverstone corner by its real name (Abbey, Farm, Village …) with entry / apex / exit speed, gear, throttle / brake, braking point, peak lateral G, and time vs the car ahead, switchable by lap.'
-          },
-          {
-            src: f1Img8,
-            titleKo: '5. 서킷 맵 · 섹터 분석 (Circuit Map & Sectors)',
-            titleEn: '5. Circuit Map & Sector Analysis',
-            descKo: '주행 라인 위에 코너 번호(T1~T18)를 찍고, 코너를 누르면 그 코너의 진입 · 정점 · 탈출 기록이 열립니다. 오른쪽에는 랩별 공식 섹터 기록과 경쟁 차 대비 섹터별 시간 차이를 보여 줍니다.',
-            descEn: 'Turn numbers (T1–T18) on the racing line; click a corner for its entry / apex / exit data. On the right, official sector times per lap and sector deltas against a rival.'
-          },
-          {
-            src: f1Img9,
-            titleKo: '6. 프랙티스 셋업 분석 (Practice Setup Analysis)',
-            titleEn: '6. Practice Setup Analysis',
-            descKo: '내 베스트 랩을 프랙티스 기준 차와 비교해 최고 속도와 저 · 중 · 고속 코너 속도 차이를 보여 주고, 타이어 공기압 · 윙 · 밸런스를 항목별로 "유지 / 변경 추천"으로 판정해 바꿀 값을 제안합니다.',
-            descEn: 'Compares my best lap with the practice reference car (top speed and slow / medium / fast corner speeds), rates tyre pressure, wing, and balance as keep or change, and suggests new values.'
-          }
-        ]
       },
       {
         titleKo: '배운 점 & 다음 단계',
@@ -1360,31 +1384,45 @@ Enter a session and the dashboard starts receiving data; corner braking calls be
         tocKo: '배운 점',
         tocEn: 'Lessons',
         contentKo: `### 1. AI는 꼭 필요한 곳에만
-- 처음에는 판단까지 AI에게 맡기려 했지만, 1초에 60번 들어오는 숫자를 빠르고 정확하게 판단하는 데는 규칙이 더 낫다는 걸 알았습니다. AI는 사람처럼 들리는 목소리에 집중해서 썼습니다.
+- 처음에는 판단까지 AI에게 맡기려 했지만, 1초에 60번 들어오는 숫자를 빠르고 정확하게 판단하는 데는 규칙이 더 나았습니다. AI는 사람처럼 들리는 목소리에 썼습니다.
 
-### 2. 데이터가 적을수록 '덜 배운' 모델이 나을 때가 있다
-- 3분 36초라는 적은 데이터에서는 오래 학습할수록 오히려 발음이 무너졌습니다. 숫자(학습 횟수)보다 실제 결과를 귀로 듣고 고르는 과정이 중요했습니다.
+### 2. 현실감은 '틀린 말을 하지 않는 것'에서 나온다
+- 녹음 문장이 없는 숫자를 가까운 값으로 바꿔 말하면 편하지만, 게임 화면과 다른 숫자가 들리는 순간 현실감이 깨집니다. 그래서 **실제 값이 아니면 말하지 않는다**는 규칙을 모든 무전에 적용했습니다.
 
-### 3. 환경의 한계가 설계를 바꾼다
-- 게임과 그래픽카드를 나눠 써야 한다는 한계 때문에 '실시간 생성' 대신 '미리 만들어 두기'를 택했고, 그 덕분에 무전이 끊기지 않고 바로 나옵니다.
+### 3. 무전은 내용만큼 타이밍이 중요하다
+- 무전이 중간에 끊기는 문제를 추적해 보니, 문장 길이를 짧게 잡고 다음 무전이 앞 무전을 덮어쓰고 있었습니다. 실제 팀 라디오처럼 **우선순위 · 대기열 · 직선 구간 기다리기**를 넣어 해결했습니다.
 
-### 4. 다음 단계
-- 아직 코너 맵이 없는 반대 방향 서킷과 마드리드 추가
-- 차가 막혀서 느려진 랩이 피트 무전을 잘못 부르는 경우 줄이기
-- 새 무전 문장을 더 쉽게 추가할 수 있도록 목소리 생성 과정 자동화`,
+### 4. 60Hz여도 부드럽지 않을 수 있다
+- 데이터는 1초에 60번 오지만 고르게 도착하지 않고, 분석이 오버레이 전달을 막고 있었습니다. 전달을 분석과 분리하고, 화면을 그릴 때마다 **값을 보간 · 예측**해 끊김을 없앴습니다.
+
+### 5. 데이터가 적을 땐 덜 배운 모델이 나을 때가 있다
+- 3분 36초라는 적은 데이터에서는 오래 학습할수록 발음이 무너졌습니다. 학습 횟수보다 결과를 귀로 듣고 고르는 과정이 중요했습니다.
+
+### 6. 다음 단계
+- 실제 게임에서 긴 레이스로 무전 빈도와 타이밍 검증
+- 다른 엔지니어 목소리 추가 (폴더만 추가하면 되는 구조는 준비됨)
+- 다른 드라이버 이름 부르기 (드라이버마다 문장 녹음 필요)
+- 아직 매핑되지 않은 일부 코너 추가 (Jeddah T22~26 등)`,
         contentEn: `### 1. Use AI Only Where It's Needed
 - I first planned to let AI make decisions too, but rules proved faster and more exact for numbers arriving 60 times per second. AI went where it shines: a human-sounding voice.
 
-### 2. With Little Data, Less Training Can Be Better
+### 2. Realism Comes from Never Saying Something Wrong
+- Rounding a value to the nearest recorded line is convenient, but hearing a number that differs from the screen breaks the illusion. So every call follows one rule: **if it is not the real value, don't say it**.
+
+### 3. In Radio, Timing Matters as Much as Content
+- Calls were being cut off mid-sentence: line lengths were underestimated and the next call overwrote the current one. Real team-radio habits fixed it: **priorities, a queue, and waiting for a straight**.
+
+### 4. 60 Hz Does Not Mean Smooth
+- Data arrives 60 times a second but unevenly, and the analysis was delaying the overlay forwarding. Forwarding now runs apart from the analysis, and every frame **interpolates and predicts** values, so nothing stutters.
+
+### 5. With Little Data, Less Training Can Be Better
 - With only 3 min 36 s, longer training made pronunciation worse. Listening to the results mattered more than the round count.
 
-### 3. Constraints Shape the Design
-- Sharing the graphics card with the game led to pre-made lines instead of live generation, so radio calls play instantly without stutter.
-
-### 4. Next Steps
-- Add corner maps for reverse layouts and Madrid
-- Cut false pit calls on laps slowed by traffic
-- Automate voice generation so new lines are easy to add`
+### 6. Next Steps
+- Check call frequency and timing over long races in the real game
+- Add more engineer voices (the one-folder-per-voice structure is ready)
+- Call other drivers by name (needs lines recorded per driver)
+- Map the remaining corners (Jeddah T22–26 and a few others)`
       }
     ]
   },
