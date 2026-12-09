@@ -173,13 +173,22 @@ export default function ProjectsPage({ selectedProjectId, onSelectProject, onNav
               </section>
             )}
 
+            {/* Sections stack vertically; the items inside each one run in a row */}
             <dl className="pj-facts">
               <div className="pj-fact">
                 <dt>
                   <i className="fas fa-user-check"></i>
                   <span>{t('담당 역할', 'My role')}</span>
                 </dt>
-                <dd>{pick(currentProject.roleKo, currentProject.roleEn)}</dd>
+                {currentProject.roleItemsKo ? (
+                  <dd className="pj-fact-stack">
+                    {pick(currentProject.roleItemsKo, currentProject.roleItemsEn).map((item, idx) => (
+                      <span key={item} className={`pj-stack-chip${idx === 0 ? ' is-lead' : ''}`}>{item}</span>
+                    ))}
+                  </dd>
+                ) : (
+                  <dd>{pick(currentProject.roleKo, currentProject.roleEn)}</dd>
+                )}
               </div>
               {currentProject.techStack && currentProject.techStack.length > 0 && (
                 <div className="pj-fact">

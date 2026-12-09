@@ -183,21 +183,26 @@
     color: var(--ui-text-2);
 }
 
-/* Role & tech stack */
+/* Role & tech stack: one section per row, its items in a row of chips */
 .pj-facts {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    display: flex;
+    flex-direction: column;
     gap: 10px;
     margin: 0;
 }
 
 .pj-fact {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    align-items: start;
+    gap: 14px;
     padding: 14px 16px;
     border-radius: var(--ui-r-md);
     background: var(--ui-card-sub);
+}
+
+.pj-fact > dt {
+    min-height: 28px;      /* centre the label on the first row of chips */
 }
 
 .pj-fact dt {
@@ -915,6 +920,13 @@
     color: var(--ui-text-2);
 }
 
+/* the first role chip is the position (e.g. Lead Data Engineer, Personal Project) */
+.pj-stack-chip.is-lead {
+    background: var(--ui-blue-bg);
+    box-shadow: inset 0 0 0 1px rgba(0, 82, 255, 0.22);
+    color: var(--ui-blue-fg);
+}
+
 .pj-article > .pj-pager {
     margin-top: 28px;
 }
@@ -993,10 +1005,19 @@
 
     .pj-gallery,
     .pj-proof-grid,
-    .pj-facts,
     .pj-kpis-grid,
     .pj-pager {
         grid-template-columns: minmax(0, 1fr);
+    }
+
+    /* on phones the label sits above its row of chips */
+    .pj-fact {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    .pj-fact > dt {
+        min-height: 0;
     }
 
     .pj-kpi {
