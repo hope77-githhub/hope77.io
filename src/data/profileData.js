@@ -8,7 +8,7 @@ export const PROFILE = {
   roleEn: 'Problem Solver · Automation Tool Builder',
   currentKo: 'EA 코리아',
   currentEn: 'EA Korea',
-  currentSince: '2025.12 –',
+  currentSince: '2025.11 –',
   introKo: '반복되는 작업을 자동화해 업무 효율을 80% 높이고, 사람이 놓치기 쉬운 엣지 케이스를 더 빠르게 찾아냅니다.',
   introEn: 'I automate repetitive work to raise efficiency by 80% and find the edge cases people tend to miss, faster.',
   email: 'bijabi99@gmail.com',

@@ -7,7 +7,7 @@ export const HISTORY_DATA = {
       icon: 'fas fa-gamepad',
       orgKo: 'EA 코리아 (Electronic Arts Korea)',
       orgEn: 'EA Korea (Electronic Arts Korea)',
-      period: '2025.12 – 현재',
+      period: '2025.11 – 현재',
       type: 'Career'
     },
     {
