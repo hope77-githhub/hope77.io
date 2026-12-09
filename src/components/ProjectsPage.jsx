@@ -1,107 +1,133 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
-import { CASE_STUDIES_DATA } from '../data/caseStudiesData';
+import { ORDERED_CASE_STUDIES } from '../data/projects';
 import MermaidViewer from './MermaidViewer';
 import MarkdownContent from './MarkdownContent';
 import ProjectStory from './ProjectStory';
+import AuthorshipProof from './AuthorshipProof';
+
+const BADGE_TONE = {
+  success: 'ui-chip--green',
+  info: 'ui-chip--blue',
+  warning: 'ui-chip--gold',
+  purple: 'ui-chip--violet'
+};
+
+function ProjectLinks({ project }) {
+  const { t } = useLanguage();
+  const links = [];
+  if (project.paperUrl) {
+    links.push({ href: project.paperUrl, icon: 'fas fa-file-lines', label: project.publication || 'arXiv', primary: true });
+  }
+  if (project.demoUrl) {
+    links.push({ href: project.demoUrl, icon: 'fas fa-play', label: t('데모 페이지', 'Demo page'), primary: true });
+  }
+  if (project.repoUrl) {
+    links.push({ href: project.repoUrl, icon: 'fab fa-github', label: 'GitHub' });
+  }
+  if (links.length === 0) return null;
+
+  return (
+    <div className="pj-hero-links">
+      {links.map((link) => (
+        <a
+          key={link.href}
+          href={link.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`ui-btn ui-btn--sm ${link.primary ? 'ui-btn--soft' : 'ui-btn--gray'}`}
+        >
+          <i className={link.icon}></i>
+          <span>{link.label}</span>
+          <i className="fas fa-arrow-up-right-from-square pj-ext"></i>
+        </a>
+      ))}
+    </div>
+  );
+}
 
 export default function ProjectsPage({ selectedProjectId, onSelectProject, onNavigateToOverview }) {
   const { t, lang } = useLanguage();
   const tabsRef = useRef(null);
-  const [activeArchTab, setActiveArchTab] = useState(0);
+  const [activeArchTab, setActiveArchTab] = useState({});
 
-  // Active project selection (old ids stay valid through `aliases`)
+  // Active project (old ids stay valid through `aliases`)
   const currentProject =
-    CASE_STUDIES_DATA.find((p) => p.id === selectedProjectId) ||
-    CASE_STUDIES_DATA.find((p) => p.aliases && p.aliases.includes(selectedProjectId)) ||
-    CASE_STUDIES_DATA[0];
+    ORDERED_CASE_STUDIES.find((p) => p.id === selectedProjectId) ||
+    ORDERED_CASE_STUDIES.find((p) => p.aliases && p.aliases.includes(selectedProjectId)) ||
+    ORDERED_CASE_STUDIES[0];
+
+  const currentIndex = ORDERED_CASE_STUDIES.findIndex((p) => p.id === currentProject.id);
+  const prevProject = currentIndex > 0 ? ORDERED_CASE_STUDIES[currentIndex - 1] : null;
+  const nextProject = currentIndex < ORDERED_CASE_STUDIES.length - 1 ? ORDERED_CASE_STUDIES[currentIndex + 1] : null;
 
   // Each project starts on its first diagram tab
   useEffect(() => {
-    setActiveArchTab(0);
+    setActiveArchTab({});
   }, [currentProject.id]);
 
+  // Keep the active project tab in view
+  useEffect(() => {
+    const activeBtn = tabsRef.current?.querySelector('.pj-tab.is-active');
+    if (activeBtn) activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+  }, [currentProject.id]);
+
+  const pick = (ko, en) => (lang === 'en' ? en || ko : ko);
+
+  // Up to three headline results for the header (default: the first three)
+  const allMetrics = currentProject.story?.result?.metrics || [];
+  const heroMetrics = (currentProject.heroMetrics || [0, 1, 2])
+    .map((idx) => allMetrics[idx])
+    .filter(Boolean);
+
+  const tabTitle = (p) => pick(p.tabLabelKo || p.titleKo, p.tabLabelEn || p.titleEn);
+
+  const openProject = (id) => {
+    onSelectProject(id);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const scrollToSection = (idx) => {
-    const el = document.getElementById(`cs-sec-${currentProject.id}-${idx}`);
+    const el = document.getElementById(`pj-sec-${currentProject.id}-${idx}`);
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  const currentIndex = CASE_STUDIES_DATA.findIndex((p) => p.id === currentProject.id);
-  const prevProject = currentIndex > 0 ? CASE_STUDIES_DATA[currentIndex - 1] : null;
-  const nextProject =
-    currentIndex < CASE_STUDIES_DATA.length - 1 ? CASE_STUDIES_DATA[currentIndex + 1] : null;
-
-  // Scroll active tab into view if needed
-  useEffect(() => {
-    const activeBtn = tabsRef.current?.querySelector('.project-tab-btn.is-active');
-    if (activeBtn) {
-      activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
-    }
-  }, [selectedProjectId]);
-
-  const title = lang === 'en' ? currentProject.titleEn : currentProject.titleKo;
-  const oneLiner = lang === 'en' ? currentProject.oneLinerEn : currentProject.oneLinerKo;
-  const role = lang === 'en' ? currentProject.roleEn : currentProject.roleKo;
-  const badgeText = lang === 'en' ? currentProject.badgeTextEn : currentProject.badgeTextKo;
-
   return (
-    <div className="projects-page-wrap">
-      {/* 1. Page Header & Back Button */}
-      <div className="projects-page-header">
-        <div className="band-inner">
-          <div className="projects-top-breadcrumbs">
-            <button
-              type="button"
-              className="btn-back-to-overview"
-              onClick={onNavigateToOverview}
-            >
-              <i className="fas fa-arrow-left"></i>
-              <span>{t('이력 / 개요 페이지로 돌아가기', 'Back to Overview & Resume')}</span>
-            </button>
-            <span className="breadcrumb-divider">/</span>
-            <span className="breadcrumb-current">{t('프로젝트 상세 케이스 스터디', 'Project Case Studies')}</span>
-          </div>
-
-          <div className="projects-hero-titles">
-            <h1 className="projects-main-heading">
-              {t('프로젝트 상세 케이스 스터디', 'Engineering Case Studies')}
-            </h1>
-            <p className="projects-sub-heading">
-              {t(
-                '모든 프로젝트를 같은 순서로 정리했습니다. 위에서는 문제 → 해결 방향 → 데이터 · 방법 → 해결 과정 → 결과(수치)를 5단계로 먼저 보여 주고, 아래 기술 상세에서 구조와 구현을 자세히 다룹니다.',
-                'Every project follows the same order: a five-step story first (problem → approach → data & methods → solution → measurable results), then a technical deep dive into architecture and implementation.'
-              )}
-            </p>
-          </div>
-        </div>
+    <div className="pj-page">
+      {/* 1. Page heading */}
+      <div className="ui-wrap">
+        <header className="pj-head">
+          <button type="button" className="ui-btn ui-btn--gray ui-btn--sm" onClick={onNavigateToOverview}>
+            <i className="fas fa-arrow-left"></i>
+            <span>{t('소개로 돌아가기', 'Back to overview')}</span>
+          </button>
+          <h1 className="ui-title pj-head-title">{t('프로젝트 케이스 스터디', 'Project Case Studies')}</h1>
+          <p className="ui-sub">
+            {t(
+              '중요한 순서로 정리했습니다. 프로젝트마다 문제 → 해결 방향 → 데이터 · 방법 → 해결 과정 → 결과를 먼저 보여 주고, 아래에서 구조와 구현을 자세히 다룹니다.',
+              'Ordered by importance. Each project opens with the five-step story (problem → approach → data & methods → solution → results), followed by a technical deep dive.'
+            )}
+          </p>
+        </header>
       </div>
 
-      {/* 2. Sticky Project Tabs (길이 제한 없이 모든 탭 100% 노출) */}
-      <nav className="projects-sticky-nav-bar" aria-label="Project Tabs">
-        <div className="band-inner">
-          <div className="horizontal-tabs-container" ref={tabsRef} role="tablist">
-            {CASE_STUDIES_DATA.map((proj, idx) => {
+      {/* 2. Sticky project picker */}
+      <nav className="pj-tabs" aria-label={t('프로젝트 목록', 'Projects')}>
+        <div className="ui-wrap">
+          <div className="pj-tabs-scroll" ref={tabsRef} role="tablist">
+            {ORDERED_CASE_STUDIES.map((proj, idx) => {
               const isActive = proj.id === currentProject.id;
-              const tabTitle = lang === 'en'
-                ? (proj.tabLabelEn || proj.titleEn)
-                : (proj.tabLabelKo || proj.titleKo);
               return (
                 <button
                   key={proj.id}
                   type="button"
                   role="tab"
                   aria-selected={isActive}
-                  className={`project-tab-btn ${isActive ? 'is-active' : ''}`}
-                  onClick={() => {
-                    onSelectProject(proj.id);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
+                  className={`pj-tab ${isActive ? 'is-active' : ''}`}
+                  onClick={() => openProject(proj.id)}
                 >
-                  <span className="ptab-idx">0{idx + 1}</span>
-                  <span className="ptab-title">{tabTitle}</span>
-                  {proj.publication && (
-                    <span className="ptab-sub-chip">arXiv</span>
-                  )}
+                  <span className="pj-tab-rank">{idx + 1}</span>
+                  <span className="pj-tab-title">{tabTitle(proj)}</span>
                 </button>
               );
             })}
@@ -109,300 +135,231 @@ export default function ProjectsPage({ selectedProjectId, onSelectProject, onNav
         </div>
       </nav>
 
-      {/* 3. Main Case Study Content Container */}
-      <div className="band-inner">
-        <article className="case-study-container" id="case-study-view">
-          {/* Case Study Meta Top Bar */}
-          <header className="cs-header-card">
-            <div className="cs-header-meta-row">
-              <div className="cs-meta-left">
-                <span className="cs-category-badge">{currentProject.category}</span>
-                <span className={`chip chip-${currentProject.badgeType || 'neutral'}`}>
-                  {badgeText}
-                </span>
-                <span className="cs-period-pill">
-                  <i className="far fa-calendar-alt"></i>
-                  <span>{(lang === 'en' && currentProject.periodEn) || currentProject.period}</span>
-                </span>
-              </div>
-
-              <div className="cs-meta-right">
-                {currentProject.paperUrl && (
-                  <a
-                    href={currentProject.paperUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="cs-action-link accent"
-                  >
-                    <i className="fas fa-file-pdf"></i>
-                    <span>arXiv:2512.20116</span>
-                    <i className="fas fa-arrow-up-right-from-square" style={{ fontSize: '11px' }}></i>
-                  </a>
-                )}
-                {currentProject.repoUrl && (
-                  <a
-                    href={currentProject.repoUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="cs-action-link"
-                  >
-                    <i className="fab fa-github"></i>
-                    <span>GitHub Repo</span>
-                    <i className="fas fa-arrow-up-right-from-square" style={{ fontSize: '11px' }}></i>
-                  </a>
-                )}
-              </div>
-            </div>
-
-            <h2 className="cs-title">{title}</h2>
-            <p className="cs-oneliner">{oneLiner}</p>
-
-            <div className="cs-role-row">
-              <span className="cs-role-label">
-                <i className="fas fa-user-check"></i>
-                <strong>{t('담당 역할:', 'Role:')}</strong>
+      {/* 3. Case study */}
+      <div className="ui-wrap">
+        <article className="pj-article" id="case-study-view">
+          <header className="ui-card pj-hero">
+            <div className="pj-hero-meta">
+              <span className="ui-chip ui-chip--violet">
+                <i className="fas fa-ranking-star"></i>
+                <span>{t(`중요도 ${currentIndex + 1}위`, `Priority #${currentIndex + 1}`)}</span>
               </span>
-              <span className="cs-role-text">{role}</span>
+              <span className={`ui-chip ui-chip--dot ${BADGE_TONE[currentProject.badgeType] || ''}`}>
+                {pick(currentProject.badgeTextKo, currentProject.badgeTextEn)}
+              </span>
+              {currentProject.authorship && (
+                <span className="ui-chip ui-chip--gold">
+                  <i className="fas fa-lightbulb"></i>
+                  <span>{t('직접 낸 아이디어', 'My own idea')}</span>
+                </span>
+              )}
+              <span className="ui-chip">
+                <i className="far fa-calendar"></i>
+                <span>{pick(currentProject.period, currentProject.periodEn)}</span>
+              </span>
             </div>
+
+            <span className="pj-hero-category">{currentProject.category}</span>
+            <h2 className="pj-hero-title">{pick(currentProject.titleKo, currentProject.titleEn)}</h2>
+            <p className="pj-hero-oneliner">{pick(currentProject.oneLinerKo, currentProject.oneLinerEn)}</p>
+
+            {/* Key results first, so the outcome is visible before any reading */}
+            {heroMetrics.length > 0 && (
+              <section className="pj-kpis" aria-label={t('핵심 결과', 'Key results')}>
+                <span className="pj-kpis-label">{t('핵심 결과', 'Key results')}</span>
+                <div className="pj-kpis-grid">
+                  {heroMetrics.map((metric, idx) => (
+                    <div className="pj-kpi" key={idx}>
+                      <span className="pj-kpi-value">{pick(metric.valueKo, metric.valueEn)}</span>
+                      <span className="pj-kpi-label">{pick(metric.labelKo, metric.labelEn)}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )}
+
+            <dl className="pj-facts">
+              <div className="pj-fact">
+                <dt>
+                  <i className="fas fa-user-check"></i>
+                  <span>{t('담당 역할', 'My role')}</span>
+                </dt>
+                <dd>{pick(currentProject.roleKo, currentProject.roleEn)}</dd>
+              </div>
+              {currentProject.techStack && currentProject.techStack.length > 0 && (
+                <div className="pj-fact">
+                  <dt>
+                    <i className="fas fa-layer-group"></i>
+                    <span>{t('사용한 기술', 'Tech stack')}</span>
+                  </dt>
+                  <dd className="pj-fact-stack">
+                    {currentProject.techStack.map((tech) => (
+                      <span key={tech} className="pj-stack-chip">{tech}</span>
+                    ))}
+                  </dd>
+                </div>
+              )}
+            </dl>
 
             {currentProject.noticeKo && (
-              <p className="cs-notice">
+              <p className="pj-notice">
                 <i className="fas fa-circle-info"></i>
-                <span>{lang === 'en' ? (currentProject.noticeEn || currentProject.noticeKo) : currentProject.noticeKo}</span>
+                <span>{pick(currentProject.noticeKo, currentProject.noticeEn)}</span>
               </p>
             )}
+
+            <ProjectLinks project={currentProject} />
           </header>
 
-          {/* 5-step story: problem → approach → data & methods → solution → results */}
+          {/* Proof of authorship sits right under the "submitted" header */}
+          {currentProject.authorship && <AuthorshipProof proof={currentProject.authorship} />}
+
+          {/* 5-step story */}
           <ProjectStory key={currentProject.id} story={currentProject.story} projectId={currentProject.id} />
 
-          {/* Technical deep dive: divider + table of contents */}
+          {/* Technical deep dive */}
           {currentProject.sections && currentProject.sections.length > 0 && (
-            <div className="cs-deep-head">
-              <span className="ps-eyebrow">{t('기술 상세', 'Technical Deep Dive')}</span>
-              <h3 className="ps-title">{t('더 자세히 — 구조와 구현', 'In Depth — Architecture & Implementation')}</h3>
-              <p className="ps-sub">
-                {t(
-                  '위 5단계를 실제로 어떻게 만들었는지, 구조 · 화면 · 시행착오까지 자세히 정리했습니다. 궁금한 항목으로 바로 이동할 수 있습니다.',
-                  'How each of the five steps above was actually built, including architecture, screens, and trade-offs. Jump to any part below.'
-                )}
-              </p>
-              <nav className="cs-deep-toc" aria-label={t('기술 상세 목차', 'Deep dive contents')}>
-                {currentProject.sections.map((section, sIdx) => (
-                  <button
-                    key={sIdx}
-                    type="button"
-                    className="cs-deep-toc-btn"
-                    onClick={() => scrollToSection(sIdx)}
-                  >
-                    <span className="cs-deep-toc-idx">{section.num || String(sIdx + 1).padStart(2, '0')}</span>
-                    <span>
-                      {lang === 'en'
-                        ? (section.tocEn || section.titleEn)
-                        : (section.tocKo || section.titleKo)}
-                    </span>
-                  </button>
-                ))}
-              </nav>
-            </div>
-          )}
+            <>
+              <div className="pj-deep-head">
+                <span className="ui-eyebrow">{t('기술 상세', 'Technical Deep Dive')}</span>
+                <h3 className="ui-title">{t('더 자세히 — 구조와 구현', 'In Depth — Architecture & Implementation')}</h3>
+                <p className="ui-sub">
+                  {t(
+                    '위 5단계를 실제로 어떻게 만들었는지 정리했습니다. 궁금한 항목으로 바로 이동할 수 있습니다.',
+                    'How the five steps above were actually built. Jump to any part.'
+                  )}
+                </p>
+                <nav className="pj-toc" aria-label={t('기술 상세 목차', 'Deep dive contents')}>
+                  {currentProject.sections.map((section, sIdx) => (
+                    <button key={sIdx} type="button" className="pj-toc-btn" onClick={() => scrollToSection(sIdx)}>
+                      <span className="pj-toc-idx">{section.num || String(sIdx + 1).padStart(2, '0')}</span>
+                      <span>{pick(section.tocKo || section.titleKo, section.tocEn || section.titleEn)}</span>
+                    </button>
+                  ))}
+                </nav>
+              </div>
 
-          {/* Detailed Case Study Framework (Custom Sections with Large Headings) */}
-          <div className="cs-steps-flow">
-            {currentProject.sections &&
-              currentProject.sections.map((section, sIdx) => (
-                <section
-                  key={`${currentProject.id}-${sIdx}`}
-                  id={`cs-sec-${currentProject.id}-${sIdx}`}
-                  className={`cs-step-block ${section.highlight ? 'highlight' : ''}`}
-                >
-                  <div className="cs-step-heading-row">
-                    <span className={`cs-step-num ${section.highlight ? 'highlight' : ''}`}>
-                      {section.num || String(sIdx + 1).padStart(2, '0')}
-                    </span>
-                    <div className="cs-step-title-wrap">
-                      <h3 className="cs-step-title">
-                        {lang === 'en' ? section.titleEn : section.titleKo}
-                      </h3>
-                    </div>
-                  </div>
+              <div className="pj-sections">
+                {currentProject.sections.map((section, sIdx) => {
+                  const diagrams = section.architectureDiagrams;
+                  const activeDiagIdx = activeArchTab[sIdx] || 0;
+                  const activeDiag = diagrams ? diagrams[activeDiagIdx] || diagrams[0] : null;
 
-                  <div className={`cs-step-content-box ${section.highlight ? 'highlight' : ''}`}>
-                    {section.contentKo && (
-                      <MarkdownContent
-                        content={lang === 'en' ? (section.contentEn || section.contentKo) : section.contentKo}
-                      />
-                    )}
+                  return (
+                    <section
+                      key={`${currentProject.id}-${sIdx}`}
+                      id={`pj-sec-${currentProject.id}-${sIdx}`}
+                      className={`ui-card pj-section ${section.highlight ? 'is-highlight' : ''}`}
+                    >
+                      <div className="pj-section-head">
+                        <span className="pj-section-num">{section.num || String(sIdx + 1).padStart(2, '0')}</span>
+                        <h3 className="pj-section-title">{pick(section.titleKo, section.titleEn)}</h3>
+                      </div>
 
-                    {/* Architecture Flow Diagrams (Subheadings: 시스템 아키텍쳐 / 데이터 파이프라인) */}
-                    {section.architectureDiagrams && (
-                      <div className="cs-schema-relation-section">
-                        {/* Subheading Tab Navigation */}
-                        <div className="cs-schema-tab-nav">
-                          {section.architectureDiagrams.map((diag, dIdx) => (
-                            <button
-                              key={dIdx}
-                              type="button"
-                              onClick={() => setActiveArchTab(dIdx)}
-                              className={`cs-schema-tab-btn ${activeArchTab === dIdx ? 'is-active' : ''}`}
-                            >
-                              <span className="cs-schema-tab-title">
-                                {lang === 'en' ? (diag.tabTitleEn || diag.titleEn) : (diag.tabTitleKo || diag.titleKo)}
-                              </span>
-                            </button>
+                      {section.contentKo && (
+                        <MarkdownContent content={pick(section.contentKo, section.contentEn)} />
+                      )}
+
+                      {diagrams && (
+                        <div className="pj-diagrams">
+                          {diagrams.length > 1 && (
+                            <div className="ui-seg pj-diagram-tabs" role="tablist">
+                              {diagrams.map((diag, dIdx) => (
+                                <button
+                                  key={dIdx}
+                                  type="button"
+                                  role="tab"
+                                  aria-selected={activeDiagIdx === dIdx}
+                                  className={`ui-seg-btn ${activeDiagIdx === dIdx ? 'is-active' : ''}`}
+                                  onClick={() => setActiveArchTab((prev) => ({ ...prev, [sIdx]: dIdx }))}
+                                >
+                                  {pick(diag.tabTitleKo || diag.titleKo, diag.tabTitleEn || diag.titleEn)}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                          <MermaidViewer
+                            chart={(lang === 'en' && activeDiag.mermaidChartEn) || activeDiag.mermaidChart}
+                            title={pick(activeDiag.titleKo, activeDiag.titleEn)}
+                            defaultScale={activeDiag.defaultScale || 1.1}
+                          />
+                        </div>
+                      )}
+
+                      {section.video && (
+                        <figure className="pj-media pj-media--video">
+                          <video
+                            className="pj-video"
+                            src={section.video.src}
+                            poster={section.video.poster}
+                            controls
+                            playsInline
+                            preload="metadata"
+                          />
+                          <figcaption className="pj-media-caption">
+                            <strong>{pick(section.video.titleKo, section.video.titleEn)}</strong>
+                            <span>{pick(section.video.descKo, section.video.descEn)}</span>
+                          </figcaption>
+                        </figure>
+                      )}
+
+                      {section.screenshots && (
+                        <div className="pj-gallery">
+                          {section.screenshots.map((shot, shotIdx) => (
+                            <figure key={shotIdx} className={`pj-media ${shot.wide ? 'is-wide' : ''}`}>
+                              <div className="pj-media-img">
+                                <img
+                                  src={(lang === 'en' && shot.srcEn) || shot.src}
+                                  alt={pick(shot.titleKo, shot.titleEn)}
+                                  loading="lazy"
+                                />
+                              </div>
+                              <figcaption className="pj-media-caption">
+                                <strong>{pick(shot.titleKo, shot.titleEn)}</strong>
+                                <span>{pick(shot.descKo, shot.descEn)}</span>
+                              </figcaption>
+                            </figure>
                           ))}
                         </div>
-
-                        {/* Active Diagram Viewport */}
-                        {(() => {
-                          const activeDiag =
-                            section.architectureDiagrams[activeArchTab] ||
-                            section.architectureDiagrams[0];
-                          return (
-                            <div className="cs-architecture-diagram-block">
-                              <MermaidViewer
-                                chart={(lang === 'en' && activeDiag.mermaidChartEn) || activeDiag.mermaidChart}
-                                title={lang === 'en' ? activeDiag.titleEn : activeDiag.titleKo}
-                                defaultScale={activeDiag.defaultScale || 1.10}
-                              />
-                            </div>
-                          );
-                        })()}
-                      </div>
-                    )}
-
-                    {/* Demo video (full width, above the screenshot gallery) */}
-                    {section.video && (
-                      <figure className="cs-video-card">
-                        <video
-                          className="cs-video"
-                          src={section.video.src}
-                          poster={section.video.poster}
-                          controls
-                          playsInline
-                          preload="metadata"
-                        />
-                        <figcaption className="cs-screenshot-caption">
-                          <strong className="cs-screenshot-title">
-                            {lang === 'en' ? section.video.titleEn : section.video.titleKo}
-                          </strong>
-                          <p className="cs-screenshot-desc">
-                            {lang === 'en' ? section.video.descEn : section.video.descKo}
-                          </p>
-                        </figcaption>
-                      </figure>
-                    )}
-
-                    {/* Screenshots Gallery (For F1 project results) */}
-                    {section.screenshots && (
-                      <div className="cs-screenshots-grid">
-                        {section.screenshots.map((shot, shotIdx) => (
-                          <figure key={shotIdx} className="cs-screenshot-card">
-                            <div className="cs-screenshot-img-wrap">
-                              <img
-                                src={shot.src}
-                                alt={lang === 'en' ? shot.titleEn : shot.titleKo}
-                                className="cs-screenshot-img"
-                                loading="lazy"
-                              />
-                            </div>
-                            <figcaption className="cs-screenshot-caption">
-                              <strong className="cs-screenshot-title">
-                                {lang === 'en' ? shot.titleEn : shot.titleKo}
-                              </strong>
-                              <p className="cs-screenshot-desc">
-                                {lang === 'en' ? shot.descEn : shot.descKo}
-                              </p>
-                            </figcaption>
-                          </figure>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </section>
-              ))}
-          </div>
-
-          {/* Bottom Tech Stack Section (Above Navigation) */}
-          {currentProject.techStack && currentProject.techStack.length > 0 && (
-            <section className="cs-bottom-tech-section">
-              <div className="cs-bottom-tech-header">
-                <div className="cs-bottom-tech-title">
-                  <i className="fas fa-layer-group"></i>
-                  <span>{t('프로젝트 사용 기술 스택 (Technologies & Tools)', 'Technologies & Tools Used')}</span>
-                </div>
-                <span className="cs-bottom-tech-count">
-                  {currentProject.techStack.length} {t('개 기술 스택', 'Technologies')}
-                </span>
+                      )}
+                    </section>
+                  );
+                })}
               </div>
-              <div className="cs-bottom-tech-tags">
-                {currentProject.techStack.map((tech, tIdx) => (
-                  <span key={tIdx} className="cs-bottom-tech-pill">
-                    <span className="tech-pill-index">0{tIdx + 1}</span>
-                    <span className="tech-pill-name">{tech}</span>
-                  </span>
-                ))}
-              </div>
-            </section>
+            </>
           )}
 
-          {/* Bottom Project Pagination & Navigation */}
-          <footer className="cs-bottom-nav">
-            <div className="cs-nav-prev">
-              {prevProject ? (
-                <button
-                  type="button"
-                  className="btn-cs-nav"
-                  onClick={() => {
-                    onSelectProject(prevProject.id);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                >
-                  <i className="fas fa-chevron-left"></i>
-                  <div className="cs-nav-text">
-                    <span className="cs-nav-sub">{t('이전 프로젝트', 'Previous Project')}</span>
-                    <strong className="cs-nav-title">
-                      {lang === 'en' ? prevProject.titleEn : prevProject.titleKo}
-                    </strong>
-                  </div>
-                </button>
-              ) : (
-                <div />
-              )}
-            </div>
-
-            <div className="cs-nav-center">
-              <button
-                type="button"
-                className="btn-cs-overview-link"
-                onClick={onNavigateToOverview}
-              >
-                <i className="fas fa-table-cells-large"></i>
-                <span>{t('이력 / 개요 목록으로', 'Back to Overview')}</span>
+          {/* Previous / next */}
+          <nav className="pj-pager" aria-label={t('다른 프로젝트', 'Other projects')}>
+            {prevProject ? (
+              <button type="button" className="pj-pager-btn" onClick={() => openProject(prevProject.id)}>
+                <span className="pj-pager-dir">
+                  <i className="fas fa-arrow-left"></i>
+                  {t('이전 프로젝트', 'Previous')}
+                </span>
+                <strong className="pj-pager-title">{tabTitle(prevProject)}</strong>
               </button>
-            </div>
-
-            <div className="cs-nav-next">
-              {nextProject && (
-                <button
-                  type="button"
-                  className="btn-cs-nav next"
-                  onClick={() => {
-                    onSelectProject(nextProject.id);
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                  }}
-                >
-                  <div className="cs-nav-text right">
-                    <span className="cs-nav-sub">{t('다음 프로젝트', 'Next Project')}</span>
-                    <strong className="cs-nav-title">
-                      {lang === 'en' ? nextProject.titleEn : nextProject.titleKo}
-                    </strong>
-                  </div>
-                  <i className="fas fa-chevron-right"></i>
-                </button>
-              )}
-            </div>
-          </footer>
+            ) : (
+              <span />
+            )}
+            {nextProject ? (
+              <button type="button" className="pj-pager-btn is-next" onClick={() => openProject(nextProject.id)}>
+                <span className="pj-pager-dir">
+                  {t('다음 프로젝트', 'Next')}
+                  <i className="fas fa-arrow-right"></i>
+                </span>
+                <strong className="pj-pager-title">{tabTitle(nextProject)}</strong>
+              </button>
+            ) : (
+              <button type="button" className="pj-pager-btn is-next" onClick={onNavigateToOverview}>
+                <span className="pj-pager-dir">
+                  {t('처음으로', 'Back to start')}
+                  <i className="fas fa-arrow-right"></i>
+                </span>
+                <strong className="pj-pager-title">{t('소개 페이지', 'Overview')}</strong>
+              </button>
+            )}
+          </nav>
         </article>
       </div>
     </div>
