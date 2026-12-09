@@ -800,10 +800,43 @@
     color: #ffffff;
 }
 
-.pj-page .mermaid-canvas-scroller {
-    border: none;
+/* Wide view: grow evenly on both sides of the section instead of only to the
+   right (the margin: 0 above overrides the generic negative margins). */
+.pj-page .cs-mermaid-diagram-card.is-wide-mode {
+    position: relative;
+    left: 50%;
+    width: min(96vw, 1280px);
+    max-width: none;
+    margin: 0;
+    transform: translateX(-50%);
+}
+
+/* Diagram canvas: same paper colour as the drawings (#fafafa), so the
+   drawing's own background and label masks blend into the card. */
+.pj-page .dg-canvas {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 16px;
     border-radius: var(--ui-r-md);
-    background: #ffffff;
+    background: #fafafa;
+}
+
+.pj-page .dg-host {
+    margin: 0 auto;
+}
+
+.pj-page .dg-host svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.pj-page .dg-error {
+    margin: 0;
+    padding: 24px;
+    font-size: 13px;
+    color: var(--ui-text-3);
+    text-align: center;
 }
 
 /* Media: video & screenshots */

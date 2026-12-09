@@ -264,7 +264,15 @@ export const CASE_STUDIES_DATA = [
 
 ### 3. Dynamic SNA Graph Engine & Automated Reporting
 - Employed NetworkX to compute dynamic network density and centrality metrics across micro-windows.
-- Automated post-match triage reports diagnosing communication bottlenecks and speaker monopoly via automated email delivery.`
+- Automated post-match triage reports diagnosing communication bottlenecks and speaker monopoly via automated email delivery.`,
+        architectureDiagrams: [
+          {
+            id: 'diag-lol-pipeline',
+            titleKo: '연구 파이프라인 — 게임 기록과 팀 음성이 연구 결과가 되기까지',
+            titleEn: 'Research Pipeline — From Game Logs and Team Voice to Findings',
+            diagram: 'lol-pipeline'
+          }
+        ]
       },
       {
         titleKo: '연구 결과 상세',
@@ -572,77 +580,7 @@ A single match holds per-participant \`matchDetail\` (result, possession, cards,
             tabTitleEn: 'System Architecture',
             titleKo: '시스템 아키텍쳐',
             titleEn: 'System Architecture',
-            defaultScale: 0.75,
-            mermaidChart: `flowchart TD
-    subgraph Source["입력"]
-        API["FC Online 매치 상세 데이터<br/>(match-detail)"]
-        META["메타데이터<br/>spid · spposition · season · matchtype"]
-        VID["경기 녹화 영상"]
-        ISS["기존 이슈 목록"]
-    end
-
-    subgraph Engine["FastAPI 품질 검사 엔진"]
-        SPEC["데이터 명세(스키마) 참조"]
-        RULE["영역별 규칙 모듈"]
-        CHK["품질 검사 실행기"]
-        SYNC["시간 동기화"]
-        MATCH["유사도 매칭"]
-    end
-
-    subgraph UI["React 대시보드 (탭 확장형)"]
-        R1["품질 리포트<br/>(Pass / Fail)"]
-        R2["피치 시각화 2D / 3D"]
-        R3["문제 장면 재생"]
-        R4["품질 추세 트래킹"]
-    end
-
-    API --> CHK
-    META --> CHK
-    SPEC --> CHK
-    RULE --> CHK
-    CHK --> MATCH
-    ISS --> MATCH
-    MATCH --> R1
-    CHK --> R2
-    R1 --> R4
-    VID --> SYNC
-    CHK --> SYNC
-    SYNC --> R3`,
-            mermaidChartEn: `flowchart TD
-    subgraph Source["Input"]
-        API["FC Online match detail data<br/>(match-detail)"]
-        META["Metadata<br/>spid · spposition · season · matchtype"]
-        VID["Match recording"]
-        ISS["Known-issue list"]
-    end
-
-    subgraph Engine["FastAPI Quality Check Engine"]
-        SPEC["Data spec (schema) reference"]
-        RULE["Per-area rule modules"]
-        CHK["Quality check runner"]
-        SYNC["Time sync"]
-        MATCH["Similarity matching"]
-    end
-
-    subgraph UI["React Dashboard (tab-based)"]
-        R1["Quality report<br/>(pass / fail)"]
-        R2["Pitch visualization 2D / 3D"]
-        R3["Flagged-scene replay"]
-        R4["Quality trend tracking"]
-    end
-
-    API --> CHK
-    META --> CHK
-    SPEC --> CHK
-    RULE --> CHK
-    CHK --> MATCH
-    ISS --> MATCH
-    MATCH --> R1
-    CHK --> R2
-    R1 --> R4
-    VID --> SYNC
-    CHK --> SYNC
-    SYNC --> R3`
+            diagram: 'dqg-architecture'
           },
           {
             id: 'diag-automation-checks',
@@ -650,45 +588,7 @@ A single match holds per-participant \`matchDetail\` (result, possession, cards,
             tabTitleEn: 'Quality Check Layers',
             titleKo: '품질 검사 단계 (FC Online 매치 상세 데이터 적용)',
             titleEn: 'Quality Check Layers (Applied to FC Online Match Detail)',
-            defaultScale: 1.0,
-            mermaidChart: `flowchart LR
-    IN["matchInfo[]<br/>matchDetail · shoot · shootDetail[]<br/>pass · defence · player[]"]
-
-    subgraph L1["1. 완전성 · 유효성"]
-        A1["필수 값 누락 없음<br/>허용 코드 · 타입<br/>좌표 0~1 범위"]
-    end
-    subgraph L2["2. 정합성 · 요약 ↔ 상세"]
-        A2["shootTotal = shootDetail 수<br/>goalTotal = 골 결과 수"]
-    end
-    subgraph L3["3. 정합성 · 값 사이 관계"]
-        A3["성공 ≤ 시도<br/>assist ↔ assistSpId"]
-    end
-    subgraph L4["4. 일관성 · 참가자 간"]
-        A4["점유율 합 100<br/>골 수 ↔ matchResult"]
-    end
-
-    OUT["Pass / Fail 품질 리포트<br/>+ 장면 · 좌표 확인"]
-
-    IN --> A1 --> A2 --> A3 --> A4 --> OUT`,
-            mermaidChartEn: `flowchart LR
-    IN["matchInfo[]<br/>matchDetail · shoot · shootDetail[]<br/>pass · defence · player[]"]
-
-    subgraph L1["1. Completeness · Validity"]
-        A1["No required value missing<br/>allowed codes · types<br/>coordinates within 0–1"]
-    end
-    subgraph L2["2. Consistency · Summary ↔ Detail"]
-        A2["shootTotal = shootDetail count<br/>goalTotal = goal-result shots"]
-    end
-    subgraph L3["3. Consistency · Relations"]
-        A3["success ≤ attempt<br/>assist ↔ assistSpId"]
-    end
-    subgraph L4["4. Agreement · Cross-participant"]
-        A4["possession sums to 100<br/>goals ↔ matchResult"]
-    end
-
-    OUT["Pass / fail quality report<br/>+ scene · coordinate check"]
-
-    IN --> A1 --> A2 --> A3 --> A4 --> OUT`
+            diagram: 'dqg-checks'
           }
         ]
       },
@@ -1221,65 +1121,7 @@ Laps 2–3 of a 20-lap race at Shanghai in the Red Bull. Everything on screen ex
             tabTitleEn: 'Overall Architecture',
             titleKo: '전체 구조 — 게임 데이터가 무전과 화면이 되기까지',
             titleEn: 'Overall Architecture — From Game Data to Radio and Screens',
-            defaultScale: 0.75,
-            mermaidChart: `flowchart TD
-    subgraph Input["입력"]
-        G["F1 25 게임<br/>데이터를 1초에 60번 전송<br/>(UDP 20777)"]
-        RP["녹화한 주행 파일<br/>(리플레이)"]
-    end
-
-    subgraph Server["내 PC의 Python 서버 (FastAPI)"]
-        L["① 수신기<br/>패킷 받기"]
-        P["② 해석기<br/>0과 1 → 속도 · 순위 · 갭 · 깃발"]
-        C["코너 맵 24개"]
-        S["③ 기록 관리자<br/>랩 · 코너 · 타이어"]
-        B["④ 무전 디렉터<br/>73가지 상황 · 우선순위"]
-        V["⑤ 음성 창고<br/>미리 만든 문장 1,174개"]
-    end
-
-    subgraph Screens["보고 듣는 곳"]
-        D["웹 대시보드<br/>(React · WebSocket)"]
-        H["엔지니어 무전<br/>차임 + 음성 + 자막"]
-        O["TV 중계 오버레이<br/>(게임 화면 위)"]
-    end
-
-    G --> L
-    RP -. "다시 보기" .-> L
-    L --> P --> S
-    C --> S
-    S --> B --> V --> H
-    S -- "실시간 전송" --> D
-    L -- "받자마자 전달 (20778)" --> O
-    H -- "무전 카드" --> O`,
-            mermaidChartEn: `flowchart TD
-    subgraph Input["Input"]
-        G["F1 25 game<br/>sends data 60 times per second<br/>(UDP 20777)"]
-        RP["Recorded run files<br/>(replay)"]
-    end
-
-    subgraph Server["Python Server on My PC (FastAPI)"]
-        L["① Receiver<br/>catches packets"]
-        P["② Decoder<br/>0s and 1s → speed · places · gaps · flags"]
-        C["24 corner maps"]
-        S["③ Recorder<br/>laps · corners · tyres"]
-        B["④ Radio director<br/>73 situations · priorities"]
-        V["⑤ Voice library<br/>1,174 pre-made lines"]
-    end
-
-    subgraph Screens["Where You See and Hear It"]
-        D["Web dashboard<br/>(React · WebSocket)"]
-        H["Engineer radio<br/>chime + voice + caption"]
-        O["TV broadcast overlay<br/>(over the game)"]
-    end
-
-    G --> L
-    RP -. "replay" .-> L
-    L --> P --> S
-    C --> S
-    S --> B --> V --> H
-    S -- "live stream" --> D
-    L -- "forwarded on arrival (20778)" --> O
-    H -- "radio card" --> O`
+            diagram: 'f1-architecture'
           },
           {
             id: 'diag-f1-radio',
@@ -1287,53 +1129,7 @@ Laps 2–3 of a 20-lap race at Shanghai in the Red Bull. Everything on screen ex
             tabTitleEn: 'How a Radio Call Happens',
             titleKo: '무전이 나오기까지 — 지켜보기 → 판단하기 → 순서 정하기 → 말하기',
             titleEn: 'How a Radio Call Happens — Watch → Decide → Order → Speak',
-            defaultScale: 0.85,
-            mermaidChart: `flowchart TD
-    subgraph Watch["1. 지켜보기"]
-        direction LR
-        W1["게임 상태 스냅샷<br/>순위 · 갭 · 타이어 · 깃발"] ~~~ W2["게임 이벤트<br/>세이프티카 · 페널티 · 충돌"]
-    end
-    subgraph Ask["드라이버가 물어볼 때"]
-        direction LR
-        Q1["질문 · 버튼<br/>(앞차 잡을 수 있어?)"] --> Q2["지금 데이터로 답 계산"]
-    end
-    subgraph Judge["2. 판단하기 (규칙)"]
-        direction LR
-        J1["73가지 상황 중<br/>지금 해당하는 것"] --> J2["그 숫자의 녹음 문장이 있나?<br/>없으면 그 숫자는 말하지 않기"]
-    end
-    subgraph Order["3. 순서 정하기 (무전 디렉터)"]
-        direction LR
-        R1["우선순위 5단계<br/>긴급 · 중요 · 보통 · 분위기"] --> R2["긴급이면 끼어들기<br/>아니면 줄 서서 직선에서"] --> R3["너무 늦어진 무전은 버리기"]
-    end
-    subgraph Speak["4. 말하기"]
-        direction LR
-        K1["무전 차임 + 음성"] --> K2["대시보드 자막"] --> K3["TV 오버레이 무전 카드"]
-    end
-    Watch --> Judge --> Order --> Speak
-    Ask --> Speak`,
-            mermaidChartEn: `flowchart TD
-    subgraph Watch["1. Watch"]
-        direction LR
-        W1["Game state snapshot<br/>places · gaps · tyres · flags"] ~~~ W2["Game events<br/>safety car · penalties · collisions"]
-    end
-    subgraph Ask["When the Driver Asks"]
-        direction LR
-        Q1["Question · preset<br/>(Can I catch the car ahead?)"] --> Q2["Answer from live data"]
-    end
-    subgraph Judge["2. Decide (rules)"]
-        direction LR
-        J1["Which of the 73<br/>situations applies now"] --> J2["Is there a recorded line for that number?<br/>if not, leave the number out"]
-    end
-    subgraph Order["3. Order (radio director)"]
-        direction LR
-        R1["Five priority levels<br/>urgent · important · normal · colour"] --> R2["Urgent cuts in<br/>others queue for a straight"] --> R3["Drop calls that waited too long"]
-    end
-    subgraph Speak["4. Speak"]
-        direction LR
-        K1["Radio chime + voice"] --> K2["Dashboard caption"] --> K3["Radio card on the TV overlay"]
-    end
-    Watch --> Judge --> Order --> Speak
-    Ask --> Speak`
+            diagram: 'f1-radio'
           },
           {
             id: 'diag-f1-voice',
@@ -1341,49 +1137,7 @@ Laps 2–3 of a 20-lap race at Shanghai in the Red Bull. Everything on screen ex
             tabTitleEn: 'Voice Fine-Tuning',
             titleKo: '목소리 파인튜닝 — 3분 36초 녹음이 1,174개 무전 문장이 되기까지',
             titleEn: 'Voice Fine-Tuning — From 3 min 36 s of Audio to 1,174 Radio Lines',
-            defaultScale: 0.85,
-            mermaidChart: `flowchart TD
-    subgraph Base["2. 이미 말할 줄 아는 모델"]
-        direction LR
-        B1["수천 시간 음성으로 미리 학습된<br/>GPT-SoVITS v2ProPlus"]
-    end
-    subgraph Data["1. 재료 준비"]
-        direction LR
-        A1["엔지니어 목소리 녹음<br/>9개 · 3분 36초"] --> A2["조용한 부분에서 자르기<br/>문장 44개 (3~10초)"] --> A3["받아쓰기<br/>(Whisper)"]
-    end
-    subgraph Tune["3. 살짝 맞추기 (파인튜닝)"]
-        direction LR
-        T1["목소리 색깔(음색)<br/>SoVITS · 12번 반복"] --> T2["말투 · 억양<br/>GPT · 10번째 결과 선택"]
-    end
-    subgraph Bake["4. 무전 문장 미리 만들기"]
-        direction LR
-        K1["문장마다 여러 번 생성"] --> K2["Whisper로 다시 받아쓰기"] --> K3["대본과 가장 같은 것 채택<br/>(평균 0.93)"]
-    end
-    OUT["무전 문장 1,174개 · 56분<br/>(앱은 골라서 재생만)"]
-    Data --> Tune
-    Base --> Tune
-    Tune --> Bake --> OUT`,
-            mermaidChartEn: `flowchart TD
-    subgraph Base["2. A Model That Already Speaks"]
-        direction LR
-        B1["GPT-SoVITS v2ProPlus<br/>pre-trained on thousands of hours"]
-    end
-    subgraph Data["1. Prepare the Material"]
-        direction LR
-        A1["Engineer voice recordings<br/>9 clips · 3 min 36 s"] --> A2["Cut at silences<br/>44 sentences (3–10 s)"] --> A3["Transcribe<br/>(Whisper)"]
-    end
-    subgraph Tune["3. Nudge It (Fine-Tuning)"]
-        direction LR
-        T1["Timbre<br/>SoVITS · 12 rounds"] --> T2["Delivery · intonation<br/>GPT · round 10 chosen"]
-    end
-    subgraph Bake["4. Pre-Make Every Line"]
-        direction LR
-        K1["Generate each line several times"] --> K2["Transcribe back with Whisper"] --> K3["Keep the closest match<br/>(avg 0.93)"]
-    end
-    OUT["1,174 radio lines · 56 min<br/>(the app just picks and plays)"]
-    Data --> Tune
-    Base --> Tune
-    Tune --> Bake --> OUT`
+            diagram: 'f1-voice'
           }
         ]
       },
@@ -2041,43 +1795,7 @@ Reaffirmed that deeply understanding domain-specific quirks (such as unique byte
             tabTitleEn: 'Request Flow',
             titleKo: '여러 사람이 쓸 때의 요청 흐름',
             titleEn: 'Request Flow Under Many Users',
-            defaultScale: 0.7,
-            mermaidChart: `flowchart TD
-    UI["브라우저 (React + TypeScript)<br/>탭 5개 · 같은 요청은 하나로 묶기"]
-    ET{"ETag가 같은가?"}
-    R304["304<br/>(보낼 것 없음)"]
-    CALC["FastAPI · 한 번만 계산<br/>결과 저장 + 미리 만든 응답<br/>(JSON · gzip · ETag)"]
-    RL["사람(IP)별 호출 몫<br/>넘으면 429 + 다시 되는 시각"]
-    BG["배경 작업<br/>랭커 하루 1번 · 30일 지난 데이터 정리"]
-    NX["넥슨 Open API"]
-    DC["데이터센터 · 상점 공개 정보"]
-
-    UI --> ET
-    ET -- "같음" --> R304
-    ET -- "다름" --> CALC
-    CALC --> RL
-    RL --> NX
-    RL --> DC
-    BG --> NX
-    BG --> CALC`,
-            mermaidChartEn: `flowchart TD
-    UI["Browser (React + TypeScript)<br/>5 tabs · identical requests merged"]
-    ET{"Same ETag?"}
-    R304["304<br/>(nothing to send)"]
-    CALC["FastAPI · compute once<br/>stored results + pre-built responses<br/>(JSON · gzip · ETag)"]
-    RL["Per-person (IP) share<br/>429 + retry time when over"]
-    BG["Background jobs<br/>rankers daily · purge data over 30 days"]
-    NX["Nexon Open API"]
-    DC["Public Data Center & shop pages"]
-
-    UI --> ET
-    ET -- "same" --> R304
-    ET -- "changed" --> CALC
-    CALC --> RL
-    RL --> NX
-    RL --> DC
-    BG --> NX
-    BG --> CALC`
+            diagram: 'boostlab-requests'
           }
         ]
       },

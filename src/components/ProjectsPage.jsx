@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import { ORDERED_CASE_STUDIES } from '../data/projects';
-import MermaidViewer from './MermaidViewer';
+import DiagramViewer from './DiagramViewer';
 import MarkdownContent from './MarkdownContent';
 import ProjectStory from './ProjectStory';
 import AuthorshipProof from './AuthorshipProof';
@@ -273,10 +273,9 @@ export default function ProjectsPage({ selectedProjectId, onSelectProject, onNav
                               ))}
                             </div>
                           )}
-                          <MermaidViewer
-                            chart={(lang === 'en' && activeDiag.mermaidChartEn) || activeDiag.mermaidChart}
+                          <DiagramViewer
+                            diagram={activeDiag.diagram}
                             title={pick(activeDiag.titleKo, activeDiag.titleEn)}
-                            defaultScale={activeDiag.defaultScale || 1.1}
                           />
                         </div>
                       )}
