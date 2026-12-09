@@ -5523,3 +5523,241 @@
     font-family: var(--font-mono);
     overflow-x: auto;
 }
+
+/* --------------------------------------------------------------------------
+   Proof of Authorship Section (GitHub commit capture + maker card)
+   -------------------------------------------------------------------------- */
+.authorship-section {
+    margin: 8px 0;
+}
+
+/* Capture runs full width so the GitHub text stays legible; maker + facts sit below */
+.authorship-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    background: #ffffff;
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--rounded-xl);
+    padding: 28px;
+    box-shadow: var(--elevation-sm);
+    align-items: start;
+}
+
+/* Capture framed as a browser window */
+.authorship-capture {
+    display: block;
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--rounded-md);
+    overflow: hidden;
+    background: #f6f8fa;
+    text-decoration: none;
+    transition: box-shadow var(--dur-snappy) var(--ease-snappy), transform var(--dur-snappy) var(--ease-snappy);
+}
+
+.authorship-capture:hover {
+    box-shadow: var(--elevation-lg);
+    transform: translateY(-2px);
+}
+
+.authorship-capture:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 3px;
+}
+
+.authorship-capture-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 12px;
+    background: var(--color-surface-strong);
+    border-bottom: 1px solid var(--color-hairline);
+}
+
+.authorship-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: var(--rounded-full);
+    background: #c7ccd4;
+    flex: none;
+}
+
+.authorship-capture-url {
+    margin-left: 8px;
+    flex: 1;
+    min-width: 0;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--color-muted);
+    background: #ffffff;
+    border: 1px solid var(--color-hairline);
+    border-radius: var(--rounded-pill);
+    padding: 3px 12px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.authorship-capture img {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+/* Maker card + commit facts */
+.authorship-meta {
+    display: grid;
+    grid-template-columns: minmax(220px, 0.8fr) minmax(0, 2fr);
+    gap: 20px 32px;
+    align-items: start;
+}
+
+.authorship-maker {
+    grid-row: span 2;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 18px 20px;
+    border-radius: var(--rounded-lg);
+    background: var(--color-surface-dark);
+    color: var(--color-on-dark);
+}
+
+.authorship-maker-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--color-on-dark-soft);
+}
+
+.authorship-maker-name {
+    font-family: var(--font-display);
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+}
+
+.authorship-maker-sub {
+    font-size: 14px;
+    color: var(--color-on-dark-soft);
+}
+
+.authorship-facts {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--color-hairline);
+}
+
+.authorship-fact {
+    display: grid;
+    grid-template-columns: 104px minmax(0, 1fr);
+    gap: 12px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--color-hairline-soft);
+}
+
+.authorship-fact dt {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-muted);
+}
+
+.authorship-fact dt i {
+    width: 14px;
+    text-align: center;
+    color: var(--color-primary);
+}
+
+.authorship-fact dd {
+    margin: 0;
+    font-size: 14.5px;
+    line-height: 1.55;
+    color: var(--color-body);
+    overflow-wrap: anywhere;
+}
+
+.authorship-mono,
+.authorship-mono-link {
+    font-family: var(--font-mono);
+    font-size: 13.5px;
+}
+
+.authorship-mono-link {
+    color: var(--color-primary);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.authorship-mono-link:hover {
+    text-decoration: underline;
+}
+
+.authorship-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.authorship-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border-radius: var(--rounded-pill);
+    border: 1px solid var(--color-hairline);
+    background: #ffffff;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 14.5px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background var(--dur-snappy) var(--ease-snappy), border-color var(--dur-snappy) var(--ease-snappy);
+}
+
+.authorship-btn:hover {
+    background: var(--color-surface-strong);
+}
+
+.authorship-btn.primary {
+    background: var(--color-primary);
+    border-color: var(--color-primary);
+    color: var(--color-on-primary);
+}
+
+.authorship-btn.primary:hover {
+    background: var(--color-primary-active);
+    border-color: var(--color-primary-active);
+}
+
+@media (max-width: 900px) {
+    .authorship-card {
+        padding: 20px;
+        gap: 22px;
+    }
+
+    .authorship-meta {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .authorship-maker {
+        grid-row: auto;
+    }
+}
+
+@media (max-width: 480px) {
+    .authorship-fact {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
+    }
+
+    .authorship-maker-name {
+        font-size: 26px;
+    }
+}

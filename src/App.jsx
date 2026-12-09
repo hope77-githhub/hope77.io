@@ -4,6 +4,7 @@ import LogStreamOverlay from './components/LogStreamOverlay';
 import TopAppBar from './components/TopAppBar';
 import HeroSection from './components/HeroSection';
 import HistorySection from './components/HistorySection';
+import AuthorshipSection from './components/AuthorshipSection';
 import ProjectsPage from './components/ProjectsPage';
 import PaddockLounge from './components/PaddockLounge';
 import AppFooter from './components/AppFooter';
@@ -104,6 +105,15 @@ export default function App() {
               <div className="band-inner">
                 {/* B. Career & Research History */}
                 <HistorySection
+                  onNavigateToProject={(projectId) => navigateTo('projects', projectId)}
+                />
+              </div>
+            </div>
+
+            <div className="band-light">
+              <div className="band-inner">
+                {/* C. Proof of Authorship: GitHub commit of the trait contest proposal */}
+                <AuthorshipSection
                   onNavigateToProject={(projectId) => navigateTo('projects', projectId)}
                 />
               </div>
