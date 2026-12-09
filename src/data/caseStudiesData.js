@@ -1,22 +1,29 @@
-import f1Img1 from '../assets/images/f1/01_session_configuration.png';
 import f1Img5 from '../assets/images/f1/05_tv_overlay_hud.webp';
-import f1Img6 from '../assets/images/f1/06_team_radio_setup_board.png';
-import f1Img7 from '../assets/images/f1/07_corner_analysis_silverstone.png';
-import f1Img8 from '../assets/images/f1/08_circuit_map_sectors.png';
 import f1Img9 from '../assets/images/f1/09_practice_setup_analysis.png';
 import f1DemoPoster from '../assets/images/f1/demo_poster_shanghai.webp';
+import f1SetupKo from '../assets/images/f1/v1/ui_setup_ko.png';
+import f1SetupEn from '../assets/images/f1/v1/ui_setup_en.png';
+import f1CompareKo from '../assets/images/f1/v1/ui_compare_ko.png';
+import f1CompareEn from '../assets/images/f1/v1/ui_compare_en.png';
+import f1LiveKo from '../assets/images/f1/v1/ui_live_ko.png';
+import f1LiveEn from '../assets/images/f1/v1/ui_live_en.png';
+import f1LapsKo from '../assets/images/f1/v1/ui_laps_ko.png';
+import f1LapsEn from '../assets/images/f1/v1/ui_laps_en.png';
+import f1CornersKo from '../assets/images/f1/v1/ui_corners_ko.png';
+import f1CornersEn from '../assets/images/f1/v1/ui_corners_en.png';
+import f1TrackKo from '../assets/images/f1/v1/ui_track_ko.png';
+import f1TrackEn from '../assets/images/f1/v1/ui_track_en.png';
 import f1DemoVideo from '../assets/videos/f1_demo_shanghai_race.mp4';
-import fcoImg1 from '../assets/images/fco/01_boost_stage.png';
 import fcoImg2 from '../assets/images/fco/02_boost_pitch.png';
 import fcoImg3 from '../assets/images/fco/03_boost_team.png';
 import fcoImg4 from '../assets/images/fco/04_record_identity.png';
 import fcoImg5 from '../assets/images/fco/05_record_matchups.png';
 import fcoImg6 from '../assets/images/fco/06_record_improve.png';
 import fcoImg7 from '../assets/images/fco/07_record_shots.png';
-import fcoImg8 from '../assets/images/fco/08_record_picks.png';
 import traitImg1 from '../assets/images/fco-trait/01_icon_heel_impact.png';
 import traitImg2 from '../assets/images/fco-trait/02_activation_conditions.png';
 import traitImg3 from '../assets/images/fco-trait/03_usage_post_play.png';
+import traitCommitCapture from '../assets/images/authorship/fco-trait-github-commit.png';
 
 export const CASE_STUDIES_DATA = [
   // =========================================================================
@@ -30,10 +37,10 @@ export const CASE_STUDIES_DATA = [
     badgeType: 'purple',
     titleKo: 'RTS (LoL) 팀 커뮤니케이션 패턴 연구 — 결정적 순간, 팀은 어떻게 대화하는가',
     titleEn: 'RTS (LoL) Team Communication Research — How Teams Talk at Decisive Moments',
-    tabLabelKo: 'RTS (LOL) 연구',
-    tabLabelEn: 'RTS (LOL) Research',
-    oneLinerKo: '리그 오브 레전드(LoL) 팀이 한타 · 오브젝트 싸움 같은 결정적 순간에 어떻게 대화하는지를, 84경기 · 45,660개 발화를 게임 기록과 맞춰 분석해 통계적으로 밝힌 학술 연구입니다. (arXiv 논문 공개 · 2저자)',
-    oneLinerEn: 'An academic study that aligned 45,660 utterances from 84 League of Legends matches with in-game logs to show, statistically, how teams talk at decisive moments such as teamfights and objective fights (published on arXiv, second author).',
+    tabLabelKo: 'RTS (LoL) 연구',
+    tabLabelEn: 'RTS (LoL) Research',
+    oneLinerKo: 'LoL 팀이 한타 · 오브젝트 싸움 같은 결정적 순간에 어떻게 대화하는지, 음성과 게임 기록을 맞춰 통계로 밝힌 연구입니다.',
+    oneLinerEn: 'Research showing how LoL teams talk at decisive moments such as team fights and objectives, by aligning voice chat with game logs.',
     roleKo: '리드 데이터 엔지니어 (2저자 / 파이프라인 설계, 음성-로그 동기화, 통계 모델링)',
     roleEn: 'Lead Data Engineer (2nd Author / Pipeline Architecture, Audio-Log Sync, Statistical Modeling)',
     period: '2023.09 – 2025.09',
@@ -319,21 +326,22 @@ Gained methodological mastery in combining quantitative telemetry/SNA metrics (p
     id: 'entry-data-quality-guard',
     aliases: ['entry-automation-test'],
     category: 'Data Quality & Validation Automation',
-    badgeTextKo: '진행 중 (Active)',
-    badgeTextEn: 'Active Project',
+    badgeTextKo: '진행 중',
+    badgeTextEn: 'In Progress',
     badgeType: 'info',
     titleKo: '게임 데이터 품질 가드 — 경기 기록 데이터가 정확하게 쌓이도록 지키는 자동 검증 툴',
     titleEn: 'Game Data Quality Guard — Keeping Match Data Accurate, Automatically',
     tabLabelKo: '데이터 품질 가드',
     tabLabelEn: 'Data Quality Guard',
-    oneLinerKo: 'FC온라인 경기 한 판이 남기는 수백 개의 기록처럼, 게임 데이터가 빠짐없이 · 형식에 맞게 · 서로 모순 없이 쌓였는지를 사람 대신 자동으로 확인하는 데이터 품질 관리 툴입니다.',
-    oneLinerEn: 'A data quality tool that automatically checks, in place of a person, that game data such as the hundreds of values an FC Online match leaves behind is complete, well-formed, and free of contradictions.',
+    oneLinerKo: '게임 경기 기록이 빠짐없이, 형식에 맞게, 서로 모순 없이 쌓였는지 사람 대신 자동으로 확인하는 도구입니다.',
+    oneLinerEn: 'A tool that checks, instead of a person, that game match data is complete, well-formed, and free of contradictions.',
+    heroMetrics: [2, 3, 1],
     roleKo: '개인 프로젝트 · 설계 및 풀스택 개발',
     roleEn: 'Personal Project · Design & Full-Stack Development',
     noticeKo: '실무 데이터와 화면은 공개할 수 없어, 이 페이지의 모든 설명은 같은 원리를 넥슨 Open API에 공개된 FC Online 매치 상세 데이터에 빗대어 설명합니다.',
     noticeEn: 'Real data and screens are confidential, so everything on this page explains the same approach using the public FC Online match detail data from the Nexon Open API.',
-    period: '2025.12 – 현재 (Active)',
-    periodEn: '2025.12 – Present (Active)',
+    period: '2025.12 – 현재',
+    periodEn: '2025.12 – Present',
     techStack: ['Python', 'FastAPI', 'React', 'YAML Data Schema', 'pandas', 'FFmpeg & OpenCV', 'RapidFuzz', 'cx_Freeze'],
 
     story: {
@@ -842,21 +850,22 @@ A single match holds per-participant \`matchDetail\` (result, possession, cards,
   {
     id: 'log-entry-f1',
     category: 'Real-Time Telemetry & AI Voice',
-    badgeTextKo: 'Demo 완성',
-    badgeTextEn: 'Demo Complete',
+    badgeTextKo: 'v1.0 완성 · 데모 공개',
+    badgeTextEn: 'v1.0 · Demo Live',
     badgeType: 'success',
     titleKo: 'F125 Tool — F1 게임 속 나만의 AI 레이스 엔지니어',
     titleEn: 'F125 Tool — Your Own AI Race Engineer for the F1 Game',
     tabLabelKo: 'F125 Tool',
     tabLabelEn: 'F125 Tool',
-    oneLinerKo: 'F1 게임이 1초에 60번 보내는 데이터로 레이스 상황을 판단해, 직접 파인튜닝한 엔지니어 목소리로 실제 F1처럼 팀 라디오를 하고 게임 화면 위에 TV 중계 그래픽을 그려 주는 심레이싱 앱',
-    oneLinerEn: 'A sim-racing app that reads the 60-per-second data from the F1 game, talks to you on the team radio like a real F1 engineer in a voice I fine-tuned, and draws TV broadcast graphics over the game.',
+    oneLinerKo: 'F1 게임 데이터로 레이스 상황을 판단해, 직접 만든 AI 엔지니어 목소리로 무전하고 게임 위에 TV 중계 그래픽을 그려 주는 심레이싱 앱입니다.',
+    oneLinerEn: 'A sim-racing app that reads F1 game data, radios you in an AI race-engineer voice I built, and draws TV broadcast graphics over the game.',
     roleKo: '개인 프로젝트 · 기획, 데이터 수신 · 분석 서버, 무전 시스템, 음성 파인튜닝, 대시보드 · TV 오버레이',
     roleEn: 'Personal Project · Planning, Data Server, Radio System, Voice Fine-Tuning, Dashboard & TV Overlay',
-    period: '2026.07 – 2026.12 (Demo 완성)',
-    periodEn: '2026.07 – 2026.12 (Demo Complete)',
+    period: '2026.07 – 2026.12',
+    periodEn: '2026.07 – 2026.12',
     repoUrl: 'https://github.com/hope77-githhub/F125_Personal_RaceEngineer',
-    techStack: ['Python', 'FastAPI', 'UDP (60Hz)', 'WebSocket', 'React', 'Node · Electron Overlay', 'GPT-SoVITS (Few-shot Fine-tuning)', 'Whisper', 'pytest'],
+    demoUrl: 'https://hope77-githhub.github.io/F125_Personal_RaceEngineer/',
+    techStack: ['Python', 'FastAPI', 'UDP (60Hz)', 'WebSocket', 'React', 'Node · Electron Overlay', 'GPT-SoVITS (Few-shot Fine-tuning)', 'Whisper', 'pytest', 'cx_Freeze (.exe)'],
 
     story: {
       problem: {
@@ -952,6 +961,9 @@ A single match holds per-participant \`matchDetail\` (result, possession, cards,
           '**실제 팀 라디오처럼**: 세이프티카 · 피트인 같은 급한 무전은 말하던 무전을 끊고 들어오고, 나머지는 줄을 서서 직선 구간에서 중요한 순서대로 나옵니다. 너무 늦어진 무전은 버립니다.',
           '**숫자는 언제나 게임의 실제 값**입니다. 그 값에 맞는 녹음 문장이 없으면 비슷한 숫자로 바꾸지 않고, 그 부분을 말하지 않습니다.',
           '**TV 오버레이는 끊김 없이**: 데이터가 고르게 도착하지 않아도 화면을 그릴 때마다 값을 보간 · 예측해 속도 · RPM · 갭 · 랩 시계가 부드럽게 움직입니다.',
+          '**대시보드는 탭 4개(라이브 · 랩 분석 · 서킷 맵 · 차량)로 정리했습니다.** 달리는 중에는 베스트 랩 대비 실시간 델타와 예상 랩 타임을, 달린 뒤에는 두 랩을 겹쳐 시간을 가장 많이 잃은 코너 3곳과 그 이유를 보여 줍니다.',
+          '**스틴트 예측**: 랩당 타이어 마모로 체커 때 마모와 70%까지 남은 랩을 계산하고, 연료 여유와 함께 피트가 필요한지 한 줄로 알려 줍니다.',
+          '**설치 없이 실행**: cx_Freeze로 F1RaceEngineer.exe를 만들어 Python 없이 바로 실행됩니다. (TV 오버레이만 Node.js가 필요합니다)',
           '**데이터가 없으면 조용히**: 게임 데이터가 끊기면 무전을 멈추고, 3초 뒤 오버레이를 숨깁니다.'
         ],
         pointsEn: [
@@ -959,12 +971,15 @@ A single match holds per-participant \`matchDetail\` (result, possession, cards,
           '**Like real team radio**: urgent calls such as safety car or box cut in over the current call; the rest queue and go out on a straight in order of importance. Calls that have waited too long are dropped.',
           '**Numbers are always the game\'s real values.** If there is no recorded sentence for a value, it is left out instead of being rounded to a nearby one.',
           '**A TV overlay without stutter**: even when data arrives unevenly, every frame interpolates and briefly predicts values, so speed, RPM, gaps, and the lap clock move smoothly.',
+          '**The dashboard now has four tabs (Live, Laps, Track, Car).** While driving it shows the live delta to your best lap and the predicted lap time; afterwards it overlays two laps and ranks the three corners that cost the most time, with the reason.',
+          '**Stint forecast**: from wear per lap it estimates tyre wear at the flag and laps until 70 %, and with the fuel margin says in one line whether you need to pit.',
+          '**Runs without setup**: a cx_Freeze build, F1RaceEngineer.exe, runs without Python (only the TV overlay needs Node.js).',
           '**Silent without data**: the radio stops when game data stops, and the overlay hides after 3 seconds.'
         ]
       },
       result: {
-        headlineKo: '실제 레이스 중에 엔지니어가 데이터를 근거로 무전하고, TV 중계 그래픽이 함께 움직이는 데모를 완성했습니다.',
-        headlineEn: 'I completed a demo in which the engineer radios you during a real race, backed by live data, with TV graphics moving alongside.',
+        headlineKo: '실제 레이스 중에 엔지니어가 데이터를 근거로 무전하고 TV 중계 그래픽이 함께 움직이는 앱을, 설치 없이 실행되는 v1.0과 공개 데모 페이지까지 완성했습니다.',
+        headlineEn: 'I finished the app — the engineer radios you during a real race from live data while TV graphics move alongside — as a v1.0 that runs without setup, plus a public demo page.',
         metrics: [
           {
             valueKo: '73가지',
@@ -973,6 +988,14 @@ A single match holds per-participant \`matchDetail\` (result, possession, cards,
             labelEn: 'Race situations the radio responds to',
             noteKo: '포메이션 랩 ~ 체커 플래그, 우선순위 5단계',
             noteEn: 'Formation lap to chequered flag, five priority levels'
+          },
+          {
+            valueKo: '0.03초',
+            valueEn: '0.03 s',
+            labelKo: '게임 → TV 오버레이 표시 지연',
+            labelEn: 'Delay from game to TV overlay',
+            noteKo: '이전 0.06초, 녹화 패킷으로 측정 (60Hz)',
+            noteEn: 'Was 0.06 s; measured with recorded packets at 60 Hz'
           },
           {
             valueKo: '1,174문장',
@@ -991,19 +1014,23 @@ A single match holds per-participant \`matchDetail\` (result, possession, cards,
             noteEn: 'Scored by Whisper transcription; closer to 1 is closer to the script'
           },
           {
-            valueKo: '115개',
-            valueEn: '115',
-            labelKo: '통과한 자동 테스트',
-            labelEn: 'Automated tests passing',
-            noteKo: '상황별 무전, 랩 디브리프, 음성 파일 누락 검사',
-            noteEn: 'Radio situations, lap debrief, missing voice files'
+            valueKo: '128개',
+            valueEn: '128',
+            labelKo: '자동 테스트',
+            labelEn: 'Automated tests',
+            noteKo: '상황별 무전, 랩 디브리프, 음성 파일 누락, 대시보드 전송 · 녹화 검사',
+            noteEn: 'Radio situations, lap debrief, missing voice files, dashboard stream and recording'
           }
         ],
         pointsKo: [
-          '상하이 레이스 데모 영상(57초)에서 추월 · 옐로 플래그 · 타이어 온도 무전이 TV 오버레이와 함께 나오는 모습을 볼 수 있습니다. (아래 기술 상세의 "데모 · 화면")'
+          '상하이 레이스 데모 영상(57초)에서 추월 · 옐로 플래그 · 타이어 온도 무전이 TV 오버레이와 함께 나오는 모습을 볼 수 있습니다. (아래 기술 상세의 "데모 · 화면")',
+          '데모 페이지(GitHub Pages)에서 소리와 함께 보고, 무전 장면으로 바로 이동할 수 있습니다.',
+          '대시보드 전송량을 한 번에 약 14MB에서 **약 11KB**로 줄이고 녹화를 별도 스레드로 옮겨, 화면 값이 게임보다 늦는 시간을 약 0.06초에서 **0.03초**로 줄였습니다.'
         ],
         pointsEn: [
-          'The Shanghai race demo (57 s) under "Demo & screens" below shows overtake, yellow-flag, and tyre-temperature calls together with the TV overlay.'
+          'The Shanghai race demo (57 s) under "Demo & screens" below shows overtake, yellow-flag, and tyre-temperature calls together with the TV overlay.',
+          'The demo page (GitHub Pages) plays it with sound and jumps straight to each radio moment.',
+          'Cutting the dashboard stream from about 14 MB to **about 11 KB** per tick and moving recording to its own thread brought on-screen lag from about 0.06 s down to **0.03 s**.'
         ]
       }
     },
@@ -1045,40 +1072,61 @@ Laps 2–3 of a 20-lap race at Shanghai in the Red Bull. Everything on screen ex
             titleKo: '1. TV 중계 오버레이 · 헤일로 HUD',
             titleEn: '1. TV Broadcast Overlay & Halo HUD',
             descKo: '게임 화면 위에 투명하게 그리는 중계 그래픽만 따로 본 모습입니다. 순위표(랩 수 · 갭 · 타이어), 패스티스트 랩 배너, 섹터 카드, 헤일로 HUD(속도 · 기어 · RPM · 페달 · 배터리 · 오버테이크 · 액티브 에어로 · 다음 코너)가 모두 게임 데이터로 움직입니다.',
-            descEn: 'The broadcast graphics on their own: timing tower (laps, gaps, tyres), fastest-lap banner, sector card, and the halo HUD (speed, gear, RPM, pedals, battery, overtake, active aero, next turn), all driven by the game\'s data.'
+            descEn: 'The broadcast graphics on their own: timing tower (laps, gaps, tyres), fastest-lap banner, sector card, and the halo HUD (speed, gear, RPM, pedals, battery, overtake, active aero, next turn), all driven by the game\u2019s data.'
           },
           {
-            src: f1Img1,
-            titleKo: '2. 시작 화면 — 실시간 연결 & 리플레이',
-            titleEn: '2. Start Screen — Live & Replay',
-            descKo: '실시간 게임 연결과 녹화 주행 리플레이 중 고르고, 한 · 영, km/h · mph, 엔지니어 무전, TV 오버레이를 켜고 끕니다.',
-            descEn: 'Choose the live game or a recorded replay, language, units, engineer radio, and the TV overlay.'
+            src: f1SetupKo,
+            srcEn: f1SetupEn,
+            titleKo: '2. 세션 시작 — LIVE · 리플레이',
+            titleEn: '2. Session Start — Live & Replay',
+            descKo: 'LIVE 또는 리플레이를 고르고, 엔지니어 무전 · TV 오버레이 · 녹화 저장을 스위치로 켜고 끕니다. 헷갈리기 쉬운 설정은 "?" 도움말로 알려 줍니다.',
+            descEn: 'Pick LIVE or replay, then switch engineer radio, TV overlay, and keep-recordings on or off. The two easy-to-miss settings sit behind a "?" hint.'
           },
           {
-            src: f1Img6,
-            titleKo: '3. 랩 기록 · 셋업 · 팀 라디오 패널',
-            titleEn: '3. Lap History, Setup & Team Radio Panel',
-            descKo: '랩별 기록과 베스트 대비 차이, 고른 랩의 코너 카드, 차량 셋업과 타이어 마모를 보여 줍니다. 팀 라디오 패널에는 방금 나간 무전과 근거 숫자, 엔지니어에게 질문하는 버튼이 있습니다.',
-            descEn: 'Lap history with deltas, per-corner cards for the chosen lap, car setup, and tyre wear. The team radio panel shows the latest call with its numbers and the ask-the-engineer buttons.'
+            src: f1CompareKo,
+            srcEn: f1CompareEn,
+            wide: true,
+            titleKo: '3. 랩 비교 — 시간을 가장 많이 잃은 코너 3곳',
+            titleEn: '3. Lap Comparison — The Three Corners That Cost the Most',
+            descKo: '두 랩을 거리 기준으로 겹쳐 속도 · 기준 랩 대비 시간 · 스로틀 · 브레이크를 비교하고, 시간을 가장 많이 잃은 코너 3곳과 그 이유(진입 · 정점 속도, 브레이킹 지점), 가장 많이 번 코너를 보여 줍니다.',
+            descEn: 'Overlays two laps by distance (speed, time vs the reference lap, throttle, brake) and shows the three corners that lost the most time with the reason (entry / apex speed, braking point), plus the corner that gained the most.'
           },
           {
-            src: f1Img7,
-            titleKo: '4. 코너별 분석 표',
-            titleEn: '4. Turn-by-Turn Table',
-            descKo: '모든 코너를 실제 이름과 함께 진입 · 정점 · 탈출 속도, 기어, 페달, 제동 지점, 최대 횡G, 앞차 대비 시간으로 정리하고 랩을 바꿔 가며 비교합니다.',
-            descEn: 'Every corner by name with entry / apex / exit speed, gear, pedals, braking point, peak lateral G, and time vs the car ahead, switchable by lap.'
+            src: f1LiveKo,
+            srcEn: f1LiveEn,
+            titleKo: '4. 라이브 탭 — 실시간 델타 · 예상 랩 타임',
+            titleEn: '4. Live Tab — Live Delta & Predicted Lap',
+            descKo: '달리는 중에 베스트 랩 대비 실시간 델타와 이번 랩 예상 타임, 속도 · 기어 · RPM, 실시간 순위를 보여 줍니다.',
+            descEn: 'While driving: the live delta to your best lap, the predicted lap time, speed, gear, RPM, and the live order.'
           },
           {
-            src: f1Img8,
-            titleKo: '5. 서킷 맵 · 섹터',
-            titleEn: '5. Circuit Map & Sectors',
-            descKo: '주행 라인 위의 코너 번호를 누르면 그 코너 기록이 열리고, 오른쪽에는 랩별 섹터 기록과 경쟁 차 대비 섹터 차이가 나옵니다.',
-            descEn: 'Click a turn number on the racing line to open its data; sector times per lap and deltas against a rival on the right.'
+            src: f1LapsKo,
+            srcEn: f1LapsEn,
+            titleKo: '5. 랩 요약 — 페이스 · 일관성',
+            titleEn: '5. Lap Summary — Pace & Consistency',
+            descKo: '베스트 랩, 평균 페이스, 이론상 베스트, 일관성과 랩별 페이스 그래프를 한눈에 봅니다.',
+            descEn: 'Best lap, average pace, theoretical best, consistency, and a lap-by-lap pace chart at a glance.'
+          },
+          {
+            src: f1CornersKo,
+            srcEn: f1CornersEn,
+            titleKo: '6. 코너별 분석 표',
+            titleEn: '6. Turn-by-Turn Table',
+            descKo: '모든 코너를 실제 이름과 함께 진입 · 정점 · 탈출 속도, 기어, 페달, 제동 지점으로 정리하고 랩을 바꿔 가며 비교합니다.',
+            descEn: 'Every corner by name with entry / apex / exit speed, gear, pedals, and braking point, switchable by lap.'
+          },
+          {
+            src: f1TrackKo,
+            srcEn: f1TrackEn,
+            titleKo: '7. 서킷 맵 · 섹터',
+            titleEn: '7. Circuit Map & Sectors',
+            descKo: '주행 라인 위의 코너 번호를 누르면 그 코너 기록이 열리고, 랩별 섹터 기록과 차이를 함께 봅니다.',
+            descEn: 'Click a turn number on the racing line to open its data, alongside sector times and deltas per lap.'
           },
           {
             src: f1Img9,
-            titleKo: '6. 프랙티스 셋업 분석',
-            titleEn: '6. Practice Setup Analysis',
+            titleKo: '8. 프랙티스 셋업 분석',
+            titleEn: '8. Practice Setup Analysis',
             descKo: '내 베스트 랩을 가장 빠른 차와 비교해 최고 속도와 저 · 중 · 고속 코너 속도 차이를 보여 주고, 타이어 공기압 · 윙 · 밸런스를 "유지 / 변경 추천"으로 판정해 바꿀 값을 제안합니다.',
             descEn: 'Compares my best lap with the fastest car (top speed and slow / medium / fast corners), rates tyre pressure, wing, and balance as keep or change, and suggests new values.'
           }
@@ -1106,9 +1154,18 @@ Laps 2–3 of a 20-lap race at Shanghai in the Red Bull. Everything on screen ex
 - 순위표의 갭이 **5초마다 앞차 간격 ↔ 선두 대비 갭**으로 바뀌고, 한 바퀴 뒤진 차는 **+1 LAP**으로 표시합니다.
 - 엔지니어가 말하는 동안 **무전 카드**가 뜨고, 문장은 무전 차임이 울리는 사이 빠르게 채워져 목소리가 시작될 때 이미 완성돼 있습니다.
 - 헤일로 HUD는 팀마다 차에 자동으로 맞춰지고, 차가 피트에 있거나 데이터가 끊기면 알아서 숨습니다.
+- **차량 상태 카드**: 게임 메뉴(MFD)를 열지 않아도 타이어 4개 마모(40%부터 노랑, 60%부터 빨강), 연료 여유(랩 단위), 손상을 보여 줍니다. 순위가 바뀌면 순위표 행이 중계처럼 미끄러지며 자리를 바꾸고, 게임을 멈추면 오버레이도 숨습니다.
+- TV 오버레이는 오픈소스 f1-25-tv-overlay(MIT)를 바탕으로 앱에 통합하고, 헤일로 HUD · 무전 카드 · 보간 · 차량 상태 카드를 더했습니다.
 
-### 5. 대시보드 · 리플레이
-- 랩 · 섹터 기록, 타이어, 셋업, 코너별 분석 표(앞차 · 선두와 비교), 프랙티스 셋업 분석, 24개 서킷 코너 맵. 녹화한 주행은 게임 없이 리플레이로 다시 봅니다.`,
+### 5. 대시보드 — 탭 4개
+- **라이브**: 베스트 랩 대비 실시간 델타와 예상 랩 타임.
+- **랩 분석**: 두 랩을 거리 기준으로 겹쳐 비교(속도 · 누적 시간 차 · 스로틀 · 브레이크)하고, 시간을 가장 많이 잃은 코너 3곳과 이유, 가장 많이 번 코너를 보여 줍니다. 베스트 · 평균 페이스 · 이론상 베스트 · 일관성도 함께 봅니다.
+- **서킷 맵**: 24개 서킷 코너 맵과 섹터 기록.
+- **차량**: 랩당 타이어 마모로 체커 때 마모와 70%까지 남은 랩, 연료 여유를 계산해 피트 필요 여부를 한 줄로 알려 주는 스틴트 예측.
+- 녹화한 주행은 게임 없이 리플레이로 다시 보고, 녹화 파일은 "녹화 저장"을 끄면 알아서 지워집니다.
+
+### 6. 설치 없이 실행 (v1.0)
+- cx_Freeze로 만든 **F1RaceEngineer.exe**는 Python 없이 바로 실행됩니다. (TV 오버레이만 Node.js가 필요합니다)`,
         contentEn: `### 1. Engineer Radio — 73 Race Situations
 - **Start & places**: formation lap, places won or lost on lap one, overtakes made or suffered, places gained when the car ahead pits.
 - **Gaps & battles**: the gap ahead and behind and its change since last lap, sectors where you are quicker than the car ahead, the rival's tyres; within 1 s, attack / defend advice every lap (overtake mode under 2026 rules, DRS before).
@@ -1126,9 +1183,18 @@ Laps 2–3 of a 20-lap race at Shanghai in the Red Bull. Everything on screen ex
 - The tower's gap column alternates **every 5 s between interval and gap to the leader**; lapped cars show **+1 LAP**.
 - A **radio card** opens while the engineer speaks; its text fills in during the radio chime, so it is complete when the voice starts.
 - The halo HUD fits each team's car automatically and hides in the pits or when data stops.
+- **Car status card**: tyre wear for all four tyres (yellow from 40 %, red from 60 %), fuel margin in laps, and damage, with no need to open the in-game MFD. When places change, tower rows slide into their new slots like on TV, and the overlay hides while the game is paused.
+- The TV overlay builds on the open-source f1-25-tv-overlay (MIT), integrated into the app and extended with the halo HUD, radio card, smoothing, and the car status card.
 
-### 5. Dashboard & Replay
-- Lap and sector times, tyres, setup, a turn-by-turn table against the car ahead and the leader, practice setup analysis, and corner maps for 24 tracks. Recorded runs replay without the game.`
+### 5. Dashboard — Four Tabs
+- **Live**: the live delta to your best lap and the predicted lap time.
+- **Laps**: two laps overlaid by distance (speed, cumulative gap, throttle, brake) with the three corners that lost the most time and why, and the corner that gained the most; plus best, average pace, theoretical best, and consistency.
+- **Track**: corner maps for 24 tracks and sector times.
+- **Car**: a stint forecast — tyre wear at the flag, laps until 70 % wear, and fuel margin — with a one-line pit verdict.
+- Recorded runs replay without the game; recordings delete themselves unless "keep recordings" is on.
+
+### 6. Runs Without Setup (v1.0)
+- **F1RaceEngineer.exe**, built with cx_Freeze, runs without Python (only the TV overlay needs Node.js).`
       },
       {
         titleKo: '시스템 구조 — 데이터가 무전이 되기까지',
@@ -1398,11 +1464,15 @@ Teaching speech from scratch needs thousands of hours of audio. Instead I took a
 ### 5. 데이터가 적을 땐 덜 배운 모델이 나을 때가 있다
 - 3분 36초라는 적은 데이터에서는 오래 학습할수록 발음이 무너졌습니다. 학습 횟수보다 결과를 귀로 듣고 고르는 과정이 중요했습니다.
 
-### 6. 다음 단계
+### 6. 느린 화면의 원인은 '보내는 양'이었다
+- 대시보드가 게임보다 늦게 따라오는 문제를 측정해 보니, 화면을 갱신할 때마다 지난 기록 전체(약 14MB)를 다시 보내고 있었습니다. **바뀐 값만 보내도록(약 11KB)** 바꾸고 녹화를 별도 스레드로 옮기자 지연이 약 0.06초에서 **0.03초**로 줄었습니다. 추측보다 측정이 먼저라는 걸 다시 배웠습니다.
+
+### 7. 다음 단계
 - 실제 게임에서 긴 레이스로 무전 빈도와 타이밍 검증
 - 다른 엔지니어 목소리 추가 (폴더만 추가하면 되는 구조는 준비됨)
 - 다른 드라이버 이름 부르기 (드라이버마다 문장 녹음 필요)
-- 아직 매핑되지 않은 일부 코너 추가 (Jeddah T22~26 등)`,
+- 아직 매핑되지 않은 일부 코너 추가 (Jeddah T22~26 등)
+- TV 오버레이까지 하나의 실행 파일로 묶기 (지금은 오버레이만 Node.js 필요)`,
         contentEn: `### 1. Use AI Only Where It's Needed
 - I first planned to let AI make decisions too, but rules proved faster and more exact for numbers arriving 60 times per second. AI went where it shines: a human-sounding voice.
 
@@ -1418,11 +1488,15 @@ Teaching speech from scratch needs thousands of hours of audio. Instead I took a
 ### 5. With Little Data, Less Training Can Be Better
 - With only 3 min 36 s, longer training made pronunciation worse. Listening to the results mattered more than the round count.
 
-### 6. Next Steps
+### 6. The Slow Screen Was About How Much I Sent
+- Measuring why the dashboard lagged behind the game showed it was resending the whole history (about 14 MB) on every update. Sending **only what changed (about 11 KB)** and moving recording to its own thread cut the lag from about 0.06 s to **0.03 s**. Measure before guessing.
+
+### 7. Next Steps
 - Check call frequency and timing over long races in the real game
 - Add more engineer voices (the one-folder-per-voice structure is ready)
 - Call other drivers by name (needs lines recorded per driver)
-- Map the remaining corners (Jeddah T22–26 and a few others)`
+- Map the remaining corners (Jeddah T22–26 and a few others)
+- Bundle the TV overlay into the same executable (today only the overlay needs Node.js)`
       }
     ]
   },
@@ -1432,19 +1506,20 @@ Teaching speech from scratch needs thousands of hours of audio. Instead I took a
   {
     id: 'log-entry-neis',
     category: 'Internal Utility & Automation',
-    badgeTextKo: '완료 (Live)',
-    badgeTextEn: 'Completed',
+    badgeTextKo: '완료 · 배포 중',
+    badgeTextEn: 'Completed · Live',
     badgeType: 'success',
     titleKo: 'NEIS Letter Counter — 생활기록부 바이트 계산 & 엑셀 중복 문장 탐지 도구',
     titleEn: 'NEIS Letter Counter — Byte Counter & Excel Duplicate-Sentence Finder for School Records',
     tabLabelKo: 'NEIS 문자 계산기',
     tabLabelEn: 'NEIS Letter Counter',
-    oneLinerKo: '선생님들이 학교생활기록부를 쓸 때 나이스(NEIS) 규격 그대로 글자 수(바이트)를 계산하고, 엑셀 속 학생 간 중복 문장을 행 번호로 바로 찾아 주는 도구입니다. 데이터는 브라우저 밖으로 나가지 않습니다.',
-    oneLinerEn: 'A tool for teachers writing school records: it counts bytes exactly the way NEIS does and pinpoints duplicate sentences across students by Excel row number, without the data ever leaving the browser.',
+    oneLinerKo: '생활기록부 글자 수를 나이스(NEIS) 규격 그대로 세고, 엑셀 속 중복 문장을 행 번호로 바로 찾아 주는 도구입니다.',
+    oneLinerEn: 'A tool that counts school-record length exactly as NEIS does and pinpoints duplicate sentences by Excel row.',
+    heroMetrics: [0, 1, 3],
     roleKo: '프론트엔드 개발 (바이트 계산 엔진 · SheetJS 엑셀 파서 · 중복 탐지 구현)',
     roleEn: 'Frontend development (byte engine, SheetJS Excel parser, duplicate detection)',
-    period: '2026.09 (완료)',
-    periodEn: '2026.09 (Completed)',
+    period: '2026.09',
+    periodEn: '2026.09',
     techStack: ['React', 'JavaScript (ES6+)', 'SheetJS (xlsx)', 'RegEx', 'Client In-Memory'],
 
     story: {
@@ -1651,639 +1726,431 @@ Reaffirmed that deeply understanding domain-specific quirks (such as unique byte
     ]
   },
   // =========================================================================
-  // 5. FCO Live Boost Lab (라부 예측 & 전적분석)
-  //    서비스 재현에 쓰일 수 있는 수집 방법 · 모델 · 분석 설계는 공개하지 않음
+  // 5. 부스트랩 (BoostLab) — 예전 이름 FCO Live Boost Lab
+  //    예측 모델 · 학습 · 데이터 수집 방법은 공개하지 않음 (서비스 보호)
   // =========================================================================
   {
     id: 'log-entry-fco-liveboost',
-    category: 'Sports Data & Game Analytics',
-    badgeTextKo: '진행 중 (Active)',
-    badgeTextEn: 'Active Project',
+    category: 'Game Data Service · Full-Stack',
+    badgeTextKo: '운영 준비 완료 · 계속 개선 중',
+    badgeTextEn: 'Launch-Ready · Improving',
     badgeType: 'info',
-    titleKo: 'FCO Live Boost Lab — 라이브 부스트 예측 & 전적분석',
-    titleEn: 'FCO Live Boost Lab — Live Boost Prediction & Match Record Analysis',
-    tabLabelKo: 'FCO 라이브 부스트',
-    tabLabelEn: 'FCO Live Boost',
-    oneLinerKo: '실제 UEFA 챔피언스리그 경기 기록으로 FC온라인 챔스 카드의 능력치 변화(라이브 부스트)를 확률로 예측하고, 유저 ID 하나로 공식경기 기록을 분석해 플레이 스타일과 고칠 점을 진단하는 분석 서비스입니다.',
-    oneLinerEn: 'An analytics service that predicts, as probabilities, how FC Online Champions League cards will change with real UCL performances (Live Boost), and diagnoses play style and fixes from official match records with a single user ID.',
-    roleKo: '개인 프로젝트 · 기획, 데이터 수집, 모델링, 풀스택 개발',
-    roleEn: 'Personal Project · Planning, Data Collection, Modeling & Full-Stack Development',
-    period: '2026.11 – 현재 (Active)',
-    periodEn: '2026.11 – Present (Active)',
-    techStack: ['Python', 'FastAPI', 'React & TypeScript', 'FotMob Crawling', 'Nexon Open API', 'Data Mining', 'pytest'],
+    titleKo: '부스트랩 (BoostLab) — FC온라인 챔스 라이브 부스트 예측 & 구단 운영 도우미',
+    titleEn: 'BoostLab — FC Online Champions League Live Boost Predictions & Club Toolkit',
+    tabLabelKo: '부스트랩',
+    tabLabelEn: 'BoostLab',
+    oneLinerKo: 'FC온라인 유저가 카드를 사고, 강화하고, 상점에서 결제할 때 필요한 정보를 탭 5개에 모은 웹 서비스입니다.',
+    oneLinerEn: 'A web service that puts what FC Online players need to buy cards, upgrade them, and spend in the shop into five tabs.',
+    roleKo: '개인 프로젝트 · 기획, 풀스택 개발(FastAPI · React), 여러 사람이 쓰는 서비스 설계 · 운영 준비',
+    roleEn: 'Personal Project · Planning, Full-Stack Development (FastAPI · React), Multi-User Service Design & Launch Prep',
+    noticeKo: '라이브 부스트 예측 방식(모델 · 학습 · 데이터 수집)은 서비스 보호를 위해 공개하지 않습니다. 이 페이지는 서비스 기능과 운영 구조만 다룹니다.',
+    noticeEn: 'How the Live Boost predictions work (model, training, data collection) is kept private to protect the service. This page covers only the features and how the service runs.',
+    period: '2026.11 – 현재',
+    periodEn: '2026.11 – Present',
+    techStack: ['Python', 'FastAPI', 'React & TypeScript', 'Vite', 'Nexon Open API', 'gzip · ETag Cache', 'Rate Limiting', 'pytest'],
 
     story: {
       problem: {
-        headlineKo: 'FC온라인 챔스 카드의 능력치는 실제 경기 활약에 따라 오르내리는데(라이브 부스트), 그 기준이 공개되지 않아 유저는 감으로 짐작할 수밖에 없었습니다.',
-        headlineEn: 'FC Online Champions League cards rise and fall with real-match performance (Live Boost), but the criteria are unpublished, so players could only guess.',
+        headlineKo: 'FC온라인 유저가 카드를 사고, 강화하고, 상점에서 결제할 때 필요한 정보가 여기저기 흩어져 있거나 아예 공개되지 않았습니다.',
+        headlineEn: 'The information FC Online players need to buy cards, upgrade them, and spend in the shop was scattered, or not published at all.',
         pointsKo: [
-          '챔피언스리그 시즌 카드는 실제 경기 활약에 따라 라운드마다 능력치(OVR)가 바뀌지만, 이를 정하는 경기 평점은 공개되지 않습니다. 카드를 **살지, 강화할지 판단할 근거가 없었습니다.**',
-          '공식경기 전적은 승 · 무 · 패 숫자뿐이라 **"왜 지는지, 누구에게 약한지, 잘하는 사람과 무엇이 다른지"** 알 수 없었습니다.',
-          '부스트 결과, 실제 경기 기록, 게임 전적이 **서로 다른 곳에 흩어져 있고 선수 이름 표기도 달라**, 데이터를 모으고 잇는 일부터 큰 작업이었습니다.'
+          '챔스 카드는 실제 경기 활약에 따라 라운드마다 능력치(OVR)가 바뀌지만(라이브 부스트) 기준이 공개되지 않아, 유저는 **감으로** 카드를 사고팔았습니다.',
+          '강화 확률표, 상점 확률 공시, 랭커 스쿼드, 내 공식경기 전적이 **서로 다른 곳에 흩어져** 있어 결정 하나를 내리려면 여러 사이트를 오가야 했습니다.',
+          '혼자 쓰던 첫 버전은 **여러 사람이 동시에 열면 느려졌고**, 넥슨 API 하루 한도를 한 사람이 다 써 버릴 수도 있었습니다.'
         ],
         pointsEn: [
-          'Champions League season cards change OVR every round based on real performances, but the match ratings behind it are never published, leaving **no basis for deciding whether to buy or upgrade a card**.',
-          'Official match history shows only wins, draws, and losses, so there was no way to see **why you lose, who you struggle against, or how you differ from strong players**.',
-          'Boost results, real match stats, and game records **live in different places with different player-name spellings**, so even gathering and linking the data was a big job.'
+          'Champions League cards change OVR every round with real-match performance (Live Boost), but the criteria are unpublished, so players **bought and sold on a hunch**.',
+          'Upgrade odds, shop probability notices, ranker squads, and your own match records **lived on different sites**, so one decision meant jumping between many pages.',
+          'The first, single-user version **slowed down when several people opened it**, and one person could use up the whole daily Nexon API quota.'
         ]
       },
       approach: {
-        headlineKo: '과거 시즌의 실제 경기 기록과 부스트 결과를 모아 "어떤 활약이 부스트로 이어지는지"를 데이터로 찾고, 전적은 상위 랭커와 비교해 진단하기로 했습니다.',
-        headlineEn: 'Collect past seasons\' real match stats and boost results to learn which performances lead to boosts, and diagnose match records by comparing them with top rankers.',
+        headlineKo: '유저가 실제로 내리는 결정마다 탭을 하나씩 두고, 처음부터 여러 사람이 함께 쓰는 서비스로 다시 설계했습니다.',
+        headlineEn: 'One tab per real decision, and a redesign as a service many people use at once.',
         pointsKo: [
-          '정답(실제 부스트 결과)이 있는 과거 시즌으로 모델을 만들고, **학습에 쓰지 않은 시즌으로 실력을 검증**합니다.',
-          '"+1" 같은 숫자 하나가 아니라 **"오를 확률"로** 보여 줘서, 예측이 빗나가도 판단에 쓸 수 있게 했습니다.',
-          '전적분석은 표를 늘어놓는 대신 **"나는 어떤 유형? → 누구에게 약한가? → 무엇을 고칠까?"** 질문 순서로 답하도록 설계했습니다.'
+          '결정 단위로 탭 5개: **라부 예측**(어떤 카드가 오를까) · **전적**(나는 왜 지나) · **상점**(무엇을 사야 이득인가) · **강화 · 랭커**(강화할까, 랭커는 누굴 쓰나) · **메타 분석**(지금 무엇이 강한가).',
+          '넥슨 공지 · 확률표 숫자는 **출처와 확인한 날짜를 붙여 파일 하나에** 두었습니다. 규칙이 바뀌면 코드는 그대로 두고 파일만 고칩니다.',
+          '같은 화면은 **한 번만 계산**하고, 바깥 서비스 호출은 **사람마다 몫을 나눠** 한 명이 전체를 막지 못하게 했습니다.'
         ],
         pointsEn: [
-          'Build the model on past seasons where the answers (actual boosts) are known, and **test it on a season it never saw**.',
-          'Show **the probability of a rise** rather than a lone "+1", so the prediction stays useful even when it misses.',
-          'Answer match analysis in the order players ask: **what kind of player am I → who beats me → what should I fix**, instead of dumping tables.'
+          'Five tabs, one per decision: **Live Boost** (which cards will rise), **Records** (why am I losing), **Shop** (what is worth buying), **Upgrade & Rankers** (should I upgrade, what do top players use), and **Meta** (what is strong right now).',
+          'Numbers from Nexon notices and odds tables live **in one file each, with the source and check date**, so a rule change means editing a file, not code.',
+          'Each screen is **computed once**, and calls to outside services are **split per person**, so no single user can block everyone else.'
         ]
       },
       method: {
-        headlineKo: '세 시즌의 실제 경기 기록, 부스트 정답 723명, 넥슨 공식경기 로그를 데이터 마이닝으로 분석했습니다.',
-        headlineEn: 'Three seasons of real match stats, boost ground truth for 723 players, and Nexon match logs, analyzed through data mining.',
+        headlineKo: '공개된 공식 데이터와 공지만 쓰고, 같은 계산을 되풀이하지 않는 구조로 만들었습니다.',
+        headlineEn: 'Only public official data and notices, in a structure that never repeats the same work.',
         data: [
           {
-            nameKo: '실제 경기 세부 기록 (FotMob)',
-            nameEn: 'Real match details (FotMob)',
-            descKo: '경기에 출전한 양 팀 **모든 선수의 경기별 세부 기록**, 세 시즌 분량',
-            descEn: '**Per-match details for every player on both teams**, three seasons'
+            nameKo: '넥슨 Open API',
+            nameEn: 'Nexon Open API',
+            descKo: '구단주 공식경기 기록. 하루 한도 안에서 **사람마다 몫을 나눠** 씁니다',
+            descEn: 'Official match records per manager, **shared out per person** within the daily quota'
           },
           {
-            nameKo: '라이브 부스트 정답 데이터',
-            nameEn: 'Live Boost ground truth',
-            descKo: '넥슨 공식 발표 결과 **723명** (발표 표가 없는 팀은 다른 공식 데이터로 복원)',
-            descEn: 'Nexon\'s announced results for **723 players** (teams without a table rebuilt from other official data)'
+            nameKo: '데이터센터 공개 정보',
+            nameEn: 'Public Data Center pages',
+            descKo: '공식경기 **랭커 TOP 2,000**, 카드 시세 · 강화별 현재가, 팀컬러 규칙',
+            descEn: 'The **top 2,000 rankers**, card prices by upgrade level, and team-colour rules'
           },
           {
-            nameKo: '공식경기 매치 로그 (넥슨 Open API)',
-            nameEn: 'Official match logs (Nexon Open API)',
-            descKo: '유저 ID로 받는 최근 공식경기 기록과 상위 랭커의 경기 기록',
-            descEn: 'Recent ranked matches fetched by user ID, plus top rankers\' matches'
+            nameKo: '넥슨 공지 · 확률 공시',
+            nameEn: 'Nexon notices & odds disclosures',
+            descKo: '강화 확률표, 적응도 · 팀컬러 규칙, 상점 상품 확률. **출처 · 기준일**과 함께 보관',
+            descEn: 'Upgrade odds, adaptability and team-colour rules, shop item odds, kept **with source and date**'
           }
         ],
         methods: [
           {
-            nameKo: '데이터 마이닝 · 모델 비교',
-            nameEn: 'Data mining & model comparison',
-            descKo: '단순한 기준선에서 시작해 여러 후보 모델을 같은 조건으로 비교하며 정확도를 끌어올림 (구체적 구성은 비공개)',
-            descEn: 'Start from simple baselines and compare candidate models under identical conditions (internals not disclosed)'
+            nameKo: '한 번 계산, 여러 번 전송',
+            nameEn: 'Compute once, send many times',
+            descKo: '데이터가 그대로면 지난 결과를 쓰고, 큰 응답은 gzip · ETag까지 만들어 두었다가 바뀌지 않았으면 304로 끝냅니다',
+            descEn: 'Reuses results while the data is unchanged; big responses are pre-built with gzip and an ETag and answered with 304 when nothing changed'
           },
           {
-            nameKo: '엄격한 검증 설계',
-            nameEn: 'Strict validation design',
-            descKo: '"처음 보는 팀"을 맞히는 조건으로 검증하고, 한 시즌은 끝까지 숨겨 둔 최종 시험용으로 사용',
-            descEn: 'Validate on unseen teams and hold one season back as a final test'
+            nameKo: '사람(IP)별 호출 몫',
+            nameEn: 'Per-person quotas',
+            descKo: '넘으면 429와 함께 "언제 다시 되는지"를 알려 줍니다. 캐시에서 끝나는 요청은 세지 않습니다',
+            descEn: 'Over the limit returns 429 with when to retry; requests served from cache are not counted'
           },
           {
-            nameKo: '확률 예측',
-            nameEn: 'Probabilistic output',
-            descKo: '부스트별 확률 · 가장 유력한 값 · 유력 범위 · 오를 확률을 함께 출력',
-            descEn: 'Per-boost odds, most likely value, likely range, and rise probability together'
+            nameKo: '강화 기대 시도 수를 정확하게',
+            nameEn: 'Exact expected upgrade attempts',
+            descKo: '공지된 강화 확률로 목표 강화까지의 평균 · 절반 · 90% 시도 수를 흡수 마르코프 사슬로 계산합니다',
+            descEn: 'Uses the published odds and an absorbing Markov chain for the mean, median, and 90th-percentile attempts to a target level'
           },
           {
-            nameKo: '랭커 비교 분석',
-            nameEn: 'Ranker benchmarking',
-            descKo: '6가지 플레이 유형 점수를 매기고, 나와 비슷한 랭커와 견줘 상성 · 개선점을 도출',
-            descEn: 'Scores six play styles and compares with similar rankers to find matchups and fixes'
+            nameKo: '개발자 화면 잠금',
+            nameEn: 'Locked developer screens',
+            descKo: '관리 화면과 그 API는 로그인 없이는 401. 비밀번호는 해시로만, 5번 틀리면 5분 잠금',
+            descEn: 'Admin screens and their APIs return 401 without login; passwords stored only as hashes; five failures lock for five minutes'
           }
         ]
       },
       solution: {
-        headlineKo: '경기가 끝나면 수집 → 예측 → 화면 표시까지 자동으로 이어지는 서비스를 만들고, 전적분석은 유저 ID 하나로 끝나게 했습니다.',
-        headlineEn: 'I built a service where collection, prediction, and display run automatically after each match, and match analysis needs only a user ID.',
+        headlineKo: '결정 하나에 화면 하나가 답하는 탭 5개와, 여러 사람이 써도 버티는 운영 장치를 만들었습니다.',
+        headlineEn: 'I built five tabs, each answering one decision, plus the plumbing that keeps them up under many users.',
         flow: [
-          { titleKo: '전 선수 경기 기록 수집 (FotMob)', titleEn: 'Collect full-squad match data (FotMob)' },
-          { titleKo: '라이브 부스트 정답 정리', titleEn: 'Prepare boost ground truth' },
-          { titleKo: '데이터 마이닝으로 모델 탐색', titleEn: 'Search models via data mining' },
-          { titleKo: '선수별 예측 확률 표시', titleEn: 'Show per-player odds' },
-          { titleKo: '유저 ID → 플레이 스타일 리포트', titleEn: 'User ID → play style report' }
+          { titleKo: '결정 고르기 (탭 5개)', titleEn: 'Pick a decision (5 tabs)' },
+          { titleKo: '공개 데이터 받기 (사람별 몫)', titleEn: 'Fetch public data (per-person quota)' },
+          { titleKo: '한 번 계산 · 저장', titleEn: 'Compute once & store' },
+          { titleKo: '미리 만든 응답 전송', titleEn: 'Send pre-built responses' },
+          { titleKo: '검색 · 다크 모드 · 모바일', titleEn: 'Search, dark mode, mobile' }
         ],
         pointsKo: [
-          '라운드 경기가 끝나면 넥슨 발표 전에 **선수별 예측 OVR과 오를 확률**을 보여 주고, 발표가 나오면 같은 화면에서 적중 여부(✓ / ✕)를 채웁니다.',
-          '유저 ID 하나로 **플레이 스타일 리포트 → 상성표 → 개선점 → 슈팅 분석 → 선수 구성 처방**까지 한 화면에서 진단합니다.',
-          '실제 API 응답을 공식 문서와 대조하는 **정합성 확인**을 넣어, 화면의 숫자가 게임 안 기록과 맞도록 했습니다. (데이터 품질 가드와 같은 접근)',
-          '요청 한도가 엄격한 API에 맞춰 수집 순서를 다시 짜고, 저장된 데이터로 다시 분석할 때는 API를 한 번도 부르지 않게 했습니다.'
+          '**라부 예측**: 선수마다 다음 라운드 오를 확률 · 예측 OVR을 경기 라인업과 팀 목록으로 보여 주고, 넥슨 발표가 나오면 같은 화면에서 실제 결과와 맞았는지(✓ · ≈ · ✕)를 채웁니다. ☆로 담은 "내 선수"와 TOP 20 시세도 함께 봅니다.',
+          '**전적**: 닉네임 하나로 전적 요약 · 감독모드 · FC 수익 캘린더 · 플레이 분석까지 하위 탭 4개를 봅니다.',
+          '**상점**: 상품마다 1만 FC당 평균 가치로 효율을 매기고, 열쇠 상자 · 49칸 참여판 · 상품 개봉을 가상으로 해 봅니다.',
+          '**강화 · 랭커**: 강화 계산기, 랭커 TOP 2,000이 자리마다 쓰는 선수 · 시즌 카드, 16개 포지션 OVR 계산기, 급여 상한까지 따지는 스쿼드 메이커.',
+          '**메타 분석**: 팀컬러 · 포메이션 파워랭킹, 선수 실전 스탯(95% 구간), 같이 뛴 조합 승률, 예산 안 가성비 카드.',
+          '**어디서든 찾기**: Ctrl K 검색 한 칸에서 선수 · 페이지 · 카드 · 구단주를 찾고, 초성(ㅅㅋㄷ → 스쿼드 메이커)으로도 찾습니다. 다크 모드와 휴대폰 하단 탭바도 넣었습니다.'
         ],
         pointsEn: [
-          'When a round ends, **each player\'s predicted OVR and rise odds** appear before Nexon announces, and hits (✓ / ✕) are filled in on the same screen afterward.',
-          'One user ID produces a **play style report → matchup board → fixes → shot analysis → squad prescriptions**, all on one screen.',
-          '**Integrity checks** compare real API responses with the official docs so on-screen numbers match the game (the same approach as the Data Quality Guard).',
-          'Collection was reordered to fit a tightly rate-limited API, and re-analysis from stored data makes zero API calls.'
+          '**Live Boost**: each player’s chance to rise and predicted OVR next round, shown on match lineups and team lists; when Nexon announces, the same screen marks hits (✓ · ≈ · ✕). Starred "my players" and top-20 prices sit alongside.',
+          '**Records**: one nickname opens four sub-tabs: summary, manager mode, FC earnings calendar, and play analysis.',
+          '**Shop**: rates every product by average value per 10,000 FC and lets you simulate key boxes, the 49-tile board, and pack openings.',
+          '**Upgrade & Rankers**: an upgrade calculator, the players and season cards the top 2,000 use in each slot, a 16-position OVR calculator, and a squad maker that checks the wage cap.',
+          '**Meta**: team-colour and formation power rankings, real-match player stats with 95 % intervals, win rates of pairings, and value cards within a budget.',
+          '**Find anything**: one Ctrl K search finds players, pages, cards, and managers, even by Korean initial consonants. Dark mode and a mobile bottom tab bar are included.'
         ]
       },
       result: {
-        headlineKo: '학습에 쓰지 않은 시즌에서 예측 적중률을 45.2%에서 56.0%로 끌어올렸고, 전적분석 첫 결과 시간은 380초에서 약 90초로 줄였습니다.',
-        headlineEn: 'Accuracy on a held-out season rose from 45.2% to 56.0%, and the first match-analysis result now arrives in about 90 s instead of 380 s.',
+        headlineKo: '40명이 동시에 쉬지 않고 요청해도 초당 약 500건을 오류 없이 처리하고, 26/27 시즌 공개 준비까지 마쳤습니다.',
+        headlineEn: 'With 40 people requesting nonstop, it serves about 500 responses per second with zero errors, and it is ready for the 26/27 season launch.',
         metrics: [
           {
-            valueKo: '45.2% → 56.0%',
-            valueEn: '45.2% → 56.0%',
-            labelKo: '학습에 쓰지 않은 시즌의 정확 적중률',
-            labelEn: 'Exact-hit accuracy on a held-out season',
-            noteKo: '처음 보는 팀 기준 50.6% (항상 "변화 없음"으로 찍을 때보다 +17.8%p)',
-            noteEn: '50.6% on unseen teams (+17.8 pp over always predicting "no change")'
+            valueKo: '500건/초',
+            valueEn: '500 req/s',
+            labelKo: '동시 40명 요청 처리량',
+            labelEn: 'Throughput with 40 concurrent users',
+            noteKo: '이전 약 18건/초, 오류 0건',
+            noteEn: 'Was about 18 req/s; zero errors'
           },
           {
-            valueKo: '80%',
-            valueEn: '80%',
-            labelKo: '실제 결과가 예측한 유력 범위 안에 든 비율',
-            labelEn: 'Share of results inside the predicted likely range'
+            valueKo: '5개',
+            valueEn: '5',
+            labelKo: '결정 단위로 나눈 탭',
+            labelEn: 'Tabs, one per decision',
+            noteKo: '라부 예측 · 전적 · 상점 · 강화 · 랭커 · 메타',
+            noteEn: 'Live Boost, Records, Shop, Upgrade & Rankers, Meta'
           },
           {
-            valueKo: '0.90',
-            valueEn: '0.90',
-            labelKo: '오를 선수를 가려내는 힘',
-            labelEn: 'Ability to tell which players will rise',
-            noteKo: '1에 가까울수록 정확',
-            noteEn: 'Closer to 1 is better'
+            valueKo: 'TOP 2,000',
+            valueEn: 'Top 2,000',
+            labelKo: '매일 자동으로 받는 랭커 데이터',
+            labelEn: 'Ranker data refreshed daily',
+            noteKo: '서버가 하루 한 번 받아 랭커 픽 · 메타 분석에 반영',
+            noteEn: 'Fetched once a day for ranker picks and meta'
           },
           {
-            valueKo: '380초 → 약 90초',
-            valueEn: '380 s → ~90 s',
-            labelKo: '전적분석 첫 결과까지 걸리는 시간',
-            labelEn: 'Time to the first match-analysis result',
-            noteKo: '저장된 기록으로 재분석 시 3초 (API 호출 0건)',
-            noteEn: '3 s to re-analyze from stored data (zero API calls)'
+            valueKo: '6단계',
+            valueEn: '6 steps',
+            labelKo: '새 시즌 공개 체크리스트',
+            labelEn: 'New-season launch checklist',
+            noteKo: '26/27 챔스는 개발자 미리보기로 준비 완료',
+            noteEn: '26/27 is ready behind a developer preview'
           }
         ],
         pointsKo: [
-          '정답 데이터를 **723명**까지 늘렸고(발표 표가 없는 팀 복원 포함), 예시로 한 팀은 13명 중 10명의 부스트를 맞혔습니다.'
+          '새 시즌은 넥슨이 카드를 내놓는 날 체크리스트(규칙 확정 → 카드 목록 → 대진 → 팀 이름 → 공개 → 확인)대로 열면 되고, 서버를 다시 켜지 않아도 바로 바뀝니다.'
         ],
         pointsEn: [
-          'Ground truth grew to **723 players** (including rebuilt teams), and in one example team 10 of 13 boosts were predicted correctly.'
+          'On the day Nexon releases the new cards, the season opens by following the checklist (rules → card list → fixtures → team names → publish → check), with no server restart.'
         ]
       }
     },
 
     sections: [
       {
-        titleKo: '서비스 구조',
-        titleEn: 'Service Architecture',
-        tocKo: '구조',
-        tocEn: 'Architecture',
-        contentKo: `### 1. 라부 예측 탭
-지난 시즌들의 실제 경기 데이터와 라이브 부스트 결과를 모아, **데이터 마이닝으로 예측 확률이 높은 모델을 찾아** 선수마다 다음 라운드 OVR과 오를 확률을 보여줍니다. 모델의 구체적인 구성은 이 프로젝트의 핵심 자산이라 공개하지 않습니다.
-
-### 2. 전적분석 탭
-유저 ID(닉네임)를 검색하면 넥슨 Open API로 그 유저의 최근 공식경기 매치 로그를 받아 자체 분석 엔진으로 **플레이 스타일 리포트**를 만들고, 상위 랭커들의 실제 경기와 견줘 상성 · 고칠 점 · 처방까지 한 화면에서 진단합니다.
-
-### 3. 데이터 기반
-FotMob 크롤링으로 경기에 출전한 **양 팀 모든 선수의 경기별 세부 데이터**를 수집하고, 이것이 데이터 마이닝과 예측의 토대가 됩니다. 백엔드는 FastAPI, 화면은 React + TypeScript입니다.`,
-        contentEn: `### 1. Live Boost Prediction
-Using past seasons' real match data and boost results, **a high-accuracy model found through data mining** shows each player's next-round OVR and rise odds. The model's internals are the project's core asset and are not disclosed.
-
-### 2. Record Analysis
-Searching a user ID pulls recent official match logs from the Nexon Open API, builds a **play style report** with an in-house analysis engine, and benchmarks against top rankers' real games for matchups, fixes, and prescriptions.
-
-### 3. Data Foundation
-FotMob crawling collects **detailed per-match data for every player on both teams**, the foundation for data mining and prediction. Built on FastAPI and React + TypeScript.`,
-        architectureDiagrams: [
-          {
-            id: 'diag-fco-system',
-            tabTitleKo: '시스템 아키텍쳐',
-            tabTitleEn: 'System Architecture',
-            titleKo: '시스템 아키텍쳐',
-            titleEn: 'System Architecture',
-            defaultScale: 0.75,
-            mermaidChart: `flowchart TD
-    subgraph Sources["데이터 소스"]
-        FM["FotMob<br/>(실제 경기 · 전 선수 세부 데이터)"]
-        LB["넥슨 공식 데이터<br/>(라이브 부스트 발표 · 카드 정보)"]
-        NX["넥슨 Open API<br/>(유저 ID → 공식경기 매치 로그)"]
-    end
-
-    subgraph Backend["FastAPI 백엔드"]
-        CR["경기 데이터 수집 파이프라인"]
-        PS["선수 경기 기록 저장소"]
-        GT["정답 데이터 정리"]
-        ML["라부 예측 모델<br/>(데이터 마이닝으로 선정)"]
-        NC["넥슨 API 수집기"]
-        RA["매치 로그 분석 엔진"]
-    end
-
-    subgraph Front["React + TypeScript"]
-        T1["라부 예측 탭<br/>(경기 라인업 · 선수별 확률)"]
-        T2["전적분석 탭<br/>(플레이 스타일 리포트 · 처방)"]
-    end
-
-    FM --> CR --> PS
-    LB --> GT
-    PS --> ML
-    GT --> ML
-    ML --> T1
-    NX --> NC --> RA
-    RA --> T2`,
-            mermaidChartEn: `flowchart TD
-    subgraph Sources["Data Sources"]
-        FM["FotMob<br/>(real matches · full-squad details)"]
-        LB["Nexon official data<br/>(Live Boost announcements · card info)"]
-        NX["Nexon Open API<br/>(user ID → official match logs)"]
-    end
-
-    subgraph Backend["FastAPI Backend"]
-        CR["Match data collection pipeline"]
-        PS["Player match record store"]
-        GT["Ground truth preparation"]
-        ML["Live Boost prediction model<br/>(selected via data mining)"]
-        NC["Nexon API collector"]
-        RA["Match log analysis engine"]
-    end
-
-    subgraph Front["React + TypeScript"]
-        T1["Live Boost tab<br/>(match lineups · per-player odds)"]
-        T2["Record analysis tab<br/>(play style report · prescriptions)"]
-    end
-
-    FM --> CR --> PS
-    LB --> GT
-    PS --> ML
-    GT --> ML
-    ML --> T1
-    NX --> NC --> RA
-    RA --> T2`
-          },
-          {
-            id: 'diag-fco-model',
-            tabTitleKo: '예측 모델 흐름',
-            tabTitleEn: 'Prediction Model Flow',
-            titleKo: '라부 예측 모델 흐름',
-            titleEn: 'Live Boost Prediction Model Flow',
-            defaultScale: 0.85,
-            mermaidChart: `flowchart TD
-    subgraph Data["1. 데이터 준비"]
-        direction LR
-        D1["경기별 선수 세부 기록"] ~~~ D2["라이브 부스트 정답"] ~~~ D3["시즌 · 카드 규칙"]
-    end
-    subgraph Prep["2. 전처리 · 특징 생성"]
-        direction LR
-        P1["선수 매칭 · 정제"] --> P2["결측 처리"] --> P3["특징 생성"]
-    end
-    subgraph Mining["3. 데이터 마이닝 · 모델 선택"]
-        direction LR
-        M1["기준선 모델"] --> M2["후보 모델 탐색"] --> M3["교차 검증"] --> M4["미사용 시즌<br/>최종 테스트"]
-    end
-    subgraph Serve["4. 예측"]
-        direction LR
-        S1["최종 모델 선정"] --> S2["확률 산출"] --> S3["부스트별 확률 · 유력 범위<br/>· 오를 확률"]
-    end
-    subgraph Eval["5. 평가 · 재학습"]
-        direction LR
-        E1["넥슨 발표 후<br/>적중 평가"] --> E2["새 라운드 결과로<br/>재학습"]
-    end
-    Data --> Prep --> Mining --> Serve --> Eval
-    Eval -. "피드백 루프" .-> Prep`,
-            mermaidChartEn: `flowchart TD
-    subgraph Data["1. Data Preparation"]
-        direction LR
-        D1["Per-match player details"] ~~~ D2["Live Boost ground truth"] ~~~ D3["Season · card rules"]
-    end
-    subgraph Prep["2. Preprocessing · Features"]
-        direction LR
-        P1["Player matching · cleaning"] --> P2["Missing-value handling"] --> P3["Feature generation"]
-    end
-    subgraph Mining["3. Data Mining · Model Selection"]
-        direction LR
-        M1["Baseline model"] --> M2["Candidate model search"] --> M3["Cross-validation"] --> M4["Held-out season<br/>final test"]
-    end
-    subgraph Serve["4. Prediction"]
-        direction LR
-        S1["Final model"] --> S2["Probability output"] --> S3["Per-boost odds · likely range<br/>· rise probability"]
-    end
-    subgraph Eval["5. Evaluation · Retraining"]
-        direction LR
-        E1["Hit check after<br/>Nexon announcement"] --> E2["Retrain with<br/>new round results"]
-    end
-    Data --> Prep --> Mining --> Serve --> Eval
-    Eval -. "feedback loop" .-> Prep`
-          },
-          {
-            id: 'diag-fco-report',
-            tabTitleKo: '플레이 스타일 리포트',
-            tabTitleEn: 'Play Style Report',
-            titleKo: '유저 ID 검색 → 플레이 스타일 리포트',
-            titleEn: 'User ID Search → Play Style Report',
-            defaultScale: 0.85,
-            mermaidChart: `flowchart TD
-    subgraph Me["1. 내 경기"]
-        direction LR
-        U["유저 ID 검색"] --> L["최근 공식경기<br/>매치 로그 수집"]
-    end
-    subgraph Rk["2. 비교 대상"]
-        direction LR
-        RK["상위 랭커"] --> RL["랭커 매치 로그"]
-    end
-    subgraph Feat["3. 분석"]
-        direction LR
-        F["매치 로그 분석 엔진"] --> T["플레이 유형 판정"] --> SIM["랭커 비교"]
-    end
-    subgraph Out["4. 리포트"]
-        direction LR
-        R1["플레이 스타일 리포트"] --> R2["상성표 · 개선점"] --> R3["처방"]
-    end
-    Me --> Feat
-    Rk --> Feat
-    Feat --> Out`,
-            mermaidChartEn: `flowchart TD
-    subgraph Me["1. My Matches"]
-        direction LR
-        U["User ID search"] --> L["Collect recent<br/>official match logs"]
-    end
-    subgraph Rk["2. Benchmark"]
-        direction LR
-        RK["Top rankers"] --> RL["Ranker match logs"]
-    end
-    subgraph Feat["3. Analysis"]
-        direction LR
-        F["Match log analysis engine"] --> T["Play style classification"] --> SIM["Ranker comparison"]
-    end
-    subgraph Out["4. Report"]
-        direction LR
-        R1["Play style report"] --> R2["Matchups · fixes"] --> R3["Prescriptions"]
-    end
-    Me --> Feat
-    Rk --> Feat
-    Feat --> Out`
-          }
-        ]
-      },
-      {
-        titleKo: '라부 예측 탭 화면',
-        titleEn: 'Live Boost Prediction Tab',
-        tocKo: '예측 화면',
-        tocEn: 'Prediction screens',
+        titleKo: '탭 5개 — 결정마다 한 화면',
+        titleEn: 'Five Tabs — One Screen per Decision',
+        tocKo: '기능',
+        tocEn: 'Features',
         highlight: true,
-        contentKo: `### 라운드 단위로 보는 라이브 부스트 예측
-- **실시간 예측 파이프라인**: 라운드 경기가 끝나면 수집을 시작하고(진행률 표시), 데이터가 저장되는 즉시 학습된 모델이 선수별 예측을 계산해 경기 라인업 화면과 팀 목록에 바로 그립니다. 넥슨 발표를 기다리지 않고 경기 직후에 결과를 볼 수 있고, 발표가 나오면 같은 화면에서 적중 여부가 채워집니다.
-- **대회 진행 단계**: 라운드별 MAX OVR 사다리와 "지금 여기" 표시, 그리고 예측이 얼마나 믿을 만한지를 맨 위에 보여줍니다.
-- **경기 라인업 화면**: 끝난 경기를 고르면 두 팀 선수가 실제 포지션 위에 시즌 카드 얼굴로 서고, 경기별 자체 평점과 예측 부스트 · 오를 확률 배지가 붙습니다. 1차전 · 2차전을 바꿔 보고 교체 선수도 확인합니다.
-- **팀별 예측 목록**: 선수마다 시작 OVR → 예측 OVR, 오를 확률 막대, 예측 범위를 보여주고, 넥슨 발표가 나오면 실제 OVR과 적중 여부(✓ / ✕)를 함께 표시합니다. 정렬 · 필터와 부스트별 확률 펼쳐 보기를 지원합니다.
-- **새 시즌 대응**: 아직 공지가 없는 시즌도 예측을 먼저 보여줍니다.`,
-        contentEn: `### Live Boost Predictions, Round by Round
-- **Real-time prediction pipeline**: once a round's matches end, collection starts (with progress); as data lands, the trained model scores every player and the lineup view and team lists render immediately, before Nexon announces, with hits filled in afterward.
-- **Tournament stage**: MAX OVR ladder with a "you are here" marker, plus how reliable the predictions are.
-- **Match lineup view**: both teams on the pitch with season card faces, per-match ratings, and predicted boost / rise odds badges; switch legs and see substitutes.
-- **Team prediction list**: start → expected OVR, rise-odds bars, and likely range, with actual OVR and ✓ / ✕ once Nexon announces; sorting, filters, and per-boost odds.
-- **New seasons**: predictions are shown even before any announcement.`,
+        contentKo: `### 1. 라부 예측 (메인)
+- 예측이 나온 가장 최근 라운드가 먼저 열리고, 라운드마다 "발표 완료 · 발표 전"이 표시됩니다.
+- 선수 이름 · 팀으로 바로 찾고, ☆로 **내 선수**에 담으면 라운드마다 그 선수들의 예측과 발표 결과가 검색창 아래에 바로 보입니다.
+- **TOP 20 · 시세 현황 · 전체 선수 표**(오를 확률 · 예상 상승폭 · 내릴 확률 정렬, 팀 · 포지션 거르기)에서 오를 선수를 찾습니다.
+- 선수 줄을 펼치면 시즌 라부 흐름(라운드마다 예측 · 실제)이 보이고, **링크 공유**로 그 선수 예측을 바로 여는 주소를 보냅니다.
+- **시즌 라부 누적**: 이번 시즌 넥슨 발표를 선수별로 이어 붙인 순위와 팀별 합계.
+
+### 2. 전적
+- 구단주 닉네임 하나로 **전적 요약 · 감독모드 · FC 수익 캘린더 · 플레이 분석**. 최근 조회 8명과 즐겨찾기, 링크 복사를 지원합니다.
+- 플레이 분석은 1:1 공식경기 성향, 상성, 대처법, 잘 쓰는 · 아쉬운 선수를 보여 줍니다.
+
+### 3. 상점
+- **현질 효율**: 1만 FC당 평균 가치로 상품을 S~D로 매기고, 예산을 넣으면 추천 조합을 보여 줍니다.
+- **가상 체험**: 열쇠 상자 열기, 49칸 참여판, 상품 1 · 10 · 100개 개봉. 나온 카드를 뒤집어 보여 주고 평균 대비 운을 표시합니다.
+
+### 4. 강화 · 랭커
+- **강화 계산기**: 이번 한 번의 결과 분포와 평균 손익, 목표까지 평균 · 절반 · 10명 중 9명 시도 수, 바로 사는 값과 비교.
+- **랭커 픽**: 공식경기 TOP 2,000이 자리마다 선발로 쓰는 선수 · 시즌 카드 TOP 5. 무엇이든 누르면 그것을 쓰는 랭커와 그 랭커의 선발 11명이 뜹니다.
+- **OVR 계산기 · 스쿼드 메이커**: 강화 · 적응도 · 팀컬러를 넣은 16개 포지션 OVR, 급여 상한(315) · 팀컬러 단계 확인, 링크로 스쿼드 공유.
+
+### 5. 메타 분석
+- **팀컬러 · 포메이션 파워랭킹**, **선수 실전 스탯**(승률과 95% 구간, 쓴 랭커 실력으로 기대한 승률 대비 차이), **조합**(센터백 · 볼란치 · 투톱 듀오), **가성비 · 수수료 계산기**.
+
+### 어디서든
+- **검색 (Ctrl K · ⌘K · /)**: 선수 · 페이지 · 카드 · 구단주를 한 칸에서, 초성으로도 찾습니다. 최근 연 것 6개는 이 브라우저에만 남습니다.
+- **다크 모드**: 기기 설정을 따르고, 첫 화면부터 깜빡임이 없습니다. 기기의 "동작 줄이기" 설정이면 움직임도 멈춥니다.
+- **휴대폰**: 폭 640px 이하에서는 탭이 화면 아래 탭바로 내려갑니다.`,
+        contentEn: `### 1. Live Boost (Main)
+- Opens on the latest round with predictions; every round shows "announced" or "before announcement".
+- Search by player or team; star players into **My players** to see their predictions and results each round right under the search box.
+- Find risers in **Top 20, Prices, and the full player table** (sort by chance to rise, expected gain, or chance to fall; filter by team and position).
+- Expand a player for their season trend (predicted vs actual each round) and **share a link** that opens that prediction directly.
+- **Season totals**: every Nexon announcement this season joined per player, with team totals.
+
+### 2. Records
+- One manager nickname opens **summary, manager mode, FC earnings calendar, and play analysis**, with the last eight lookups, favourites, and link copy.
+- Play analysis covers 1v1 tendencies, matchups, counters, and which players work or not.
+
+### 3. Shop
+- **Value for money**: grades products S–D by average value per 10,000 FC and recommends a mix for a budget.
+- **Simulators**: key boxes, the 49-tile board, and opening 1, 10, or 100 packs, with cards flipped over and luck vs average shown.
+
+### 4. Upgrade & Rankers
+- **Upgrade calculator**: the outcome spread and average profit of one try; mean, median, and 9-in-10 attempts to a target; compared with buying outright.
+- **Ranker picks**: the top five players and season cards the top 2,000 start in each slot; click anything to see who uses it and their starting XI.
+- **OVR calculator & squad maker**: 16-position OVR with upgrade, adaptability, and team colours; wage cap (315) and team-colour tiers; share a squad by link.
+
+### 5. Meta
+- **Team-colour and formation power rankings**, **real-match player stats** (win rate with 95 % intervals vs what the users' skill predicts), **pairings** (centre-back, pivot, and strike duos), and a **value & fee calculator**.
+
+### Everywhere
+- **Search (Ctrl K · ⌘K · /)**: players, pages, cards, and managers in one box, even by Korean initial consonants; the last six opened stay in this browser only.
+- **Dark mode**: follows the device, with no flash on first load; motion stops when the device asks for reduced motion.
+- **Mobile**: under 640 px the tabs move to a bottom tab bar.`,
         screenshots: [
           {
-            src: fcoImg1,
-            titleKo: '1. 대회 진행 단계와 예측 신뢰도',
-            titleEn: '1. Tournament Stage & Prediction Reliability',
-            descKo: '라운드별 MAX OVR 사다리에서 지금 위치를 보여주고, 유력 범위 적중 80% · 가장 유력 적중 50% · 오를지 가려내는 힘 0.90 같은 예측 신뢰도를 함께 표시합니다.',
-            descEn: 'Shows the current position on the MAX OVR ladder alongside prediction reliability: 80% likely-range hit, 50% most-likely hit, 0.90 rise discrimination.'
-          },
-          {
             src: fcoImg2,
-            titleKo: '2. 경기 라인업 · 선수별 예측 배지',
-            titleEn: '2. Match Lineup with Per-Player Prediction Badges',
-            descKo: '실제 라인업 위치에 시즌 카드 얼굴을 놓고, 경기별 자체 평점과 예측 부스트 · 오를 확률을 배지로 붙였습니다. 1·2차전 전환과 교체 투입 선수까지 한 화면에서 봅니다.',
-            descEn: 'Season card faces at real lineup positions with per-match ratings and predicted boost / rise odds; switch legs and view substitutes.'
+            wide: true,
+            titleKo: '1. 라부 예측 — 경기 라인업 · 선수별 예측 배지',
+            titleEn: '1. Live Boost — Match Lineup with Per-Player Predictions',
+            descKo: '끝난 경기를 고르면 두 팀 선수가 실제 포지션 위에 시즌 카드 얼굴로 서고, 선수마다 예측 부스트와 오를 확률 배지가 붙습니다. 1 · 2차전 전환과 교체 투입 선수까지 한 화면에서 봅니다.',
+            descEn: 'Pick a finished match: both teams stand in their real positions with season-card faces and per-player predicted boost and rise-chance badges; switch legs and see substitutes on one screen.'
           },
           {
             src: fcoImg3,
-            titleKo: '3. 팀별 예측과 실제 결과 대조',
-            titleEn: '3. Team Predictions vs Actual Results',
-            descKo: '시작 → 예측 OVR, 오를 확률, 예측 범위를 선수별로 보여주고, 넥슨 발표 후에는 실제 OVR과 적중 여부를 표시합니다. 이 팀은 13명 중 10명 적중.',
-            descEn: 'Per-player start → expected OVR, rise odds, and likely range, checked against Nexon\'s announcement: 10 of 13 correct for this team.'
-          }
-        ]
-      },
-      {
-        titleKo: '전적분석 탭 화면',
-        titleEn: 'Match Record Analysis Tab',
-        tocKo: '전적분석 화면',
-        tocEn: 'Analysis screens',
-        highlight: true,
-        contentKo: `### 유저 ID 검색 → 매치 로그 분석 → 플레이 스타일 리포트
-유저 ID(닉네임)를 검색하면 넥슨 Open API로 그 유저의 최근 공식경기 매치 로그를 받아, 자체 분석 엔진으로 경기 기록을 분석해 플레이 스타일 리포트를 만듭니다. 리포트에는 다음이 담깁니다.
-
-- **플레이 유형**: 6가지 플레이 유형 점수와 대표 유형
-- **한 줄 성향**: 랭커와 비교해 가장 두드러진 특징을 문장으로 요약
-- **닮은 랭커**: 나와 플레이가 비슷한 랭커를 레이더에 겹쳐 표시
-- **천적 · 먹잇감**: 가장 약한 상대 유형과 가장 잘 잡는 상대 유형, 그 상대와의 전적
-- **경기 리포트**: 최근 경기 흐름, 해결사, 득점 · 실점 루트, 골 넣는 · 먹는 시간대
-
-> 예시 리포트 · 점유 빌드업형 — "짧게 주고받는 패스가 많고 공을 오래 쥐는 유형". 천적은 같은 점유 빌드업(1승 0무 3패), 먹잇감은 중거리 슈팅(3승 0무 0패). 득점 루트는 티키타카(33%), 실점 루트는 스루패스 침투(36%). 골은 60~75분에 가장 많이 넣고 75~90분에 가장 많이 먹습니다.
-
-### 랭커와 견주는 진단
-- **상성표**: 상대 유형별 내 승률을 천적부터 먹잇감까지 늘어놓고, 그 상대를 만나면 내 경기가 평소와 어떻게 달라지는지 비교합니다.
-- **개선점**: 랭커의 경기와 견줘 "무엇을 · 왜 · 어떻게" 고칠지를 급한 순서로 제시합니다.
-- **슈팅 분석**: 슈팅 지도와 구역별 전환율, 선수별 기록을 보여주고 여러 조건으로 걸러 봅니다.
-- **선수 구성 · 처방**: 같은 포메이션 감독들이 자리마다 쓴 선수와, 약점을 메우는 포지션별 획득 특성(신특)을 추천합니다.`,
-        contentEn: `### User ID Search → Match Log Analysis → Play Style Report
-Searching a user ID pulls recent official match logs from the Nexon Open API and an in-house analysis engine builds a play style report:
-
-- **Play type**: scores across six play styles and the main style
-- **One-line profile**: the most distinctive traits compared with rankers
-- **Similar rankers**: rankers who play like you, overlaid on the radar
-- **Nemesis & prey**: weakest and strongest opponent styles with records
-- **Match report**: recent form, top scorer, scoring/conceding routes, and goal/concede time bands
-
-> Example report · Possession build-up type — "Plays lots of short passes and keeps the ball for long spells." Nemesis: the same possession build-up style (1W 0D 3L); prey: long-shot teams (3W 0D 0L). Scoring route: tiki-taka (33%); conceding route: through-ball runs (36%). Scores most in the 60–75th minute and concedes most in the 75–90th.
-
-### Benchmarking Against Rankers
-- **Matchup board**: win rate by opponent style from nemesis to prey, and how your game shifts against each.
-- **Fixes**: what, why, and how to change, ordered by urgency.
-- **Shot analysis**: shot maps, zone conversion, and per-player stats with filters.
-- **Squad & prescriptions**: players managers on your formation use in each slot, plus trait recommendations by position.`,
-        screenshots: [
+            titleKo: '2. 라부 예측 — 팀별 예측과 실제 결과',
+            titleEn: '2. Live Boost — Team Predictions vs Results',
+            descKo: '선수마다 시작 → 예측 OVR, 오를 확률, 예측 범위를 보여 주고, 넥슨 발표가 나오면 실제 OVR과 맞았는지를 함께 표시합니다.',
+            descEn: 'Start → predicted OVR, chance to rise, and likely range per player, with the actual OVR and a hit mark once Nexon announces.'
+          },
           {
             src: fcoImg4,
-            titleKo: '1. 플레이 스타일 리포트 — 나는 어떤 플레이어인가',
-            titleEn: '1. Play Style Report — What Kind of Player Am I?',
+            titleKo: '3. 전적 — 플레이 분석 리포트',
+            titleEn: '3. Records — Play Analysis Report',
             descKo: '플레이 유형 레이더에 닮은 랭커 · 랭커 평균을 겹쳐 보고, 천적 · 먹잇감, 해결사, 득점 · 실점 루트와 시간대를 요약합니다. (닉네임은 가렸습니다)',
-            descEn: 'Play-style radar against similar rankers and the ranker average, with nemesis/prey, top scorer, and scoring/conceding routes and minutes (nickname hidden).'
+            descEn: 'A play-style radar against similar rankers and the ranker average, with nemesis and prey, top scorer, and scoring / conceding routes and minutes (nickname hidden).'
           },
           {
             src: fcoImg5,
-            titleKo: '2. 상성표 — 어떤 상대에게 강하고 약한가',
-            titleEn: '2. Matchup Board — Who Do I Beat and Lose To?',
-            descKo: '상대 유형별 승률을 천적부터 먹잇감까지 정리하고, 내 평소 승률 · 랭커 승률과 나란히 놓아 상성을 보여줍니다.',
-            descEn: 'Win rate by opponent style, from nemesis to prey, next to my usual rate and the rankers\'.'
+            titleKo: '4. 전적 — 상성표',
+            titleEn: '4. Records — Matchup Board',
+            descKo: '상대 유형별 승률을 천적부터 먹잇감까지 정리하고, 내 평소 승률 · 랭커 승률과 나란히 놓습니다.',
+            descEn: 'Win rate by opponent style, from nemesis to prey, next to my usual rate and the rankers’.'
           },
           {
             src: fcoImg6,
-            titleKo: '3. 개선점 — 무엇을 · 왜 · 어떻게',
-            titleEn: '3. Fixes — What, Why, How',
-            descKo: '랭커와 차이가 큰 부분을 골라, 이유와 구체적인 플레이 팁을 급한 순서로 보여줍니다.',
-            descEn: 'Highlights the biggest gaps with rankers, with reasons and concrete tips ordered by urgency.'
+            titleKo: '5. 전적 — 개선점',
+            titleEn: '5. Records — Fixes',
+            descKo: '랭커와 차이가 큰 부분을 골라, 이유와 구체적인 플레이 팁을 급한 순서로 보여 줍니다.',
+            descEn: 'The biggest gaps with rankers, with reasons and concrete tips ordered by urgency.'
           },
           {
             src: fcoImg7,
-            titleKo: '4. 슈팅 분석 — 어디서 때리고 맞았나',
-            titleEn: '4. Shot Analysis — Where Did Shots Come From?',
-            descKo: '슈팅 위치와 결과를 지도에 그리고, 구역별 전환율을 비교 대상과 나란히 보여줍니다. 조건을 누르면 지도가 그것만 보여줍니다.',
-            descEn: 'Shot locations and outcomes on the pitch, with zone conversion side by side; click a filter to focus the map.'
-          },
-          {
-            src: fcoImg8,
-            titleKo: '5. 선수 구성 — 같은 포메이션 감독들의 선택',
-            titleEn: '5. Squad — What Managers on My Formation Use',
-            descKo: '같은 포메이션 감독들이 자리마다 어떤 선수를 썼는지 보여주고, 내 선수와 나란히 비교합니다.',
-            descEn: 'Shows which players managers on the same formation use in each slot, next to my own picks.'
+            titleKo: '6. 전적 — 슈팅 분석',
+            titleEn: '6. Records — Shot Analysis',
+            descKo: '슈팅 위치와 결과를 지도에 그리고, 구역별 전환율을 비교 대상과 나란히 보여 줍니다.',
+            descEn: 'Shot locations and outcomes on the pitch, with zone conversion side by side.'
           }
         ]
       },
       {
-        titleKo: '문제 해결 과정 — 라부 예측',
-        titleEn: 'Problem Solving — Live Boost Prediction',
-        tocKo: '문제 해결 · 예측',
-        tocEn: 'Solving · prediction',
-        contentKo: `### 1. 정답이 공개되지 않은 문제 — 무엇을 맞힐지부터 다시 정하기
-- **문제**: 라부를 정하는 경기 평점은 공개되지 않습니다. 첫 모델은 학습에 쓰지 않은 시즌에서 정확 적중 45.2%에 머물렀고, 어디까지가 모델의 실력인지 판단할 기준도 없었습니다.
-- **시도**: 세 시즌의 정답 데이터를 직접 모은 뒤 단순한 기준선부터 세우고, 그 위에서 여러 후보 모델을 같은 조건으로 비교하는 데이터 마이닝을 반복하며 각 단계가 정확도를 얼마나 올리는지 숫자로 확인했습니다.
-- **결과**: 학습에 쓰지 않은 23/24 시즌 적중률이 **45.2% → 56.0%**, 처음 보는 팀 기준으로는 50.6%(항상 0으로 찍을 때 대비 +17.8%p)까지 올랐습니다.
+        titleKo: '여러 사람이 함께 쓰는 구조',
+        titleEn: 'Built for Many Users at Once',
+        tocKo: '구조',
+        tocEn: 'Architecture',
+        contentKo: `### 같은 일은 한 번만
+- **계산**: 데이터 파일이 그대로면 지난 결과를 그대로 씁니다. 여러 사람이 동시에 처음 열어도 계산은 한 번만 합니다.
+- **전송**: 큰 응답(라운드 전체 선수 · 메타 분석 · 랭커 픽 · 상점 상품)은 JSON · gzip · ETag까지 만들어 두었다가 그대로 보내고, 브라우저가 같은 ETag를 보내면 304로 끝냅니다.
+- **화면**: 첫 화면(라부 예측)만 먼저 받고 다른 탭은 열 때 받습니다. 탭에 마우스를 올리거나 한가할 때 미리 받고, 같은 요청이 동시에 나가면 하나로 묶습니다.
 
-### 2. 정확도가 부풀려지는 검증 함정
-- **문제**: 같은 팀 선수들은 같은 경기 결과를 공유해서, 검증 데이터를 대충 나누면 정확도가 실제보다 높게 나왔습니다.
-- **시도**: "처음 보는 팀"을 맞히는 조건으로 검증을 다시 설계하고, 한 시즌은 끝까지 학습에 넣지 않는 최종 시험용으로 남겼습니다.
-- **결과**: 낙관적인 숫자 대신 실제로 통하는 숫자를 얻었고, 화면에 보이는 정확도도 같은 기준으로 맞췄습니다.
+### 바깥 서비스는 나눠 쓰기
+- 서버 하나가 모두를 대신해 넥슨 Open API · 데이터센터 · 상점을 부르므로, **사람(IP)마다 몫**을 나눴습니다. 넘으면 429와 함께 언제 다시 되는지 알려 주고, 캐시에서 끝나는 요청과 서버 배경 작업은 세지 않습니다.
+- 바깥 서비스 연결이 실패하면 영어 오류 원문 대신 **"넥슨 데이터센터에 연결하지 못했습니다 (응답이 너무 늦습니다)"**처럼 보여 주고, 원문은 서버 로그에만 남깁니다.
 
-### 3. 숫자 하나보다 확률 — 예측을 "쓸 수 있게" 만들기
-- **문제**: "+1"처럼 값 하나만 보여주면, 틀렸을 때 신뢰를 잃고 유저가 정말 궁금한 "오를 가능성"은 알 수 없었습니다.
-- **시도**: 결과를 부스트별 확률 · 가장 유력한 값 · 유력 범위 · 오를 확률로 함께 제공하도록 바꾸고, 그 확률이 실제로 맞는지도 따로 측정했습니다.
-- **결과**: 유력 범위 적중 **80%**, 오를지 가려내는 힘 **0.90**(1에 가까울수록 정확). 넥슨 발표 뒤에는 선수마다 적중 여부가 바로 표시됩니다.
+### 서버가 알아서 하는 일
+- 켤 때 라운드 상태 · 라운드별 전체 선수 예측 · 랭커 픽 · 메타 분석을 미리 계산해 **첫 방문자가 기다리지 않게** 합니다.
+- 랭커 데이터를 하루 한 번 받고, **30일이 지난 넥슨 데이터는 6시간마다 지웁니다.**`,
+        contentEn: `### Do Each Job Once
+- **Compute**: while the data files are unchanged, the last result is reused; even if many people open a screen first at the same moment, it is computed once.
+- **Send**: big responses (all players in a round, meta, ranker picks, shop products) are pre-built as JSON with gzip and an ETag, sent as-is, and answered with 304 when the browser already has that ETag.
+- **Screens**: only the first tab loads up front; other tabs load when opened, or early on hover or idle time, and identical requests in flight are merged.
 
-### 4. 이름은 같은데 다른 선수 — 카드 얼굴 매핑 오류
-- **문제**: 공지에 쓰이는 짧은 한글 이름 때문에 루이스 디아스에게 후벵 디아스의 얼굴이 붙는 등 엉뚱한 카드가 연결됐습니다.
-- **시도**: 이름 하나에 기대지 않고 여러 단서를 교차 확인해 확실할 때만 카드를 붙이고, 애매하면 틀린 얼굴 대신 빈 얼굴을 보여주도록 원칙을 바꿨습니다.
-- **결과**: 잘못 붙는 카드가 사라졌고, 문제가 된 사례들을 테스트로 남겨 다시 생기지 않게 막았습니다.
+### Share Outside Services Fairly
+- One server calls the Nexon Open API, Data Center, and shop on everyone's behalf, so **each person (IP) gets a share**; over the limit returns 429 with when to retry, and cache hits and background jobs are not counted.
+- When an outside service fails, users see a plain message such as **"Could not reach the Nexon Data Center (it is responding too slowly)"** instead of the raw error, which stays in the server log.
 
-### 5. 정답표가 없는 팀
-- **문제**: 라부 공지 표가 없는 팀은 학습과 검증에서 통째로 빠졌습니다.
-- **시도**: 공개된 다른 공식 데이터로 그 팀의 라부 결과를 복원했습니다.
-- **결과**: 정답 데이터가 **723명**으로 늘었고, "표가 없는 팀" 경우도 테스트로 함께 확인합니다.
+### What the Server Does on Its Own
+- On start-up it precomputes round status, every player's prediction per round, ranker picks, and meta, so **the first visitor never waits**.
+- Ranker data is refreshed once a day, and **Nexon data older than 30 days is deleted every six hours**.`,
+        architectureDiagrams: [
+          {
+            id: 'diag-boostlab-service',
+            tabTitleKo: '요청 흐름',
+            tabTitleEn: 'Request Flow',
+            titleKo: '여러 사람이 쓸 때의 요청 흐름',
+            titleEn: 'Request Flow Under Many Users',
+            defaultScale: 0.7,
+            mermaidChart: `flowchart TD
+    UI["브라우저 (React + TypeScript)<br/>탭 5개 · 같은 요청은 하나로 묶기"]
+    ET{"ETag가 같은가?"}
+    R304["304<br/>(보낼 것 없음)"]
+    CALC["FastAPI · 한 번만 계산<br/>결과 저장 + 미리 만든 응답<br/>(JSON · gzip · ETag)"]
+    RL["사람(IP)별 호출 몫<br/>넘으면 429 + 다시 되는 시각"]
+    BG["배경 작업<br/>랭커 하루 1번 · 30일 지난 데이터 정리"]
+    NX["넥슨 Open API"]
+    DC["데이터센터 · 상점 공개 정보"]
 
-### 6. 모든 선수의 경기별 세부 데이터를 모으는 수집 파이프라인
-- **문제**: 실제 경기에서 각 선수가 무엇을 했는지 세부 기록이 필요했지만 공개 API가 없었고, 선수를 하나씩 조회하는 방식으로는 라운드마다 수백 명을 모을 수 없었습니다. 서비스마다 선수 이름 표기도 달랐습니다.
-- **시도**: FotMob을 대상으로 라운드 단위로 출전 선수 전원의 세부 기록을 한 번에 모으는 수집기를 만들고, 서버에 부담을 주지 않도록 요청 간격 · 캐시 · 차단 시 즉시 중단 · robots.txt 준수 원칙을 지켰습니다. 이름이 다른 선수는 하나로 이어 주는 매칭 단계를 두었습니다.
-- **결과**: 수집 → 저장 → 예측 → 화면이 하나로 이어진 파이프라인이 완성되어, 라운드 경기가 끝나면 넥슨 발표 전에 바로 예측 결과를 렌더링합니다. 쌓인 세 시즌의 데이터가 데이터 마이닝의 토대가 되었습니다.`,
-        contentEn: `### 1. No Published Ground Truth — Redefine What to Predict
-- **Problem**: The deciding ratings are hidden; the first model hit only 45.2% on a held-out season, with no baseline to judge it.
-- **Approach**: Built three seasons of ground truth, set simple baselines, then iterated a data-mining search over candidate models under identical conditions, measuring how much each step improved accuracy.
-- **Result**: Held-out 23/24 accuracy rose from **45.2% to 56.0%**; 50.6% on unseen teams (+17.8pp over always predicting 0).
+    UI --> ET
+    ET -- "같음" --> R304
+    ET -- "다름" --> CALC
+    CALC --> RL
+    RL --> NX
+    RL --> DC
+    BG --> NX
+    BG --> CALC`,
+            mermaidChartEn: `flowchart TD
+    UI["Browser (React + TypeScript)<br/>5 tabs · identical requests merged"]
+    ET{"Same ETag?"}
+    R304["304<br/>(nothing to send)"]
+    CALC["FastAPI · compute once<br/>stored results + pre-built responses<br/>(JSON · gzip · ETag)"]
+    RL["Per-person (IP) share<br/>429 + retry time when over"]
+    BG["Background jobs<br/>rankers daily · purge data over 30 days"]
+    NX["Nexon Open API"]
+    DC["Public Data Center & shop pages"]
 
-### 2. Validation That Inflates Accuracy
-- **Problem**: Teammates share match outcomes, so careless splits overstated accuracy.
-- **Approach**: Redesigned validation around predicting unseen teams and kept one season as a final test.
-- **Result**: Numbers that actually hold, reported the same way in the UI.
-
-### 3. Probabilities over a Single Number
-- **Problem**: A lone "+1" loses trust when wrong and hides what users want: the chance of a rise.
-- **Approach**: Output per-boost odds, most likely value, likely range, and rise probability, and measured how well they hold up.
-- **Result**: **80%** likely-range hit and **0.90** rise discrimination; hits are marked per player after announcements.
-
-### 4. Same Name, Different Player
-- **Problem**: Short Korean names mapped Luis Díaz to Rúben Dias's card face.
-- **Approach**: Cross-check several clues and attach a card only when certain; show a blank face rather than a wrong one.
-- **Result**: Mismatches eliminated and locked in with regression tests.
-
-### 5. Teams Without a Results Table
-- **Problem**: Teams lacking a boost table were excluded from training.
-- **Approach**: Reconstructed their results from other public official data.
-- **Result**: Ground truth grew to **723 players**, with the "no table" path covered by tests.
-
-### 6. A Collection Pipeline for Every Player's Match Data
-- **Problem**: No public API for per-player match details, one-by-one lookups could not scale, and names differed across services.
-- **Approach**: A FotMob collector that gathers full-squad details per round, with request pacing, caching, stop-on-block, and robots.txt compliance, plus a player-matching step.
-- **Result**: An end-to-end crawl → store → predict → render pipeline that shows predictions right after a round ends, before Nexon announces; three seasons of data became the foundation for data mining.`
+    UI --> ET
+    ET -- "same" --> R304
+    ET -- "changed" --> CALC
+    CALC --> RL
+    RL --> NX
+    RL --> DC
+    BG --> NX
+    BG --> CALC`
+          }
+        ]
       },
       {
-        titleKo: '문제 해결 과정 — 전적분석',
-        titleEn: 'Problem Solving — Match Record Analysis',
-        tocKo: '문제 해결 · 전적',
-        tocEn: 'Solving · analysis',
-        contentKo: `### 1. 느린 첫 분석과 API 요청 한도
-- **문제**: 넥슨 Open API는 요청 수가 엄격히 제한되고, 첫 분석은 필요한 데이터를 차례로 받느라 **380초**가 걸렸습니다.
-- **시도**: 수집 순서를 다시 짜 기다리는 시간을 겹치고, 요청 한도 안에서 속도를 최대한 끌어올렸습니다. 결과를 먼저 보여주고 나머지 통계는 뒤에서 채우며, 오늘 사용량을 화면에 띄웠습니다.
-- **결과**: 첫 결과까지 **약 90초**, 저장된 기록으로 다시 분석하면 **3초**(API 0건).
+        titleKo: '문제 해결 과정',
+        titleEn: 'Problem Solving',
+        tocKo: '문제 해결',
+        tocEn: 'Problem solving',
+        contentKo: `### 1. 동시에 40명이 열면 느려진다 → 초당 약 18건에서 500건으로
+- **문제**: 혼자 쓸 때는 빨랐지만, 40명이 쉬지 않고 요청하는 부하 시험에서 초당 약 18건밖에 처리하지 못했습니다.
+- **원인**: 요청마다 같은 계산을 처음부터 다시 하고, 큰 응답을 매번 새로 만들어 압축하고 있었습니다.
+- **해결**: 계산 결과를 저장해 두고(동시에 처음 열어도 한 번만), 큰 응답은 gzip · ETag까지 미리 만들어 그대로 보내게 했습니다.
+- **결과**: 같은 시험에서 **초당 약 500건, 오류 0건**.
 
-### 2. 실제 데이터는 문서와 달랐다
-- **문제**: 공식 문서만 믿고 계산하니 일부 숫자가 실제 게임 기록과 어긋났습니다.
-- **시도**: 실제 응답을 기준으로 정합성을 확인하고, 문서와 다른 부분은 안전하게 보정했습니다. 데이터 품질 가드에서 다룬 "데이터 정합성 확인"을 실제 데이터에 그대로 적용한 셈입니다.
-- **결과**: 화면 숫자가 게임 안 기록과 맞게 되었고, 같은 실수를 막는 테스트를 추가했습니다.
+### 2. 한 사람이 하루 한도를 다 써 버릴 수 있다 → 사람별 몫
+- **문제**: 넥슨 Open API 키 하나를 서버가 모두를 대신해 쓰므로, 한 사람이 많이 부르면 다른 사람은 그날 전적을 못 봅니다.
+- **해결**: 넥슨 Open API · 데이터센터 · 상점 데이터 받기마다 사람(IP)별 몫을 두고, 넘으면 429와 다시 되는 시각을 알려 줍니다. 앞에 프록시를 두는 경우를 위해 실제 접속 IP를 읽는 설정도 넣었습니다.
 
-### 3. 누구와 비교할 것인가 — 표본과 기준의 문제
-- **문제**: 특정 유형 상대와의 경기는 몇 판 되지 않아 승률이 크게 흔들렸고, 랭커 전체와 비교하면 플레이 스타일이 달라 조언이 엉뚱하게 나왔습니다.
-- **시도**: 표본이 적은 수치는 보정하고, 비교 기준을 나와 플레이가 비슷한 랭커로 맞췄습니다. 근거가 약할 때는 어떤 기준을 썼는지와 "표본 적음"을 화면에 표시합니다.
-- **결과**: 유저가 납득할 수 있는 비교가 되었고, 숫자가 약할 때는 화면이 먼저 알려줍니다.
+### 3. 새 시즌 공개 날 실수하지 않게 → 체크리스트
+- **문제**: 시즌 공개 날에는 규칙 확정, 카드 목록, 대진, 팀 이름까지 순서대로 해야 할 일이 많고, 순서가 틀리면 첫 라운드 OVR이 어긋납니다.
+- **해결**: 개발자 화면에 **공개 체크리스트**를 만들어 남은 단계를 순서대로 보여 주고, 26/27 시즌은 방문자에게 "준비 중"으로만 보이는 미리보기로 준비해 두었습니다. 공개는 설정 파일 한 줄로, 서버 재시작 없이 바뀝니다.
 
-### 4. 표 대신 답부터 — 화면 구조 다시 짜기
-- **문제**: 처음에는 분석 과정을 순서대로 표로 보여줘서, 정작 "그래서 뭘 고쳐야 하지?"는 맨 아래에 있었습니다.
-- **시도**: 결과 우선 대시보드로 한 번, 다시 유저가 궁금한 순서(나는 어떤 유형? → 누구에게 약한가? → 무엇을 고칠까? → 어디서 때리고 맞았나?)로 재배치하고, 근거 표는 맨 아래에 접어 두었습니다.
-- **결과**: 플레이 스타일 리포트 → 상성표 → 개선점 → 슈팅 분석 → 선수 구성 · 처방으로 이어지는 지금의 흐름이 되었습니다.
+### 4. 오류 메시지가 유저를 겁주지 않게
+- 바깥 서비스 연결이 실패하면 영어 오류 원문이 그대로 나오던 것을, 무엇이 왜 안 됐는지 알려 주는 한국어 문장으로 바꾸고 원문은 서버 로그에만 남겼습니다.`,
+        contentEn: `### 1. Slow with 40 Users → from About 18 to 500 Requests per Second
+- **Problem**: fast for one person, but a load test with 40 nonstop users managed only about 18 requests per second.
+- **Cause**: every request redid the same computation and rebuilt and recompressed large responses.
+- **Fix**: store computed results (computed once even when many arrive together) and pre-build large responses with gzip and an ETag.
+- **Result**: the same test now gives **about 500 requests per second with zero errors**.
 
-### 5. 요청 한도 안에서 반복 개선하기
-- **문제**: 분석 코드나 화면을 고칠 때마다 다시 분석하면 하루 요청 한도가 금방 바닥났습니다.
-- **시도**: API를 다시 부르지 않고 저장된 데이터로 최신 코드를 바로 확인하는 디버깅 모드를 만들고, 데이터 보관은 넥슨 약관에 맞췄습니다. 다른 유저 닉네임이 담긴 파일은 저장소에 올리지 않습니다.
-- **결과**: 같은 경기로 API 0건 반복 개선이 가능해져 개발 속도가 크게 빨라졌습니다.
+### 2. One Person Could Use Up the Daily Quota → Per-Person Shares
+- **Problem**: the server uses one Nexon Open API key for everyone, so one heavy user could leave others without records for the day.
+- **Fix**: per-person (IP) shares for the Nexon Open API, Data Center, and shop data, with 429 and a retry time when exceeded, plus a setting to read the real client IP behind a proxy.
 
-### 6. API에 없는 데이터 채우기
-- **문제**: 넥슨 Open API만으로는 처방(획득 특성 추천)을 내릴 근거가 부족했습니다.
-- **시도**: 공개된 공식 통계로 빈 부분을 보완하고, 근거가 부족한 경우는 화면에 알립니다.
-- **결과**: "무엇을 고칠지"에서 끝나지 않고 "어떤 특성을 달지"까지 이어지는 처방이 되었습니다.`,
-        contentEn: `### 1. Slow First Run and API Quotas
-- **Problem**: The Nexon Open API is tightly rate-limited, and the first analysis took **380s** fetching data in sequence.
-- **Approach**: Reordered collection to overlap waits, pushed throughput as far as the quota allows, showed results first, and displayed daily usage.
-- **Result**: First result in **~90s**, re-analysis in **3s** with zero API calls.
+### 3. No Mistakes on Season Launch Day → A Checklist
+- **Problem**: launch day needs rules, the card list, fixtures, and team names in the right order, and a wrong order skews first-round OVRs.
+- **Fix**: a **launch checklist** on the developer screen shows the remaining steps in order; 26/27 is prepared as a preview that visitors see only as "coming soon". Publishing is one line in a settings file, with no restart.
 
-### 2. Real Data Differed from the Docs
-- **Problem**: Trusting the docs alone left some numbers out of line with the game.
-- **Approach**: Checked integrity against real responses and safely corrected mismatches — the same approach as the Data Quality Guard.
-- **Result**: Numbers match the game, guarded by tests.
-
-### 3. Who to Compare Against
-- **Problem**: Few games per opponent style made win rates swing, and all-ranker comparisons gave advice for a different play style.
-- **Approach**: Corrected small samples, benchmarked against rankers who play like you, and flagged weak evidence on screen.
-- **Result**: Comparisons users can trust, and the screen speaks up first when the numbers are weak.
-
-### 4. Answers Before Tables
-- **Problem**: The first UI walked through the analysis in tables, burying "what should I change?"
-- **Approach**: Moved to a results-first dashboard, then reordered again around user questions (what kind of player am I → who beats me → what should I fix → where do shots come from) and collapsed the supporting tables at the bottom.
-- **Result**: Today's report → matchups → fixes → shots → squad & prescriptions flow.
-
-### 5. Iterating Within Quotas
-- **Problem**: Every code or UI change burned daily quota.
-- **Approach**: A debugging mode that checks the latest code against stored data without API calls, with data retention following Nexon's terms; files containing other users' nicknames are kept out of the repository.
-- **Result**: Zero-API iteration on the same matches.
-
-### 6. Filling Data the API Lacks
-- **Problem**: The API alone could not support trait prescriptions.
-- **Approach**: Filled gaps with public official statistics and flagged thin evidence on screen.
-- **Result**: Prescriptions extend from "what to fix" to "which traits to add".`
+### 4. Error Messages That Don't Scare Users
+- Raw English connection errors were replaced with Korean sentences that say what failed and why; the raw text stays in the server log.`
       },
       {
         titleKo: '배운 점 & 다음 단계',
         titleEn: 'Lessons & Next Steps',
         tocKo: '배운 점',
         tocEn: 'Lessons',
-        contentKo: `### 1. 정답이 무엇인지부터 정한다
-- 보이지 않는 값을 맞히는 문제일수록, 무엇을 정답으로 볼지와 어떻게 검증할지를 먼저 정해야 숫자를 믿을 수 있다는 점을 배웠습니다.
+        contentKo: `### 1. 혼자 쓰는 도구와 여러 사람이 쓰는 서비스는 다르다
+- 기능이 같아도 동시에 여러 사람이 쓰면 계산 반복, 호출 한도, 오류 메시지가 전부 문제가 됩니다. 부하 시험으로 **숫자를 먼저 재고** 고친 것이 가장 효과가 컸습니다.
 
-### 2. 문서보다 실제 데이터
-- 공식 문서와 실제 응답이 다른 경우가 적지 않았습니다. 데이터를 받자마자 정합성을 확인하는 습관이 분석 결과 전체의 신뢰를 지켜 줬습니다.
+### 2. 규칙은 코드 밖에
+- 강화 확률, 팀컬러, 급여 상한 같은 규칙은 자주 바뀝니다. 출처 · 기준일과 함께 파일로 빼 두니 바뀔 때 코드를 건드리지 않아도 됐습니다.
 
 ### 3. 숫자보다 답
-- 같은 분석이라도 유저가 궁금한 순서로 보여줄 때 비로소 쓰이는 도구가 된다는 것을 화면 구조를 두 번 크게 바꾸며 체감했습니다.
+- 같은 데이터라도 "무엇을 살까, 강화할까"처럼 유저가 묻는 순서로 탭을 나누자 비로소 쓰이는 도구가 됐습니다.
 
 ### 4. 다음 단계
-- 8강 · 4강 · 결승 결과가 쌓이는 대로 모델을 다시 학습하고, 26/27 시즌으로 확장
-- 전적분석 리포트와 처방을 더 많은 유저 데이터로 다듬기`,
-        contentEn: `### 1. Define the Ground Truth First
-- When predicting hidden values, deciding what counts as correct and how to validate it comes before any model.
+- 26/27 챔스 카드 발표 날 시즌 공개
+- 실제 방문자 사용 기록을 보고 자주 쓰는 화면부터 더 다듬기`,
+        contentEn: `### 1. A Personal Tool Is Not a Shared Service
+- Same features, but with many users at once, repeated work, quotas, and error messages all become problems. **Measuring first** with a load test paid off most.
 
-### 2. Real Data over Documentation
-- Responses often differed from the docs; checking integrity on arrival protected every downstream result.
+### 2. Keep Rules Outside the Code
+- Upgrade odds, team colours, and the wage cap change often; keeping them in files with source and date meant no code changes when they did.
 
 ### 3. Answers over Numbers
-- Restructuring the screen twice showed that analysis becomes useful only when ordered by the user's questions.
+- Splitting tabs by the questions users actually ask ("what should I buy, should I upgrade") is what made the same data useful.
 
 ### 4. Next Steps
-- Retrain as later rounds arrive and extend to 26/27
-- Refine reports and prescriptions with more user data`
+- Launch the 26/27 season on the day Nexon releases the cards
+- Polish the most-used screens based on real visitor usage`
       }
     ]
   },
@@ -2300,13 +2167,47 @@ Searching a user ID pulls recent official match logs from the Nexon Open API and
     titleEn: 'FC Online New Trait Proposal — Blind Linker (Trait Idea Contest)',
     tabLabelKo: '신규 특성 제안',
     tabLabelEn: 'New Trait Proposal',
-    oneLinerKo: '골문을 등지고 받은 공을 힐 · 노룩 원터치로 등 뒤 동료에게 연결할 때 정확도를 높이는 신규 특성을, 신규 특성 17종 전수 조사와 공식 데이터센터 사용률을 근거로 설계해 넥슨 공모전에 제출',
-    oneLinerEn: 'Designed and submitted a new FC Online trait that improves back-to-goal heel / no-look one-touch passes, grounded in a full audit of all 17 new traits and official usage data.',
+    oneLinerKo: '골문을 등지고 받은 공을 힐 · 노룩 원터치로 동료에게 잇는 플레이를 살리는 신규 특성을 직접 기획해, 넥슨 공모전에 제출했습니다.',
+    oneLinerEn: 'A new trait I designed to reward back-to-goal heel and no-look one-touch passes, submitted to Nexon’s trait idea contest.',
+    heroMetrics: [0, 1, 3],
     roleKo: '개인 · 기획, 근거 데이터 조사, 특성 설계, 아이콘 · 발표 자료 제작',
     roleEn: 'Solo · Concept, Evidence Research, Trait Design, Icon & Deck Production',
-    period: '2026.11.20 (제출 완료)',
-    periodEn: '2026.11.20 (Submitted)',
+    period: '2026.11.20',
+    periodEn: '2026.11.20',
     techStack: ['Game Design', 'FC Online 공식 데이터센터', 'Competitive Analysis', 'SVG Icon Design', 'PptxGenJS'],
+
+    // Proof of authorship — shown right under the "submitted" header
+    authorship: {
+      repo: 'hope77-githhub/hope77.io',
+      sha: 'ac652251a5b3679a368ae8044b0731b98a01a8d3',
+      branch: 'main',
+      committedAt: '2026-11-20 20:47 KST',
+      capture: traitCommitCapture,
+      titleKo: '이 아이디어는 제가 직접 냈습니다',
+      titleEn: 'This Idea Is Mine',
+      claimKo: '**"블라인드 링커"는 장자훈(Jahoon Jang)의 아이디어입니다.** 골문을 등지고 받은 공을 힐 · 노룩 원터치로 등 뒤 동료에게 연결하는 장면을 강화하는 특성을 제가 직접 떠올리고 기획했습니다.',
+      claimEn: '**"Blind Linker" is Jahoon Jang’s own idea.** I came up with and designed a trait that strengthens back-to-goal heel / no-look one-touch passes to a teammate behind.',
+      detailKo: '넥슨 "my 신특 공모전"에 제출한 날(2026.11.20), 기획안 전체(설명 · 근거 데이터 · 아이콘 · 도식)를 GitHub 공개 저장소에 커밋해 작성 시점과 내용을 기록으로 남겼습니다. 아래 커밋 번호로 언제든 원본을 확인할 수 있습니다.',
+      detailEn: 'On the day I submitted it to Nexon’s trait idea contest (2026.11.20), I committed the whole proposal (write-up, evidence data, icon, diagrams) to a public GitHub repository, recording when it was written and what it contained. The commit below shows the original at any time.',
+      didKo: [
+        '특성 아이디어 발상과 이름(블라인드 링커) 짓기',
+        '신규 특성 17종 전수 조사와 겹치는 특성 확인',
+        '공식 데이터센터 포지션별 사용률로 "빈 자리" 근거 정리',
+        '발동 조건 · 밸런스 조정 방식 설계',
+        '특성 아이콘 · 발동 조건 도식 · 활용 시나리오 그림 제작',
+        '15쪽 기획 발표 자료 작성과 공모전 제출'
+      ],
+      didEn: [
+        'Came up with the trait idea and its name (Blind Linker)',
+        'Audited all 17 new traits for overlaps',
+        'Built the "empty space" evidence from official position-level usage data',
+        'Designed the activation conditions and how to tune balance',
+        'Drew the trait icon, activation diagram and usage scenarios',
+        'Wrote the 15-page proposal deck and submitted it'
+      ],
+      changesKo: '파일 5개 · +229줄 (특성 아이콘 · 설명 이미지 2장, 기획안 본문 · 일정 데이터)',
+      changesEn: '5 files · +229 lines (trait icon, 2 explainer images, proposal text & timeline data)'
+    },
 
     story: {
       problem: {

@@ -11,9 +11,9 @@ export const MILESTONES_DATA = [
     statusKo: '완료',
     statusEn: 'Completed',
     chipType: 'success',
-    summaryKo: 'LoL 팀 대화 45,660개를 게임 기록과 맞춰, 결정적 순간의 소통 패턴을 통계로 규명 (arXiv 논문)',
-    summaryEn: 'Aligned 45,660 LoL team utterances with game logs to show how teams talk at decisive moments (arXiv paper)',
-    bodyKo: 'League of legend (LOL)과 같은 MulitOnlineBattleArena(MOBA)게임에서 발생하는 팀원간 communication pattern이 인게임의 사전 정의된 중요 Event 지점에서 어떤 대화 패턴을 보이는지 분석한 학술 연구입니다.',
+    summaryKo: 'LoL 팀 음성 대화를 게임 기록과 맞춰, 결정적 순간에 팀이 어떻게 소통하는지 통계로 밝힌 연구',
+    summaryEn: 'Aligned LoL team voice chat with game logs to show, with statistics, how teams talk at decisive moments',
+    bodyKo: 'LoL 같은 팀 게임(MOBA)에서 팀원 간 음성 대화가 한타 · 오브젝트 싸움 같은 결정적 순간에 어떻게 달라지는지, 음성과 게임 기록을 맞춰 분석한 학술 연구입니다.',
     bodyEn: 'Synchronized in-game logs with Discord voice streams using mathematical interpolation, analyzing communication patterns and information dissemination dynamics via RoBERTa embeddings and dynamic SNA graphs.'
   },
   {
@@ -28,8 +28,8 @@ export const MILESTONES_DATA = [
     statusKo: '진행 중',
     statusEn: 'In Progress',
     chipType: 'info',
-    summaryKo: '경기 기록 데이터가 빠짐없이 · 서로 모순 없이 쌓였는지 자동으로 확인하는 데이터 품질 관리 툴',
-    summaryEn: 'Automatically checks that match data is complete and free of contradictions',
+    summaryKo: '경기 기록 데이터가 빠짐없이, 서로 모순 없이 쌓였는지 사람 대신 확인하는 도구',
+    summaryEn: 'Checks, instead of a person, that match data is complete and free of contradictions',
     bodyKo: '경기 기록 데이터가 빠짐없이, 형식대로, 서로 모순 없이 기록되었는지 데이터 명세를 참조한 규칙으로 자동 확인하고, 녹화 영상 동기화와 기존 이슈 대조까지 한 번에 처리하는 데이터 품질 관리 툴입니다. (FC Online 매치 데이터에 빗대어 설명)',
     bodyEn: 'A data quality tool that checks, with spec-driven rules, that match data is complete, well-formed, and consistent, with video sync and known-issue matching in the same pass (explained with FC Online match data).'
   },
@@ -42,13 +42,13 @@ export const MILESTONES_DATA = [
     titleEn: 'F125 Tool — Live Telemetry & AI Voice Engineer',
     shortTitleKo: 'F125 Tool',
     shortTitleEn: 'F125 Tool',
-    statusKo: 'Demo 완성',
-    statusEn: 'Demo Complete',
+    statusKo: 'v1.0 완성',
+    statusEn: 'v1.0 Complete',
     chipType: 'success',
-    summaryKo: '73가지 레이스 상황 팀 라디오 & TV 중계 오버레이',
-    summaryEn: 'Team radio for 73 race situations & a TV broadcast overlay',
-    bodyKo: 'F1 게임이 1초에 60번 보내는 데이터로 73가지 레이스 상황을 판단해, 직접 파인튜닝한 엔지니어 목소리(미리 만든 1,174문장)로 실제 중계 같은 팀 라디오를 들려주고, 게임 화면 위에 TV 중계 그래픽을 그리는 데모를 완성했습니다.',
-    bodyEn: 'Completed a demo that judges 73 race situations from the F1 game\'s 60 Hz data, talks on the team radio like a broadcast in a race-engineer voice I fine-tuned (1,174 pre-made lines), and draws TV broadcast graphics over the game.'
+    summaryKo: 'F1 게임 데이터로 상황을 판단해 AI 엔지니어 목소리로 무전하고, 게임 위에 TV 중계 그래픽을 그리는 앱',
+    summaryEn: 'Reads F1 game data, radios you in an AI race-engineer voice, and draws TV broadcast graphics over the game',
+    bodyKo: 'F1 게임이 1초에 60번 보내는 데이터로 73가지 레이스 상황을 판단해, 직접 파인튜닝한 엔지니어 목소리(미리 만든 1,174문장)로 팀 라디오를 들려주고, 게임 화면 위에 TV 중계 그래픽을 그리며, 달린 뒤에는 두 랩을 겹쳐 시간을 잃은 코너를 짚어 줍니다. 실행 파일(v1.0)과 공개 데모 페이지까지 완성했습니다.',
+    bodyEn: 'Judges 73 race situations from the F1 game\'s 60 Hz data, talks on the team radio in a race-engineer voice I fine-tuned (1,174 pre-made lines), draws TV broadcast graphics over the game, and afterwards overlays two laps to show where time was lost. Shipped as an executable (v1.0) with a public demo page.'
   },
   {
     id: 'm4',
@@ -62,8 +62,8 @@ export const MILESTONES_DATA = [
     statusKo: '완료',
     statusEn: 'Completed',
     chipType: 'success',
-    summaryKo: '나이스 규격 바이트 계산 & 엑셀 중복 문장 확인 1시간 → 2초',
-    summaryEn: 'NEIS-exact byte counting & Excel duplicate check cut from 1 hour to 2 seconds',
+    summaryKo: '생활기록부 글자 수를 나이스 규격대로 세고, 엑셀 속 중복 문장을 바로 찾는 도구',
+    summaryEn: 'Counts school-record length exactly as NEIS does and finds duplicate sentences in Excel',
     bodyKo: '나이스 규격에 맞춘 공백 포함/제외 및 UTF-8, EUC-KR 기반 실시간 정밀 Byte 계산기 구현과 함께, 엑셀 시트 내 중복 문장 발생 위치(Row 번호)를 직관적으로 탐지하는 SheetJS 인메모리 클라이언트 툴을 배포 완료했습니다.',
     bodyEn: 'Deployed a zero-server-leakage text utility providing exact NEIS byte counting and automated row-level duplicate sentence detection across large Excel files.'
   },
@@ -72,17 +72,17 @@ export const MILESTONES_DATA = [
     projectId: 'log-entry-fco-liveboost',
     periodKo: '2026.11 – 현재',
     periodEn: '2026.11 – Present',
-    titleKo: 'FCO Live Boost Lab — 라부 예측 & 전적분석',
-    titleEn: 'FCO Live Boost Lab — Boost Prediction & Record Analysis',
-    shortTitleKo: 'FCO Live Boost',
-    shortTitleEn: 'FCO Live Boost',
-    statusKo: '진행 중',
-    statusEn: 'In Progress',
+    titleKo: '부스트랩 (BoostLab) — 라부 예측 & 구단 운영 도우미',
+    titleEn: 'BoostLab — Live Boost Predictions & Club Toolkit',
+    shortTitleKo: '부스트랩',
+    shortTitleEn: 'BoostLab',
+    statusKo: '운영 준비 완료',
+    statusEn: 'Launch-Ready',
     chipType: 'info',
-    summaryKo: '라이브 부스트 확률 예측 (적중률 45.2% → 56.0%) & 공식경기 전적 진단',
-    summaryEn: 'Live Boost odds prediction (accuracy 45.2% → 56.0%) & match record diagnosis',
-    bodyKo: '데이터 마이닝으로 찾은 예측 모델로 FC온라인 챔스 카드의 라이브 부스트를 확률로 예측하고, 넥슨 Open API 공식경기 기록으로 내 플레이를 랭커와 견줘 진단합니다. (학습에 쓰지 않은 시즌 적중률 45.2% → 56.0%)',
-    bodyEn: 'Predicts FC Online UCL Live Boosts as probabilities with a model found through data mining, and diagnoses official match records against top rankers (held-out season accuracy 45.2% → 56.0%).'
+    summaryKo: 'FC온라인 유저가 카드를 사고, 강화하고, 상점에서 결제할 때 필요한 정보를 탭 5개에 모은 웹 서비스',
+    summaryEn: 'Puts what FC Online players need to buy, upgrade, and spend into one five-tab web service',
+    bodyKo: 'FC온라인 유저가 챔스 카드를 살지 · 강화할지 · 상점에서 무엇을 살지 정할 때 필요한 정보를 탭 5개에 모았습니다. 여러 사람이 함께 쓰도록 다시 설계해 동시 40명 요청을 초당 약 500건, 오류 0건으로 처리하고, 26/27 시즌 공개 준비를 마쳤습니다.',
+    bodyEn: 'Gathers what FC Online players need to decide on buying or upgrading Champions League cards and shop purchases into five tabs. Rebuilt for many users: about 500 requests per second with 40 concurrent users and zero errors, and ready for the 26/27 season.'
   },
   {
     id: 'm6',
@@ -96,8 +96,8 @@ export const MILESTONES_DATA = [
     statusKo: '완료',
     statusEn: 'Completed',
     chipType: 'success',
-    summaryKo: '등진 힐 · 노룩 원터치 연계 특성 기획 및 공모전 제출',
-    summaryEn: 'Designed & submitted a back-to-goal heel/no-look one-touch trait',
+    summaryKo: '골문을 등진 힐 · 노룩 원터치 패스를 살리는 신규 특성을 직접 기획해 넥슨 공모전에 제출',
+    summaryEn: 'Designed a new trait for back-to-goal heel and no-look one-touch passes and submitted it to Nexon',
     bodyKo: '신규 특성 17종 전수 조사와 공식 데이터센터 포지션별 사용률(ST · CAM 상위 5개 100% 돌파 · 마무리, 중원 패스 특성 8~9%)을 근거로, 비어 있는 짧은 원터치 연계 영역을 채우는 신규 특성을 설계하고 아이콘 · 발표 자료와 함께 제출했습니다.',
     bodyEn: 'Audited all 17 new traits and official position-level usage data (ST/CAM top-5 all dribbling/finishing; passing trait 8–9% in midfield), then designed and submitted a trait for the empty short one-touch link-up space, with an icon and deck.'
   }

@@ -72,11 +72,11 @@ export default function ProjectStory({ story, projectId }) {
   return (
     <section className="ps-section" aria-labelledby={`ps-heading-${projectId}`}>
       <header className="ps-head">
-        <span className="ps-eyebrow">{t('프로젝트 스토리', 'Project Story')}</span>
-        <h3 id={`ps-heading-${projectId}`} className="ps-title">
+        <span className="ui-eyebrow">{t('프로젝트 스토리', 'Project Story')}</span>
+        <h3 id={`ps-heading-${projectId}`} className="ui-title">
           {t('한눈에 보는 문제 해결 과정', 'The Project at a Glance')}
         </h3>
-        <p className="ps-sub">
+        <p className="ui-sub">
           {t(
             '굵은 문장만 이어 읽어도 프로젝트 전체를 이해할 수 있게 정리했습니다. 구현 방식과 화면은 아래 기술 상세에서 다룹니다.',
             'Reading just the bold sentences gives you the whole project. Implementation details and screens follow in the technical deep dive below.'

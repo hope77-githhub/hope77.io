@@ -1,8 +1,24 @@
 export const HISTORY_DATA = {
   career: [
     {
+      id: 'career-ea-korea',
+      isTbd: false,
+      isCurrent: true,
+      icon: 'fas fa-gamepad',
+      orgKo: 'EA 코리아 (Electronic Arts Korea)',
+      orgEn: 'EA Korea (Electronic Arts Korea)',
+      period: '2025.12 – 현재',
+      roleKo: '테스트 자동화 · 데이터 검증 (Test Automation)',
+      roleEn: 'Test Automation & Data Verification',
+      type: 'Career / Test Automation',
+      noteKo: '경기 기록 데이터가 정확하게 쌓이는지 자동으로 검증하는 일을 하고 있습니다. 실무 데이터는 공개할 수 없어, 같은 원리를 공개 데이터로 설명한 "데이터 품질 가드" 프로젝트로 소개합니다.',
+      noteEn: 'I automate checks that match data is recorded correctly. Work data cannot be shown, so the "Data Quality Guard" project explains the same ideas with public data.',
+      relatedProjectId: 'entry-data-quality-guard'
+    },
+    {
       id: 'career-coach-shadow',
       isTbd: false,
+      icon: 'fas fa-trophy',
       orgKo: '쉐도우 코퍼레이션 (Shadow Corporation)',
       orgEn: 'Shadow Corporation',
       period: '2021.05 – 2022.09 (1년 4개월)',
@@ -29,10 +45,10 @@ export const HISTORY_DATA = {
         }
       ],
       dutiesKo: [
-        '선수 간 인게임·외적 커뮤니케이션 빈도·응답 분석을 통한 의사결정 효율화 및 팀 전술 최적화',
-        '인게임 경기 데이터 분석을 기반으로 선수별 선호 챔피언(밴·픽) 및 플레이스타일 맞춤형 전략(교전 지향형, 운영 지향형 등) 수립',
-        '시즌별 메타 변화 분석과 프로팀 모니터링, 선수별 1:1 맞춤형 피드백 제공',
-        '스크림(연습경기) 일정 관리, 개인별 훈련 계획 수립 및 장기 리그 집중력 유지를 위한 멘탈 케어 프로그램 운영'
+        '선수들의 게임 중 대화 빈도와 응답을 분석해, 팀이 더 빨리 결정하도록 소통 방식을 다듬었습니다.',
+        '경기 데이터로 선수별 주력 챔피언과 플레이 스타일(교전형 · 운영형)에 맞춘 밴픽 전략을 세웠습니다.',
+        '시즌마다 메타 변화와 프로팀 경기를 분석해 선수별 1:1 피드백을 했습니다.',
+        '연습경기 일정, 개인 훈련 계획, 긴 리그 동안의 멘탈 관리를 맡았습니다.'
       ],
       dutiesEn: [
         'Analyzed in-game team communication patterns, speech frequency, and response times to optimize tactical decision-making',
@@ -121,35 +137,24 @@ export const HISTORY_DATA = {
           issuer: 'LCK 법인, 한국e스포츠협회'
         }
       ]
-    },
-    {
-      id: 'career-ea-korea',
-      isTbd: false,
-      orgKo: 'EA 코리아 (Electronic Arts Korea)',
-      orgEn: 'EA Korea (Electronic Arts Korea)',
-      period: '2025.12 – 현재',
-      roleKo: '테스트 자동화 · 데이터 검증 (Test Automation)',
-      roleEn: 'Test Automation & Data Verification',
-      type: 'Career / Test Automation',
-      relatedProjectId: 'entry-data-quality-guard',
     }
   ],
   research: [
     {
       id: 'research-lol-sna',
       isTbd: false,
-      orgKo: 'Voice Communication & In-Game Log Data 싱크 및 의사소통 패턴 분석 연구',
+      orgKo: '음성 대화 × 게임 기록 동기화와 팀 소통 패턴 연구',
       orgEn: 'Voice Communication & In-Game Log Data Sync & Communication Pattern Analysis',
       period: '2023.09 – 2025.09',
       roleKo: '리드 데이터 엔지니어 (2저자 / 공동 연구)',
       roleEn: 'Lead Data Engineer (2nd Author / Co-Author)',
       type: 'Research / Publication',
       dutiesKo: [
-        'Riot Games 및 LoL Client API 데이터 스키마 분석 및 밀리초(ms) 단위 인게임 이벤트 수집 파이프라인 설계',
-        '커스텀 Discord Bot 개발을 통한 음성 스트림 수집 및 타임스탬프 동기화 체계 구축',
-        '수집 주기가 다른 게임 로그와 음성 데이터(Voice Communication) 간의 시계열 오차를 수학적 보간법(Interpolation)으로 정밀 동기화',
-        'RoBERTa 언어 모델 기반 발화 의도/감성 분류 및 동적 소셜 네트워크 분석(SNA) 그래프를 통한 의사소통 패턴 분석',
-        '통계적 가설 검증 수행 및 학술 연구 논문 공저 집필'
+        'Riot 게임 API를 분석해 경기 이벤트를 밀리초 단위로 모으는 수집 파이프라인을 설계했습니다.',
+        'Discord 봇을 직접 만들어 팀 음성 대화를 녹음하고, 시각(타임스탬프)을 함께 남겼습니다.',
+        '수집 주기가 다른 게임 기록과 음성을 보간(Interpolation)으로 같은 시간축에 맞췄습니다.',
+        'RoBERTa 언어 모델로 발화 의도를 나누고, 소셜 네트워크 분석(SNA)으로 누가 누구와 소통하는지 분석했습니다.',
+        '통계 검정으로 결과를 확인하고 논문을 공동 집필했습니다. (2저자)'
       ],
       dutiesEn: [
         'Analyzed Riot Client API schemas to engineer real-time event log ingestion pipelines with ms precision',
@@ -159,8 +164,8 @@ export const HISTORY_DATA = {
         'Conducted statistical hypothesis testing and co-authored academic research paper'
       ],
       relatedProjectId: 'log-entry-com-study',
-      relatedProjectNameKo: 'RTS (LOL) Communication pattern 연구',
-      relatedProjectNameEn: 'RTS (LOL) Communication Pattern Research',
+      relatedProjectNameKo: 'RTS (LoL) 커뮤니케이션 패턴 연구',
+      relatedProjectNameEn: 'RTS (LoL) Communication Pattern Research',
       paperUrl: 'https://arxiv.org/abs/2512.20116',
       repoUrl: 'https://github.com/hope77-githhub/Proj_code'
     }
