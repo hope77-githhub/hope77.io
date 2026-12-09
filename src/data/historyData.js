@@ -8,12 +8,7 @@ export const HISTORY_DATA = {
       orgKo: 'EA 코리아 (Electronic Arts Korea)',
       orgEn: 'EA Korea (Electronic Arts Korea)',
       period: '2025.12 – 현재',
-      roleKo: '테스트 자동화 · 데이터 검증 (Test Automation)',
-      roleEn: 'Test Automation & Data Verification',
-      type: 'Career / Test Automation',
-      noteKo: '경기 기록 데이터가 정확하게 쌓이는지 자동으로 검증하는 일을 하고 있습니다. 실무 데이터는 공개할 수 없어, 같은 원리를 공개 데이터로 설명한 "데이터 품질 가드" 프로젝트로 소개합니다.',
-      noteEn: 'I automate checks that match data is recorded correctly. Work data cannot be shown, so the "Data Quality Guard" project explains the same ideas with public data.',
-      relatedProjectId: 'entry-data-quality-guard'
+      type: 'Career'
     },
     {
       id: 'career-coach-shadow',

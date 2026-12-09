@@ -145,7 +145,7 @@ export default function HistorySection({ onNavigateToProject }) {
                 </span>
                 <div className="ui-history-title">
                   <h3 className="ui-history-org">{org}</h3>
-                  <span className="ui-history-role">{role}</span>
+                  {role && <span className="ui-history-role">{role}</span>}
                 </div>
                 <span className={`ui-chip ui-history-period ${item.isCurrent ? 'ui-chip--blue ui-chip--dot' : ''}`}>
                   {item.period}

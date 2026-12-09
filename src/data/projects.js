@@ -5,21 +5,21 @@ import boostLabCover from '../assets/images/boostlab/boostlab-icon.png';
 import traitCover from '../assets/images/fco-trait/01_icon_heel_impact.png';
 
 /**
- * Projects in order of importance — the single source for every list on the
+ * Project order (set by Jahoon) — the single source for every list on the
  * site (overview cards, project tabs, previous / next links).
  *
- *   1. F125 Tool          — flagship: real-time system, shipped as a v1.0 app
- *   2. BoostLab           — 5-tab fan service, load-tested, launch-ready
- *   3. Data Quality Guard — the tool behind current work (test automation)
- *   4. RTS (LoL) research — peer-visible result: arXiv paper (2nd author)
+ *   1. RTS (LoL) research — arXiv paper (2nd author)
+ *   2. Data Quality Guard — automated data quality checks, full-stack tool
+ *   3. F125 Tool          — real-time system, shipped as a v1.0 app
+ *   4. BoostLab           — 5-tab fan service, load-tested, launch-ready
  *   5. New trait proposal — own game-design idea, submitted to Nexon
  *   6. NEIS counter       — small, finished utility
  */
 export const PROJECT_ORDER = [
+  'log-entry-com-study',
+  'entry-data-quality-guard',
   'log-entry-f1',
   'log-entry-fco-liveboost',
-  'entry-data-quality-guard',
-  'log-entry-com-study',
   'log-entry-fco-trait',
   'log-entry-neis'
 ];
@@ -81,7 +81,7 @@ const rankOf = (id) => {
   return idx === -1 ? PROJECT_ORDER.length : idx;
 };
 
-/** Case studies sorted by importance. */
+/** Case studies in PROJECT_ORDER. */
 export const ORDERED_CASE_STUDIES = [...CASE_STUDIES_DATA].sort(
   (a, b) => rankOf(a.id) - rankOf(b.id)
 );

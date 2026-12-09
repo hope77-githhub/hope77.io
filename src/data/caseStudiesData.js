@@ -319,8 +319,7 @@ Gained methodological mastery in combining quantitative telemetry/SNA metrics (p
   },
   // =========================================================================
   // 2. Game Data Quality Guard (게임 경기 데이터 품질 관리 툴)
-  //    실무 데이터 · 상황 · 수치는 비공개 → 페이지 전체를 넥슨 Open API의
-  //    FC Online 매치 상세 데이터에 빗대어 서술 (실무 수치 · 사내 맥락 사용 금지)
+  //    예시는 모두 넥슨 Open API의 FC Online 매치 상세 데이터로 설명
   // =========================================================================
   {
     id: 'entry-data-quality-guard',
@@ -338,8 +337,6 @@ Gained methodological mastery in combining quantitative telemetry/SNA metrics (p
     heroMetrics: [2, 3, 1],
     roleKo: '개인 프로젝트 · 설계 및 풀스택 개발',
     roleEn: 'Personal Project · Design & Full-Stack Development',
-    noticeKo: '실무 데이터와 화면은 공개할 수 없어, 이 페이지의 모든 설명은 같은 원리를 넥슨 Open API에 공개된 FC Online 매치 상세 데이터에 빗대어 설명합니다.',
-    noticeEn: 'Real data and screens are confidential, so everything on this page explains the same approach using the public FC Online match detail data from the Nexon Open API.',
     period: '2025.12 – 현재',
     periodEn: '2025.12 – Present',
     techStack: ['Python', 'FastAPI', 'React', 'YAML Data Schema', 'pandas', 'FFmpeg & OpenCV', 'RapidFuzz', 'cx_Freeze'],
@@ -491,11 +488,11 @@ Gained methodological mastery in combining quantitative telemetry/SNA metrics (p
         ],
         pointsKo: [
           '확인 기준이 규칙으로 고정되어 **누가 언제 확인해도 같은 판정**이 나오고, 사람은 연장전 · 승부차기 · 몰수 경기 · 자책골처럼 **규칙으로 잡기 어려운 예외 상황**에 시간을 쓸 수 있습니다.',
-          '같은 방식을 **FCO Live Boost Lab**에서 넥슨 Open API 응답의 정합성 확인에 실제로 적용해, 화면의 숫자가 게임 안 기록과 맞도록 했습니다.'
+          '같은 방식을 **부스트랩(BoostLab)**에서 넥슨 Open API 응답의 정합성 확인에 실제로 적용해, 화면의 숫자가 게임 안 기록과 맞도록 했습니다.'
         ],
         pointsEn: [
           'With criteria fixed as rules, **anyone gets the same verdict at any time**, and people spend their time on **edge cases rules cannot easily capture**, such as extra time, shoot-outs, forfeits, and own goals.',
-          'The same approach is used in **FCO Live Boost Lab** to check Nexon Open API responses, so the numbers on screen match the game\'s records.'
+          'The same approach is used in **BoostLab** to check Nexon Open API responses, so the numbers on screen match the game\'s records.'
         ]
       }
     },
@@ -506,7 +503,7 @@ Gained methodological mastery in combining quantitative telemetry/SNA metrics (p
         titleEn: 'Principle — Every Value Can Be Valid While the Whole Is Wrong (Public-Data Example)',
         tocKo: '원리',
         tocEn: 'Principle',
-        contentKo: `> 실무 데이터와 화면은 공개할 수 없어, 같은 원리를 넥슨 Open API에 공개된 FC Online 매치 상세(match-detail) 데이터에 적용해 설명합니다.
+        contentKo: `> 넥슨 Open API에 공개된 FC Online 매치 상세(match-detail) 데이터를 예시로 설명합니다.
 
 ### 1. 데이터 품질이란 — "빠짐없이, 형식대로, 서로 맞게"
 데이터 품질은 값이 그냥 "있는지"가 아니라, 분석에 써도 될 만큼 믿을 수 있는지를 말합니다. 이 툴은 아래 네 가지 기준으로 데이터를 확인합니다.
@@ -520,7 +517,7 @@ FC Online 매치 하나에는 참가자별 \`matchDetail\`(결과, 점유율, �
 
 ### 3. 값 하나가 맞아도 전체는 틀릴 수 있다
 각 값의 형식이 올바르더라도 서로 맞물려야 하는 값들이 어긋나면 데이터는 신뢰할 수 없습니다. 예를 들어 \`goalTotal\`은 명세상 \`goalInPenalty + goalOutPenalty + goalPenaltyKick\`과 같아야 하고, \`shootDetail\`에서 결과가 골(\`result: 3\`)인 슈팅 수와도 맞아야 합니다. 이런 관계는 사람이 매번 손으로 확인하기 어렵기 때문에 규칙으로 만들어 자동으로 확인합니다.`,
-        contentEn: `> Internal data and screens are confidential, so the same approach is shown on the public FC Online match detail data from the Nexon Open API.
+        contentEn: `> Examples use the public FC Online match detail data from the Nexon Open API.
 
 ### 1. What Data Quality Means — Complete, Well-Formed, Consistent
 Data quality is not whether a value exists but whether it can be trusted for analysis. The tool checks four criteria:
@@ -765,7 +762,7 @@ A single match holds per-participant \`matchDetail\` (result, possession, cards,
         titleEn: 'Engineering Notes — Building a Checker People Trust, and Fast',
         tocKo: '엔지니어링',
         tocEn: 'Engineering',
-        contentKo: `> 아래 예시도 모두 FC온라인 매치 데이터에 빗대어 설명합니다.
+        contentKo: `> 아래 예시도 모두 FC온라인 매치 데이터를 사용합니다.
 
 ### 1. 오탐 줄이기 — 경고가 많으면 아무도 믿지 않는다
 - **문제**: 명세를 문자 그대로 적용하면 정상 데이터도 문제로 잡힙니다. 어시스트가 없을 때의 \`assistSpId = -1\`, 몰수 경기에서 골 수와 맞지 않는 \`matchResult\`, 승부차기 골이 섞인 \`goalTime\`은 겉보기엔 이상하지만 모두 정상입니다.
@@ -784,7 +781,7 @@ A single match holds per-participant \`matchDetail\` (result, possession, cards,
 
 ### 4. 확장성 — 명세 파일만 넣으면 검사 범위가 늘어난다
 - 검사 기준을 코드에 박지 않고 YAML 명세에서 읽도록 하고, 영역별 규칙 · 시각화 모듈을 분리했습니다. 새 기록 항목이 생겨도 명세 파일만 추가하면 바로 검사할 수 있는 구조입니다.`,
-        contentEn: `> Every example below also uses FC Online match data as the stand-in.
+        contentEn: `> Every example below also uses FC Online match data.
 
 ### 1. Cutting False Alarms — Nobody Trusts a Tool That Cries Wolf
 - **Problem**: Applying the spec literally flags correct data. \`assistSpId = -1\` when there is no assist, a \`matchResult\` that does not match the goals in a forfeit, and a \`goalTime\` that includes shoot-out goals all look odd but are valid.
@@ -819,7 +816,7 @@ A single match holds per-participant \`matchDetail\` (result, possession, cards,
 - 느린 원인은 예상(검사 로직)과 달리 이름 조회였습니다. 추측 대신 측정으로 병목을 찾고, 고친 뒤 결과가 바뀌지 않았는지까지 확인하는 습관이 생겼습니다.
 
 ### 4. 명세를 참조하는 구조는 다른 데이터로도 확장된다
-- 검사 기준을 명세에서 가져오는 구조 덕분에 같은 원리를 전혀 다른 데이터에도 적용할 수 있습니다. 실제로 FCO Live Boost Lab 프로젝트에서 넥슨 Open API 응답의 정합성을 확인할 때 같은 방식을 썼습니다.
+- 검사 기준을 명세에서 가져오는 구조 덕분에 같은 원리를 전혀 다른 데이터에도 적용할 수 있습니다. 실제로 부스트랩(BoostLab) 프로젝트에서 넥슨 Open API 응답의 정합성을 확인할 때 같은 방식을 썼습니다.
 
 ### 5. 다음 단계
 - 새 기능에 맞춘 검사 항목 설계와 자동 검사 범위 확장
@@ -835,7 +832,7 @@ A single match holds per-participant \`matchDetail\` (result, possession, cards,
 - The slowdown was name lookups, not the checks I suspected. I now find bottlenecks by measuring, and confirm the output is unchanged after the fix.
 
 ### 4. Spec-Driven Design Carries Over to Other Data
-- Because criteria come from the spec, the same approach works on entirely different data; FCO Live Boost Lab uses it to check Nexon Open API responses.
+- Because criteria come from the spec, the same approach works on entirely different data; BoostLab uses it to check Nexon Open API responses.
 
 ### 5. Next Steps
 - Design checks for new features and widen automatic coverage

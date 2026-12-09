@@ -56,7 +56,7 @@
     align-items: center;
     gap: 9px;
     height: 46px;
-    padding: 0 16px 0 8px;
+    padding: 0 18px;
     border: none;
     border-radius: 15px;
     background: var(--ui-card);
@@ -77,26 +77,8 @@
     transform: scale(0.97);
 }
 
-.pj-tab-rank {
-    width: 30px;
-    height: 30px;
-    border-radius: 10px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: var(--ui-fill);
-    font-size: 13px;
-    font-weight: 800;
-    color: var(--ui-text-3);
-}
-
 .pj-tab.is-active {
     background: var(--ui-text);
-    color: #ffffff;
-}
-
-.pj-tab.is-active .pj-tab-rank {
-    background: rgba(255, 255, 255, 0.16);
     color: #ffffff;
 }
 

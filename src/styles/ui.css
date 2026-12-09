@@ -702,24 +702,6 @@ body {
     font-size: 30px;
 }
 
-.ui-project-rank {
-    position: absolute;
-    top: 12px;
-    left: 12px;
-    display: inline-flex;
-    align-items: center;
-    height: 28px;
-    padding: 0 10px;
-    border-radius: 9px;
-    background: rgba(18, 22, 28, 0.78);
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
-    color: #ffffff;
-    font-size: 12.5px;
-    font-weight: 800;
-    letter-spacing: 0.02em;
-}
-
 .ui-project-body {
     display: flex;
     flex-direction: column;
@@ -894,13 +876,6 @@ body {
     height: 100%;
     object-fit: contain;
     padding: 4px;
-}
-
-.ui-project-mini-rank {
-    font-size: 12.5px;
-    font-weight: 800;
-    color: var(--ui-text-3);
-    letter-spacing: 0.02em;
 }
 
 .ui-project-mini-go {

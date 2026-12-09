@@ -3,15 +3,12 @@ import { useLanguage } from '../context/LanguageContext';
 import { PROJECT_CARDS } from '../data/projects';
 import SectionHead from './SectionHead';
 
-// Ranks 1-3 get full cards (1 wide, 2-3 side by side); 4-6 get compact rows.
+// The first 3 projects get full cards (1 wide, 2 side by side); the rest get compact cards.
 const FULL_CARD_COUNT = 3;
-
-const rankLabel = (rank) => String(rank).padStart(2, '0');
 
 // Cover art is decorative: the card's heading already names the project
 function ProjectCover({ card }) {
   const cover = card.cover || {};
-  const rank = <span className="ui-project-rank">{rankLabel(card.rank)}</span>;
 
   if (cover.type === 'image') {
     return (
@@ -19,7 +16,6 @@ function ProjectCover({ card }) {
         className={`ui-project-cover ${cover.fit === 'contain' ? 'is-contain' : ''} ${cover.small ? 'is-small' : ''} ${cover.tone ? `tone-${cover.tone}` : ''}`}
       >
         <img src={cover.src} alt="" loading="lazy" />
-        {rank}
       </div>
     );
   }
@@ -29,7 +25,6 @@ function ProjectCover({ card }) {
       <span className="ui-project-cover-icon">
         <i className={cover.icon || 'fas fa-folder'}></i>
       </span>
-      {rank}
     </div>
   );
 }
@@ -105,7 +100,6 @@ function MiniCard({ card, onOpen }) {
         <span className={`ui-tile ui-tile--${cover.tone || 'blue'} ui-project-mini-tile`} aria-hidden="true">
           {cover.type === 'image' ? <img src={cover.src} alt="" loading="lazy" /> : <i className={cover.icon}></i>}
         </span>
-        <span className="ui-project-mini-rank">{rankLabel(card.rank)}</span>
         <i className="fas fa-arrow-right ui-project-mini-go" aria-hidden="true"></i>
       </div>
       <h3 className="ui-project-mini-title">{lang === 'en' ? card.titleEn : card.titleKo}</h3>
@@ -134,7 +128,7 @@ export default function ProjectsOverview({ onOpenProject }) {
     <section className="ui-section" id="projects-overview">
       <SectionHead
         eyebrow={t('프로젝트', 'Projects')}
-        title={t('중요한 순서로 정리한 프로젝트', 'Projects, Most Important First')}
+        title={t('나의 프로젝트', 'My Projects')}
         sub={t(
           '카드마다 핵심 결과 하나를 먼저 보여 줍니다. 누르면 문제 → 해결 → 결과 순서의 상세 페이지로 이동합니다.',
           'Each card leads with one key result. Open it for the full story: problem → solution → results.'

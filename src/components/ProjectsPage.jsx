@@ -104,8 +104,8 @@ export default function ProjectsPage({ selectedProjectId, onSelectProject, onNav
           <h1 className="ui-title pj-head-title">{t('프로젝트 케이스 스터디', 'Project Case Studies')}</h1>
           <p className="ui-sub">
             {t(
-              '중요한 순서로 정리했습니다. 프로젝트마다 문제 → 해결 방향 → 데이터 · 방법 → 해결 과정 → 결과를 먼저 보여 주고, 아래에서 구조와 구현을 자세히 다룹니다.',
-              'Ordered by importance. Each project opens with the five-step story (problem → approach → data & methods → solution → results), followed by a technical deep dive.'
+              '프로젝트마다 문제 → 해결 방향 → 데이터 · 방법 → 해결 과정 → 결과를 먼저 보여 주고, 아래에서 구조와 구현을 자세히 다룹니다.',
+              'Each project opens with the five-step story (problem → approach → data & methods → solution → results), followed by a technical deep dive.'
             )}
           </p>
         </header>
@@ -115,7 +115,7 @@ export default function ProjectsPage({ selectedProjectId, onSelectProject, onNav
       <nav className="pj-tabs" aria-label={t('프로젝트 목록', 'Projects')}>
         <div className="ui-wrap">
           <div className="pj-tabs-scroll" ref={tabsRef} role="tablist">
-            {ORDERED_CASE_STUDIES.map((proj, idx) => {
+            {ORDERED_CASE_STUDIES.map((proj) => {
               const isActive = proj.id === currentProject.id;
               return (
                 <button
@@ -126,7 +126,6 @@ export default function ProjectsPage({ selectedProjectId, onSelectProject, onNav
                   className={`pj-tab ${isActive ? 'is-active' : ''}`}
                   onClick={() => openProject(proj.id)}
                 >
-                  <span className="pj-tab-rank">{idx + 1}</span>
                   <span className="pj-tab-title">{tabTitle(proj)}</span>
                 </button>
               );
@@ -140,10 +139,6 @@ export default function ProjectsPage({ selectedProjectId, onSelectProject, onNav
         <article className="pj-article" id="case-study-view">
           <header className="ui-card pj-hero">
             <div className="pj-hero-meta">
-              <span className="ui-chip ui-chip--violet">
-                <i className="fas fa-ranking-star"></i>
-                <span>{t(`중요도 ${currentIndex + 1}위`, `Priority #${currentIndex + 1}`)}</span>
-              </span>
               <span className={`ui-chip ui-chip--dot ${BADGE_TONE[currentProject.badgeType] || ''}`}>
                 {pick(currentProject.badgeTextKo, currentProject.badgeTextEn)}
               </span>

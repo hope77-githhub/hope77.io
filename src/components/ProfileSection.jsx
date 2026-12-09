@@ -42,7 +42,7 @@ export default function ProfileSection({ onNavigateToProjects, onNavigateToHisto
             </span>
             <div className="ui-profile-now-text">
               <span className="ui-profile-now-label">
-                {t('지금 하는 일', 'Currently')} · {PROFILE.currentSince} {t('현재', 'present')}
+                {t('현재 소속', 'Current')} · {PROFILE.currentSince} {t('현재', 'present')}
               </span>
               <span className="ui-profile-now-value">{t(PROFILE.currentKo, PROFILE.currentEn)}</span>
             </div>
