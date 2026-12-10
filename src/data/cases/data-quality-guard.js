@@ -25,8 +25,8 @@ const dataQualityGuard = {
   // Code technologies only (language, framework, core library or model); no build/test tools or techniques
   techStack: ['Python', 'FastAPI', 'React', 'pandas', 'OpenCV · FFmpeg', 'RapidFuzz'],
   // What the project ran on: data sources and inputs
-  dataUsedKo: ['넥슨 Open API 매치 상세', '선수 · 시즌 메타데이터', '데이터 명세 (YAML)', '경기 녹화 영상'],
-  dataUsedEn: ['Nexon Open API match detail', 'Player & season metadata', 'Data specification (YAML)', 'Match recordings'],
+  dataUsedKo: ['넥슨 Open API 매치 상세', '선수 · 시즌 메타데이터', '데이터 명세', '경기 녹화 영상'],
+  dataUsedEn: ['Nexon Open API match detail', 'Player & season metadata', 'Data specification', 'Match recordings'],
 
   story: {
     problem: {
@@ -76,8 +76,8 @@ const dataQualityGuard = {
         {
           nameKo: '데이터 명세 (스키마)',
           nameEn: 'Data specification (schema)',
-          descKo: '값마다 형식 · 허용 범위 · 코드를 정리해 YAML 파일로 관리',
-          descEn: 'Format, allowed range, and codes for each value, kept as YAML files'
+          descKo: '값마다 정한 형식 · 허용 범위 · 코드',
+          descEn: 'The format, allowed range, and codes set for each value'
         },
         {
           nameKo: '경기 녹화 영상',
