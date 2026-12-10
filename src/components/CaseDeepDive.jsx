@@ -1,0 +1,158 @@
+import React, { useState } from 'react';
+import { useLanguage } from '../context/LanguageContext';
+import DiagramViewer from './DiagramViewer';
+import MarkdownContent from './MarkdownContent';
+
+export const sectionAnchor = (projectId, idx) => `cx-${projectId}-dd-${idx}`;
+
+const sectionNum = (section, idx) => section.num || String(idx + 1).padStart(2, '0');
+
+function Diagrams({ diagrams, pick }) {
+  const [active, setActive] = useState(0);
+  const current = diagrams[active] || diagrams[0];
+  return (
+    <div className="pj-diagrams">
+      {diagrams.length > 1 && (
+        <div className="ui-seg pj-diagram-tabs" role="tablist">
+          {diagrams.map((diag, dIdx) => (
+            <button
+              key={dIdx}
+              type="button"
+              role="tab"
+              aria-selected={active === dIdx}
+              className={`ui-seg-btn ${active === dIdx ? 'is-active' : ''}`}
+              onClick={() => setActive(dIdx)}
+            >
+              {pick(diag.tabTitleKo || diag.titleKo, diag.tabTitleEn || diag.titleEn)}
+            </button>
+          ))}
+        </div>
+      )}
+      <DiagramViewer diagram={current.diagram} title={pick(current.titleKo, current.titleEn)} />
+    </div>
+  );
+}
+
+function SectionBody({ section, pick, lang, t }) {
+  return (
+    <>
+      {section.contentKo && <MarkdownContent content={pick(section.contentKo, section.contentEn)} />}
+
+      {section.architectureDiagrams && <Diagrams diagrams={section.architectureDiagrams} pick={pick} />}
+
+      {section.video && (
+        <figure className="pj-media pj-media--video">
+          <video
+            className="pj-video"
+            src={section.video.src}
+            poster={section.video.poster}
+            controls
+            playsInline
+            preload="metadata"
+          />
+          <figcaption className="pj-media-caption">
+            <strong>{pick(section.video.titleKo, section.video.titleEn)}</strong>
+            <span>{pick(section.video.descKo, section.video.descEn)}</span>
+          </figcaption>
+        </figure>
+      )}
+
+      {section.screenshots && (
+        <div className="pj-gallery">
+          {section.screenshots.map((shot, shotIdx) => {
+            const src = (lang === 'en' && shot.srcEn) || shot.src;
+            const title = pick(shot.titleKo, shot.titleEn);
+            return (
+              <figure key={shotIdx} className={`pj-media ${shot.wide ? 'is-wide' : ''}`}>
+                <a
+                  className="pj-media-img"
+                  href={src}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={t('원본 크기로 보기', 'Open full size')}
+                >
+                  <img src={src} alt={title} loading="lazy" />
+                </a>
+                <figcaption className="pj-media-caption">
+                  <strong>{title}</strong>
+                  <span>{pick(shot.descKo, shot.descEn)}</span>
+                </figcaption>
+              </figure>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
+}
+
+/**
+ * Technical deep dive: one collapsible row per section. Collapsed rows show
+ * the title and a one-line summary, so the list doubles as a table of
+ * contents; `open` is owned by the page so its side TOC can open a row.
+ */
+export default function CaseDeepDive({ project, open, onToggle, onSetAll }) {
+  const { t, lang } = useLanguage();
+  const sections = project.sections || [];
+  if (sections.length === 0) return null;
+
+  const pick = (ko, en) => (lang === 'en' ? en || ko : ko);
+  const allOpen = sections.every((_, idx) => open.has(idx));
+
+  return (
+    <section className="cx-deep" aria-labelledby={`cx-${project.id}-deep`}>
+      <div className="cx-deep-head">
+        <div>
+          <h2 className="cx-deep-title" id={`cx-${project.id}-deep`}>
+            {t('기술 상세', 'Technical deep dive')}
+          </h2>
+          <p className="cx-deep-sub">
+            {t('구조와 구현을 더 자세히 정리했습니다. 필요한 항목만 펼쳐 보세요.', 'How it was built, in more detail. Open only what you need.')}
+          </p>
+        </div>
+        <button type="button" className="ui-btn ui-btn--gray ui-btn--sm" onClick={() => onSetAll(!allOpen)}>
+          <span>{allOpen ? t('모두 접기', 'Collapse all') : t('모두 펼치기', 'Expand all')}</span>
+        </button>
+      </div>
+
+      <div className="cx-dd-list">
+        {sections.map((section, idx) => {
+          const isOpen = open.has(idx);
+          const bodyId = `${sectionAnchor(project.id, idx)}-body`;
+          const summary = pick(section.summaryKo, section.summaryEn);
+          return (
+            <section
+              key={idx}
+              id={sectionAnchor(project.id, idx)}
+              className={`cx-dd ${isOpen ? 'is-open' : ''}`}
+            >
+              <h3 className="cx-dd-heading">
+                <button
+                  type="button"
+                  className="cx-dd-toggle"
+                  aria-expanded={isOpen}
+                  aria-controls={bodyId}
+                  onClick={() => onToggle(idx)}
+                >
+                  <span className="cx-dd-num">{sectionNum(section, idx)}</span>
+                  <span className="cx-dd-text">
+                    <span className="cx-dd-title">{pick(section.titleKo, section.titleEn)}</span>
+                    {summary && <span className="cx-dd-summary">{summary}</span>}
+                  </span>
+                  <i className="fas fa-chevron-down cx-dd-chevron" aria-hidden="true"></i>
+                </button>
+              </h3>
+              {isOpen && (
+                <div className="cx-dd-body" id={bodyId}>
+                  <SectionBody section={section} pick={pick} lang={lang} t={t} />
+                </div>
+              )}
+            </section>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+export { sectionNum };

@@ -12,7 +12,7 @@ import traitCover from '../assets/images/fco-trait/01_icon_heel_impact.png';
  *   2. Data Quality Guard — automated data quality checks, full-stack tool
  *   3. F125 Tool          — real-time system, shipped as a v1.0 app
  *   4. BoostLab           — 5-tab fan service, load-tested, launch-ready
- *   5. New trait proposal — own game-design idea, submitted to Nexon
+ *   5. New trait proposal — own game-design idea, Nexon contest winner
  *   6. NEIS counter       — small, finished utility
  */
 export const PROJECT_ORDER = [
@@ -63,8 +63,8 @@ const CARD_EXTRAS = {
     statValue: '17',
     statUnitKo: '종 전수 조사',
     statUnitEn: 'traits audited',
-    statLabelKo: '직접 낸 아이디어 · 넥슨 공모전 제출',
-    statLabelEn: 'my own idea · submitted to Nexon'
+    statLabelKo: '직접 낸 아이디어 · 넥슨 공모전 당첨',
+    statLabelEn: 'my own idea · Nexon contest winner'
   },
   'log-entry-neis': {
     cover: { type: 'icon', icon: 'fas fa-file-lines', tone: 'green' },
@@ -102,6 +102,7 @@ export const PROJECT_CARDS = ORDERED_CASE_STUDIES.map((cs, idx) => {
     statusKo: milestone.statusKo || cs.badgeTextKo,
     statusEn: milestone.statusEn || cs.badgeTextEn,
     statusType: milestone.chipType === 'info' ? 'active' : 'done',
+    spotlight: cs.spotlight,
     ...CARD_EXTRAS[cs.id]
   };
 });

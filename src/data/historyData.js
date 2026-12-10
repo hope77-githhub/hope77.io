@@ -1,6 +1,7 @@
 export const HISTORY_DATA = {
   career: [
     {
+      // 회사명 · 기간만 둡니다. 역할 · 업무 내용은 추가하지 않습니다 (docs/projects/writing-guide.md 4절).
       id: 'career-ea-korea',
       isTbd: false,
       isCurrent: true,
@@ -46,10 +47,10 @@ export const HISTORY_DATA = {
         '연습경기 일정, 개인 훈련 계획, 긴 리그 동안의 멘탈 관리를 맡았습니다.'
       ],
       dutiesEn: [
-        'Analyzed in-game team communication patterns, speech frequency, and response times to optimize tactical decision-making',
-        'Engineered custom draft (ban/pick) and strategic playbooks based on player preference telemetry and team synergies',
-        'Monitored top-tier professional meta trends and delivered data-backed 1-on-1 feedback on lane phase micro-mechanics',
-        'Managed scrim schedules, individualized training routines, and structured mental resilience coaching programs'
+        'Analyzed how often players talked and responded in game, and refined team communication so decisions came faster.',
+        'Built draft (ban/pick) strategies from match data around each player’s main champions and play style (fighting or macro).',
+        'Each season, analyzed meta shifts and pro matches, and gave every player one-on-one feedback.',
+        'Ran the scrim schedule, individual training plans, and players’ mental care through long leagues.'
       ],
       totalPrizeKo: 'Total Price: 1,000만 원',
       totalPrizeEn: 'Total Price: 10,000,000 KRW',
@@ -78,8 +79,8 @@ export const HISTORY_DATA = {
         },
         {
           date: '2021.12',
-          ko: 'KeSPA 컵 16강 진출 (신속한 전술 적응 및 단기 팀 조직력 입증)',
-          en: 'KeSPA Cup Round of 16 (Rapid Tactical Adaptation & Team Synergy)',
+          ko: 'KeSPA 컵 16강 진출',
+          en: 'KeSPA Cup — Round of 16',
           rankKo: '16강 진출',
           rankEn: 'Round of 16',
           prizeKo: null,
@@ -139,7 +140,7 @@ export const HISTORY_DATA = {
       id: 'research-lol-sna',
       isTbd: false,
       orgKo: '음성 대화 × 게임 기록 동기화와 팀 소통 패턴 연구',
-      orgEn: 'Voice Communication & In-Game Log Data Sync & Communication Pattern Analysis',
+      orgEn: 'Team Communication Patterns from Synced Voice and Game Logs',
       period: '2023.09 – 2025.09',
       roleKo: '리드 데이터 엔지니어 (2저자 / 공동 연구)',
       roleEn: 'Lead Data Engineer (2nd Author / Co-Author)',
@@ -152,11 +153,11 @@ export const HISTORY_DATA = {
         '통계 검정으로 결과를 확인하고 논문을 공동 집필했습니다. (2저자)'
       ],
       dutiesEn: [
-        'Analyzed Riot Client API schemas to engineer real-time event log ingestion pipelines with ms precision',
-        'Engineered custom Discord Bot capturing voice communication streams with synchronized Unix timestamps',
-        'Applied mathematical time-series interpolation to align multi-frequency voice audio and in-game logs',
-        'Analyzed communication patterns via RoBERTa language models and dynamic SNA graph algorithms',
-        'Conducted statistical hypothesis testing and co-authored academic research paper'
+        'Studied the Riot game API and designed a pipeline that collects match events to the millisecond.',
+        'Built a Discord bot that records team voice chat together with timestamps.',
+        'Aligned game logs and voice, recorded at different rates, on one timeline with interpolation.',
+        'Classified the intent of each utterance with the RoBERTa language model, and mapped who talks to whom with social network analysis (SNA).',
+        'Confirmed the results with statistical tests and co-wrote the paper (second author).'
       ],
       relatedProjectId: 'log-entry-com-study',
       relatedProjectNameKo: 'RTS (LoL) 커뮤니케이션 패턴 연구',

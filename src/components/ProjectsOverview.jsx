@@ -6,8 +6,12 @@ import SectionHead from './SectionHead';
 // The first 3 projects get full cards (1 wide, 2 side by side); the rest get compact cards.
 const FULL_CARD_COUNT = 3;
 
-// Cover art is decorative: the card's heading already names the project
+// A card without a real picture uses its cover for the key number instead
+// of a decorative icon, so the biggest thing on the card is information.
+const hasImageCover = (card) => (card.cover || {}).type === 'image';
+
 function ProjectCover({ card }) {
+  const { lang } = useLanguage();
   const cover = card.cover || {};
 
   if (cover.type === 'image') {
@@ -20,11 +24,21 @@ function ProjectCover({ card }) {
     );
   }
 
+  const unit = lang === 'en' ? card.statUnitEn : card.statUnitKo;
   return (
-    <div className={`ui-project-cover tone-${cover.tone || 'blue'}`}>
-      <span className="ui-project-cover-icon">
+    <div className={`ui-project-cover is-stat tone-${cover.tone || 'blue'}`}>
+      <span className="ui-project-cover-icon" aria-hidden="true">
         <i className={cover.icon || 'fas fa-folder'}></i>
       </span>
+      {card.statValue && (
+        <>
+          <span className="ui-project-cover-value">
+            {card.statValue}
+            {unit && <small>{unit}</small>}
+          </span>
+          <span className="ui-project-cover-label">{lang === 'en' ? card.statLabelEn : card.statLabelKo}</span>
+        </>
+      )}
     </div>
   );
 }
@@ -46,8 +60,15 @@ function ProjectStat({ card }) {
 
 function ProjectMeta({ card }) {
   const { lang } = useLanguage();
+  const spot = card.spotlight;
   return (
     <div className="ui-project-meta">
+      {spot && (
+        <span className={`ui-chip ui-chip--spot is-${spot.kind || 'award'}`}>
+          <i className={spot.icon || 'fas fa-star'} aria-hidden="true"></i>
+          {lang === 'en' ? spot.labelEn : spot.labelKo}
+        </span>
+      )}
       <span className={`ui-chip ui-chip--dot ${card.statusType === 'active' ? 'ui-chip--blue' : 'ui-chip--green'}`}>
         {lang === 'en' ? card.statusEn : card.statusKo}
       </span>
@@ -73,7 +94,7 @@ function FullCard({ card, wide, onOpen }) {
         <ProjectMeta card={card} />
         <h3 className="ui-project-title">{lang === 'en' ? card.titleEn : card.titleKo}</h3>
         <p className="ui-project-summary">{lang === 'en' ? card.summaryEn : card.summaryKo}</p>
-        <ProjectStat card={card} />
+        {hasImageCover(card) && <ProjectStat card={card} />}
         <span className="ui-project-go">
           <span>{t('자세히 보기', 'Read the case study')}</span>
           <i className="fas fa-arrow-right"></i>
@@ -130,8 +151,8 @@ export default function ProjectsOverview({ onOpenProject }) {
         eyebrow={t('프로젝트', 'Projects')}
         title={t('나의 프로젝트', 'My Projects')}
         sub={t(
-          '카드마다 핵심 결과 하나를 먼저 보여 줍니다. 누르면 문제 → 해결 → 결과 순서의 상세 페이지로 이동합니다.',
-          'Each card leads with one key result. Open it for the full story: problem → solution → results.'
+          '카드마다 핵심 결과 하나를 먼저 보여 줍니다. 누르면 문제부터 배운 점까지 정리한 상세 페이지로 이동합니다.',
+          'Each card leads with one key result. Open it for the full story, from the problem to the lessons.'
         )}
         action={
           <button type="button" className="ui-btn ui-btn--soft ui-btn--sm" onClick={() => onOpenProject()}>

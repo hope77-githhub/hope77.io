@@ -9,7 +9,7 @@ export const PROFILE = {
   currentKo: 'EA 코리아',
   currentEn: 'EA Korea',
   currentSince: '2025.11 –',
-  introKo: '반복되는 작업을 자동화해 업무 효율을 80% 높이고, 사람이 놓치기 쉬운 엣지 케이스를 더 빠르게 찾아냅니다.',
+  introKo: '반복 작업을 자동화해 업무 효율을 80% 높이고, 숨은 엣지 케이스를 먼저 찾습니다.',
   introEn: 'I automate repetitive work to raise efficiency by 80% and find the edge cases people tend to miss, faster.',
   email: 'bijabi99@gmail.com',
   github: 'https://github.com/hope77-githhub',
@@ -76,28 +76,28 @@ export const PRINCIPLES = [
     icon: 'fas fa-circle-question',
     titleKo: '본질적 질문에서 시작',
     titleEn: 'Start From "Why?"',
-    descKo: "당연한 것을 당연하게 여기지 않고, '왜?'라는 질문에서 모든 문제 해결을 시작합니다.",
+    descKo: "당연한 것도 '왜?'라고 물으며 문제 해결을 시작합니다.",
     descEn: "I don't take things for granted; every solution starts with asking why."
   },
   {
     icon: 'fas fa-screwdriver-wrench',
     titleKo: '수작업 병목은 도구로',
     titleEn: 'Turn Bottlenecks Into Tools',
-    descKo: '반복되는 수작업과 비효율을 발견하면, 주저하지 않고 원클릭 도구를 직접 기획하고 만듭니다.',
+    descKo: '반복 수작업이 보이면 원클릭 도구를 직접 기획하고 만듭니다.',
     descEn: 'When I spot repetitive manual work, I design and build a one-click tool for it.'
   },
   {
     icon: 'fas fa-chart-simple',
     titleKo: '데이터로 검증',
     titleEn: 'Prove It With Data',
-    descKo: '직감보다 정량적인 수치와 통계 검증으로 결과를 확인합니다.',
+    descKo: '직감 대신 수치와 통계 검증으로 결과를 확인합니다.',
     descEn: 'I check results with numbers and statistical tests, not gut feeling.'
   },
   {
     icon: 'fas fa-cubes',
     titleKo: '오래가는 시스템',
     titleEn: 'Build Systems That Last',
-    descKo: '한 번 쓰고 마는 임시방편 대신, 자동 검증과 모듈 구조로 팀이 계속 쓸 수 있게 만듭니다.',
+    descKo: '임시방편 대신 자동 검증과 모듈 구조로 팀이 계속 쓰게 합니다.',
     descEn: 'Instead of one-off fixes, I build automated, modular tools a team can keep using.'
   }
 ];

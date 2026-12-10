@@ -254,6 +254,53 @@ body {
 .ui-chip--violet { background: var(--ui-violet-bg); color: var(--ui-violet-fg); }
 .ui-chip--red { background: var(--ui-red-bg); color: var(--ui-red-fg); }
 
+/* Spotlight palette — shared by the case-study banner and the card chip */
+.ui-chip--spot.is-award,
+.cx-spot--award {
+    --spot-bg-1: #fff8e4;
+    --spot-bg-2: #ffefc6;
+    --spot-line: rgba(232, 168, 40, 0.34);
+    --spot-icon-1: #ffc83d;
+    --spot-icon-2: #ee8f0b;
+    --spot-glow: rgba(238, 143, 11, 0.55);
+    --spot-ink: #6e4100;
+    --spot-text: #86652a;
+}
+
+.ui-chip--spot.is-first,
+.cx-spot--first {
+    --spot-bg-1: #f3efff;
+    --spot-bg-2: #e6eeff;
+    --spot-line: rgba(108, 92, 255, 0.24);
+    --spot-icon-1: #8d6bff;
+    --spot-icon-2: #3d76ff;
+    --spot-glow: rgba(77, 104, 255, 0.5);
+    --spot-ink: #2f1f9a;
+    --spot-text: #55508f;
+}
+
+.ui-chip--spot.is-paper,
+.cx-spot--paper {
+    --spot-bg-1: #ecf5ff;
+    --spot-bg-2: #e0eefc;
+    --spot-line: rgba(40, 120, 230, 0.22);
+    --spot-icon-1: #43a3ff;
+    --spot-icon-2: #1d64d8;
+    --spot-glow: rgba(29, 100, 216, 0.45);
+    --spot-ink: #0d3f82;
+    --spot-text: #4a6d96;
+}
+
+.ui-chip--spot {
+    background: linear-gradient(120deg, var(--spot-bg-1), var(--spot-bg-2));
+    box-shadow: inset 0 0 0 1px var(--spot-line);
+    color: var(--spot-ink);
+}
+
+.ui-chip--spot i {
+    color: var(--spot-icon-2);
+}
+
 .ui-chip--dot::before {
     content: '';
     width: 6px;
@@ -546,6 +593,8 @@ body {
     font-size: 17px;
     line-height: 1.75;
     color: var(--ui-text-2);
+    text-wrap: balance;
+    word-break: keep-all;
 }
 
 .ui-profile-actions {
@@ -702,6 +751,67 @@ body {
     font-size: 30px;
 }
 
+/* Cover that shows the key number (cards without a real picture) */
+.ui-project-cover.is-stat {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 24px 26px;
+}
+
+.ui-project-cover.is-stat .ui-project-cover-icon {
+    position: absolute;
+    top: 18px;
+    left: 18px;
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+    font-size: 17px;
+    box-shadow: none;
+}
+
+.ui-project-cover-value {
+    font-family: var(--font-display);
+    font-size: 44px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.04em;
+}
+
+.ui-project-cover-value small {
+    margin-left: 4px;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.ui-project-cover-label {
+    max-width: 340px;
+    font-size: 14.5px;
+    font-weight: 600;
+    line-height: 1.5;
+    color: var(--ui-text-2);
+    word-break: keep-all;
+}
+
+.ui-project-card.is-wide .ui-project-cover-value {
+    font-size: 56px;
+}
+
+.ui-project-card.is-wide .ui-project-cover.is-stat {
+    padding: 32px 34px;
+}
+
+.ui-project-summary + .ui-project-go {
+    margin-top: auto;
+    padding-top: 4px;
+}
+
+.ui-project-card.is-wide .ui-project-summary + .ui-project-go {
+    margin-top: 6px;
+}
+
 .ui-project-body {
     display: flex;
     flex-direction: column;
@@ -737,6 +847,8 @@ body {
     font-size: 15px;
     line-height: 1.6;
     color: var(--ui-text-2);
+    text-wrap: balance;
+    word-break: keep-all;
 }
 
 .ui-project-stat {
@@ -904,6 +1016,8 @@ body {
     font-size: 14px;
     line-height: 1.6;
     color: var(--ui-text-2);
+    text-wrap: balance;
+    word-break: keep-all;
 }
 
 .ui-project-mini-stat {
@@ -1268,6 +1382,8 @@ body {
     font-size: 15px;
     line-height: 1.6;
     color: var(--ui-text-2);
+    text-wrap: balance;
+    word-break: keep-all;
 }
 
 /* --------------------------------------------------------------------------

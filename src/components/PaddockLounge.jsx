@@ -68,7 +68,7 @@ export default function PaddockLounge() {
       type: 'CHAT',
       user: '사용자 #1 (Verstappen)',
       isSelf: false,
-      detail: '패독 라운지에 오신 것을 환영합니다! 오늘 세션 타임 멋지네요.',
+      detail: '패독 라운지에 오신 걸 환영합니다! 세션 타임 멋지네요.',
     },
     {
       id: 'init-chat-2',
@@ -76,7 +76,7 @@ export default function PaddockLounge() {
       type: 'CHAT',
       user: '사용자 #2 (Checo)',
       isSelf: false,
-      detail: '각 구역으로 이동해서 스페이스바를 누르면 특별한 액션이 발동돼요!',
+      detail: '각 구역에서 스페이스바를 누르면 액션이 발동돼요!',
     },
     {
       id: 'init-join',
@@ -606,7 +606,7 @@ export default function PaddockLounge() {
             <div className="arena-top-bar">
               <div className="arena-status-indicator">
                 <span className="live-pulse-dot"></span>
-                <span>PADDOCK SIMULATOR LIVE // KEYBOARD ONLY</span>
+                <span>PADDOCK LIVE // KEYBOARD</span>
               </div>
               <div className="arena-controls-hint">
                 <span>조작:</span>
@@ -711,19 +711,19 @@ export default function PaddockLounge() {
               <div className="zone-guide-grid">
                 <div className={`zone-guide-item ${currentZone?.id === 'podium' ? 'is-current' : ''}`}>
                   <span className="zone-guide-item-title">🏆 P1 포디움</span>
-                  <span className="zone-guide-item-desc">우측 상단 이동 후 Space → 포디움 점령</span>
+                  <span className="zone-guide-item-desc">우측 상단 → 포디움 점령</span>
                 </div>
                 <div className={`zone-guide-item ${currentZone?.id === 'booster' ? 'is-current' : ''}`}>
                   <span className="zone-guide-item-title">⚡ 터보 부스터</span>
-                  <span className="zone-guide-item-desc">우측 하단 이동 후 Space → 4초간 2배 속도</span>
+                  <span className="zone-guide-item-desc">우측 하단 → 4초간 2배 속도</span>
                 </div>
                 <div className={`zone-guide-item ${currentZone?.id === 'pitbox' ? 'is-current' : ''}`}>
                   <span className="zone-guide-item-title">🔴 1번 피트 박스</span>
-                  <span className="zone-guide-item-desc">좌측 상단 이동 후 Space → 타이어 교체</span>
+                  <span className="zone-guide-item-desc">좌측 상단 → 타이어 교체</span>
                 </div>
                 <div className={`zone-guide-item ${currentZone?.id === 'pitwall' ? 'is-current' : ''}`}>
                   <span className="zone-guide-item-title">📡 핏 월 라운지</span>
-                  <span className="zone-guide-item-desc">좌측 하단 이동 후 Space → 크루 하이파이브</span>
+                  <span className="zone-guide-item-desc">좌측 하단 → 크루 하이파이브</span>
                 </div>
               </div>
 
