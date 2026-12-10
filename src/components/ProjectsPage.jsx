@@ -13,13 +13,8 @@ const BADGE_TONE = {
   purple: 'ui-chip--violet'
 };
 
-// Anchors count as "current" once their top passes this line: a little below the sticky
-// project tabs. Measured live, because big monitors scale the whole page up (see ui.css).
-const SPY_FALLBACK = 170;
-const spyLine = () => {
-  const tabs = document.querySelector('.pj-tabs');
-  return tabs ? tabs.getBoundingClientRect().bottom + 40 : SPY_FALLBACK;
-};
+// Anchors count as "current" once their top passes this line (top bar + project tabs)
+const SPY_OFFSET = 170;
 
 // "F125 Tool — Your Own AI Race Engineer" → "F125 Tool"; the one-liner explains the rest
 const projectName = (title) => (title || '').split(' — ')[0];
@@ -350,11 +345,10 @@ function CaseStudy({ project, prevProject, nextProject, onOpenProject, onNavigat
     let frame = 0;
     const update = () => {
       frame = 0;
-      const line = spyLine();
       let current = null;
       for (const id of ids) {
         const el = document.getElementById(id);
-        if (el && el.getBoundingClientRect().top <= line) current = id;
+        if (el && el.getBoundingClientRect().top <= SPY_OFFSET) current = id;
       }
       setActiveId(current);
     };

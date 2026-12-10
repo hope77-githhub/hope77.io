@@ -76,23 +76,6 @@ figcaption {
     background-color: var(--ui-bg);
 }
 
-/*
- * Big monitors: the layout is built for about 1440px. On wider screens, scale everything
- * up evenly (type, cards and column widths together) so pages fill more of the screen and
- * text is larger, while each line keeps the same number of characters.
- */
-@media (min-width: 1600px) {
-    #root { zoom: 1.1; }
-}
-
-@media (min-width: 1840px) {
-    #root { zoom: 1.2; }
-}
-
-@media (min-width: 2400px) {
-    #root { zoom: 1.4; }
-}
-
 ::selection {
     background: rgba(0, 82, 255, 0.16);
 }
