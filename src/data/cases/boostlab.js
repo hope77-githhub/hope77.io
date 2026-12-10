@@ -29,7 +29,11 @@ const boostlab = {
   noticeEn: 'How the Live Boost predictions work (model, training, data collection) is kept private to protect the service. This page covers only the features and how the service runs.',
   period: '2026.11 – 현재',
   periodEn: '2026.11 – Present',
-  techStack: ['Python', 'FastAPI', 'React & TypeScript', 'Vite', 'Nexon Open API', 'gzip · ETag Cache', 'Rate Limiting', 'pytest'],
+  // Code technologies only (language, framework, core library or model); no build/test tools or techniques
+  techStack: ['Python', 'FastAPI', 'React', 'TypeScript'],
+  // What the project ran on: data sources and inputs
+  dataUsedKo: ['넥슨 Open API 공식경기 기록', '데이터센터 랭커 · 카드 시세', '넥슨 확률 공시 · 공지'],
+  dataUsedEn: ['Nexon Open API match records', 'Data Center rankers & card prices', 'Nexon odds disclosures & notices'],
 
   story: {
     problem: {

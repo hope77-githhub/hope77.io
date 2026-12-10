@@ -64,6 +64,14 @@ body {
     line-height: 1.65;
 }
 
+/* When text does wrap (phones), avoid leaving one word alone on the last line */
+p,
+li,
+dd,
+figcaption {
+    text-wrap: pretty;
+}
+
 .app-container {
     background-color: var(--ui-bg);
 }
@@ -85,11 +93,13 @@ body {
     padding: 0 var(--ui-gutter);
 }
 
+/* top/bottom only: the side gutter comes from .ui-wrap (both classes sit on the same element) */
 .ui-page {
     display: flex;
     flex-direction: column;
     gap: 64px;
-    padding: 28px 0 72px;
+    padding-top: 28px;
+    padding-bottom: 72px;
 }
 
 /* --------------------------------------------------------------------------

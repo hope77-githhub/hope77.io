@@ -46,7 +46,11 @@ const f125Tool = {
   periodEn: '2026.07 – 2026.12',
   repoUrl: 'https://github.com/hope77-githhub/F125_Personal_RaceEngineer',
   demoUrl: 'https://hope77-githhub.github.io/F125_Personal_RaceEngineer/',
-  techStack: ['Python', 'FastAPI', 'UDP (60Hz)', 'WebSocket', 'React', 'Node · Electron Overlay', 'GPT-SoVITS (Few-shot Fine-tuning)', 'Whisper', 'pytest', 'cx_Freeze (.exe)'],
+  // Code technologies only (language, framework, core library or model); no build/test tools or techniques
+  techStack: ['Python', 'FastAPI', 'WebSocket', 'React', 'Electron', 'GPT-SoVITS', 'Whisper'],
+  // What the project ran on: data sources and inputs
+  dataUsedKo: ['게임 텔레메트리 (UDP · 1초 60번)', '서킷 코너 맵 24개', '엔지니어 목소리 녹음 3분 36초'],
+  dataUsedEn: ['Game telemetry (UDP, 60 per second)', 'Corner maps for 24 tracks', '3 min 36 s of race-engineer recordings'],
 
   story: {
     problem: {

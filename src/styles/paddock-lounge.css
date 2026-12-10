@@ -258,6 +258,7 @@
 
 /* Zone 5: Center Telemetry Screen Marker */
 .zone-telemetry-center {
+    position: absolute;
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
@@ -533,6 +534,22 @@
     border-top: 6px solid #ffffff;
 }
 
+/* Near the top edge the bubble and prompt sit under the driver's feet */
+.mini-speech-bubble.is-below {
+    top: 62px;
+}
+
+.mini-speech-bubble.is-below .speech-arrow {
+    top: -6px;
+    bottom: auto;
+    border-top: none;
+    border-bottom: 6px solid #ffffff;
+}
+
+.mini-interaction-prompt.is-below {
+    top: 62px;
+}
+
 /* ==========================================================================
    Column 2: Chat & Action Controls + Telemetry Mini Log
    ========================================================================== */
@@ -719,6 +736,8 @@
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
     padding: 8px 14px;
     display: flex;
+    flex-wrap: wrap;
+    gap: 6px 10px;
     justify-content: space-between;
     align-items: center;
 }
@@ -728,6 +747,7 @@
     font-weight: 600;
     color: #ffffff;
     font-family: var(--font-mono);
+    white-space: nowrap;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -735,6 +755,7 @@
 
 .minilog-filters {
     display: flex;
+    flex-wrap: wrap;
     gap: 4px;
 }
 
@@ -748,6 +769,7 @@
     font-weight: 600;
     cursor: pointer;
     font-family: var(--font-mono);
+    white-space: nowrap;
 }
 
 .btn-log-filter.active {
@@ -837,10 +859,99 @@
     font-weight: 600;
 }
 
+/* Touch screens: direction pad + action button under the floor */
+.arena-touchpad {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px 14px;
+    background: #16181c;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+}
+
+.touchpad-dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 44px);
+    grid-template-rows: repeat(3, 44px);
+    gap: 4px;
+    flex: none;
+}
+
+.touchpad-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 10px;
+    background: rgba(0, 30, 60, 0.9);
+    color: #ffffff;
+    font-size: 20px;
+    cursor: pointer;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.touchpad-btn:active {
+    background: #db0a40;
+    border-color: #db0a40;
+}
+
+.touchpad-up    { grid-column: 2; grid-row: 1; }
+.touchpad-left  { grid-column: 1; grid-row: 2; }
+.touchpad-down  { grid-column: 2; grid-row: 3; }
+.touchpad-right { grid-column: 3; grid-row: 2; }
+
+.touchpad-zone {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: #a8acb3;
+    text-align: center;
+    word-break: keep-all;
+}
+
+.touchpad-action {
+    flex: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    width: 76px;
+    height: 76px;
+    border: 2px solid #ffd600;
+    border-radius: 50%;
+    background: #db0a40;
+    color: #ffffff;
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 800;
+    box-shadow: 0 0 18px rgba(219, 10, 64, 0.45);
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.touchpad-action span:first-child {
+    font-size: 18px;
+    line-height: 1;
+    color: #ffd600;
+}
+
+.touchpad-action:active {
+    transform: scale(0.94);
+}
+
 /* Responsive Rules */
 @media (max-width: 900px) {
     .paddock-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
     .paddock-arena-card {
         min-height: 380px;

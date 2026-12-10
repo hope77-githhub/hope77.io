@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { ORDERED_CASE_STUDIES } from '../data/projects';
@@ -78,6 +78,7 @@ function CaseHero({ project }) {
   const allMetrics = project.story?.result?.metrics || [];
   const heroMetrics = (project.heroMetrics || [0, 1, 2]).map((idx) => allMetrics[idx]).filter(Boolean);
   const roleItems = pick(project.roleItemsKo, project.roleItemsEn);
+  const dataUsed = pick(project.dataUsedKo, project.dataUsedEn);
 
   return (
     <header className="cx-hero">
@@ -133,6 +134,16 @@ function CaseHero({ project }) {
             </dd>
           </div>
         )}
+        {dataUsed && dataUsed.length > 0 && (
+          <div className="cx-fact">
+            <dt>{t('데이터', 'Data')}</dt>
+            <dd className="cx-chips">
+              {dataUsed.map((item) => (
+                <span key={item} className="pj-stack-chip pj-stack-chip--data">{item}</span>
+              ))}
+            </dd>
+          </div>
+        )}
       </dl>
 
       {project.noticeKo && (
@@ -147,7 +158,7 @@ function CaseHero({ project }) {
   );
 }
 
-function CaseToc({ entries, activeId, onJump }) {
+function CaseToc({ entries, activeId, onJump, onTop, inSheet = false }) {
   const { t } = useLanguage();
   const story = entries.filter((e) => e.group === 'story');
   const deep = entries.filter((e) => e.group === 'deep');
@@ -174,7 +185,7 @@ function CaseToc({ entries, activeId, onJump }) {
   );
 
   return (
-    <nav className="cx-toc" aria-label={t('이 프로젝트 목차', 'On this page')}>
+    <nav className={`cx-toc${inSheet ? ' cx-toc--sheet' : ''}`} aria-label={t('이 프로젝트 목차', 'On this page')}>
       <p className="cx-toc-title">{t('스토리', 'Story')}</p>
       {renderList(story)}
       {deep.length > 0 && (
@@ -183,11 +194,106 @@ function CaseToc({ entries, activeId, onJump }) {
           {renderList(deep)}
         </>
       )}
-      <button type="button" className="cx-toc-top" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}>
+      <button type="button" className="cx-toc-top" onClick={onTop}>
         <i className="fas fa-arrow-up"></i>
         <span>{t('맨 위로', 'Back to top')}</span>
       </button>
     </nav>
+  );
+}
+
+/**
+ * Below 1100px there is no room for the side TOC: a floating button shows the current
+ * section and opens the same TOC as a bottom sheet.
+ */
+function CaseTocSheet({ entries, activeId, onJump, onTop }) {
+  const { t } = useLanguage();
+  const [open, setOpen] = useState(false);
+  const current = entries.find((e) => e.id === activeId);
+
+  // While open: lock page scroll, close on Esc, and close if the window grows past the breakpoint
+  useLayoutEffect(() => {
+    if (!open) return undefined;
+    const root = document.documentElement;
+    const prevOverflow = root.style.overflow;
+    root.style.overflow = 'hidden';
+    const onKey = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    const wide = window.matchMedia('(min-width: 1101px)');
+    const onWide = () => {
+      if (wide.matches) setOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    wide.addEventListener('change', onWide);
+    return () => {
+      root.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+      wide.removeEventListener('change', onWide);
+    };
+  }, [open]);
+
+  // close first (unlocks scrolling), then jump
+  const close = () => flushSync(() => setOpen(false));
+
+  // The button appears once the reader is past the hero, so it never covers the project summary
+  return (
+    <>
+      {current && (
+        <button
+          type="button"
+          className="cx-toc-fab"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={() => setOpen(true)}
+        >
+          <i className="fas fa-list-ul" aria-hidden="true"></i>
+          <span className="cx-toc-fab-label">{t('목차', 'Contents')}</span>
+          <span className="cx-toc-fab-current">
+            <span className="cx-toc-fab-num">{current.num}</span>
+            {current.label}
+          </span>
+        </button>
+      )}
+
+      {open && (
+        <div className="cx-toc-sheet-root">
+          <button
+            type="button"
+            className="cx-toc-backdrop"
+            aria-label={t('목차 닫기', 'Close contents')}
+            onClick={() => setOpen(false)}
+          />
+          <div className="cx-toc-sheet" role="dialog" aria-modal="true" aria-label={t('이 프로젝트 목차', 'On this page')}>
+            <div className="cx-toc-sheet-head">
+              <strong>{t('목차', 'Contents')}</strong>
+              <button
+                type="button"
+                className="cx-toc-sheet-close"
+                aria-label={t('닫기', 'Close')}
+                onClick={() => setOpen(false)}
+                autoFocus
+              >
+                <i className="fas fa-xmark" aria-hidden="true"></i>
+              </button>
+            </div>
+            <CaseToc
+              entries={entries}
+              activeId={activeId}
+              inSheet
+              onJump={(entry) => {
+                close();
+                onJump(entry);
+              }}
+              onTop={() => {
+                close();
+                onTop();
+              }}
+            />
+          </div>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -251,8 +357,13 @@ function CaseStudy({ project, prevProject, nextProject, onOpenProject, onNavigat
     };
     update();
     window.addEventListener('scroll', onScroll, { passive: true });
+    // content can move without a scroll (images loading, a deep-dive row opening)
+    const view = document.getElementById('case-study-view');
+    const resize = typeof ResizeObserver !== 'undefined' && view ? new ResizeObserver(onScroll) : null;
+    if (resize) resize.observe(view);
     return () => {
       window.removeEventListener('scroll', onScroll);
+      if (resize) resize.disconnect();
       if (frame) cancelAnimationFrame(frame);
     };
   }, [entryIds]);
@@ -266,10 +377,16 @@ function CaseStudy({ project, prevProject, nextProject, onOpenProject, onNavigat
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
-  // Row 1: reading column (hero → story) beside the sticky TOC.
-  // Row 2: deep dive and pager at full width, so diagrams and screenshots get room.
+  const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  // Left: sticky TOC for the whole page. Right: hero → story (row 1), then deep dive and pager (row 2).
   return (
     <article className="cx-layout" id="case-study-view">
+      <aside className="cx-aside">
+        <CaseToc entries={entries} activeId={activeId} onJump={jump} onTop={toTop} />
+      </aside>
+      <CaseTocSheet entries={entries} activeId={activeId} onJump={jump} onTop={toTop} />
+
       <div className="cx-main">
         <CaseHero project={project} />
 
@@ -277,10 +394,6 @@ function CaseStudy({ project, prevProject, nextProject, onOpenProject, onNavigat
 
         <ProjectStory story={project.story} projectId={project.id} />
       </div>
-
-      <aside className="cx-aside">
-        <CaseToc entries={entries} activeId={activeId} onJump={jump} />
-      </aside>
 
       <div className="cx-wide">
         <CaseDeepDive project={project} open={open} onToggle={toggle} onSetAll={setAll} />

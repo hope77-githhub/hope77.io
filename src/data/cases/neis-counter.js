@@ -20,7 +20,11 @@ const neisCounter = {
   roleItemsEn: ['Frontend Development', 'Byte Engine', 'SheetJS Excel Parser', 'Duplicate Detection'],
   period: '2026.09',
   periodEn: '2026.09',
-  techStack: ['React', 'JavaScript (ES6+)', 'SheetJS (xlsx)', 'RegEx', 'Client In-Memory'],
+  // Code technologies only (language, framework, core library or model); no build/test tools or techniques
+  techStack: ['React', 'JavaScript', 'SheetJS'],
+  // What the project ran on: data sources and inputs
+  dataUsedKo: ['생활기록부 엑셀 파일', 'NEIS 바이트 규격'],
+  dataUsedEn: ['School-record Excel files', 'NEIS byte rules'],
 
   story: {
     problem: {

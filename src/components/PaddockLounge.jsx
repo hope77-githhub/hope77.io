@@ -3,6 +3,11 @@ import MiniDriver2D from './MiniDriver2D';
 import { getVisitorSequence } from '../utils/visitorCounter';
 import { useLanguage } from '../context/LanguageContext';
 
+// Lowest y a driver may stand at: keeps the name tag above its head inside the arena
+const MIN_Y = 56;
+// Simulated drivers keep talking: stand low enough that the bubble fits above the head
+const BUBBLE_MIN_Y = 96;
+
 export default function PaddockLounge() {
   const { t, lang } = useLanguage();
   const visitorNum = getVisitorSequence();
@@ -29,6 +34,42 @@ export default function PaddockLounge() {
   useEffect(() => {
     isBoostedRef.current = isBoosted;
   }, [isBoosted]);
+
+  // Arena size (it shrinks on phones): keeps every driver and label inside it
+  const [arenaSize, setArenaSize] = useState({ w: 0, h: 0 });
+  useEffect(() => {
+    const arena = arenaRef.current;
+    if (!arena || typeof ResizeObserver === 'undefined') return undefined;
+    const measure = () => setArenaSize({ w: arena.clientWidth, h: arena.clientHeight });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(arena);
+    return () => ro.disconnect();
+  }, []);
+  const fitX = (x) => (arenaSize.w ? Math.max(30, Math.min(arenaSize.w - 30, x)) : x);
+  const fitY = (y) => (arenaSize.h ? Math.max(MIN_Y, Math.min(arenaSize.h - 35, y)) : y);
+
+  // Touch screens have no keyboard: show an on-screen pad instead of WASD / Space hints
+  const [isTouch, setIsTouch] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(hover: none) and (pointer: coarse)').matches
+  );
+  useEffect(() => {
+    const mq = window.matchMedia('(hover: none) and (pointer: coarse)');
+    const onChange = () => setIsTouch(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  const actionKey = isTouch ? '●' : 'SPACE';
+  const zoneKey = isTouch ? '[●]' : '[Space]';
+
+  // On-screen pad: holding a direction works like holding the key
+  const padPress = (key) => (e) => {
+    e.preventDefault();
+    keysDownRef.current.add(key);
+  };
+  const padRelease = (key) => () => {
+    keysDownRef.current.delete(key);
+  };
 
   // Other players (multi-tab sync + simulated paddock drivers)
   const [otherDrivers, setOtherDrivers] = useState({
@@ -68,7 +109,7 @@ export default function PaddockLounge() {
       type: 'CHAT',
       user: '사용자 #1 (Verstappen)',
       isSelf: false,
-      detail: '패독 라운지에 오신 걸 환영합니다! 세션 타임 멋지네요.',
+      detail: '패독 라운지에 오신 걸 환영합니다!',
     },
     {
       id: 'init-chat-2',
@@ -76,7 +117,7 @@ export default function PaddockLounge() {
       type: 'CHAT',
       user: '사용자 #2 (Checo)',
       isSelf: false,
-      detail: '각 구역에서 스페이스바를 누르면 액션이 발동돼요!',
+      detail: isTouch ? '각 구역에서 ● 버튼을 누르면 액션이 발동돼요!' : '각 구역에서 스페이스바를 누르면 액션이 발동돼요!',
     },
     {
       id: 'init-join',
@@ -453,7 +494,7 @@ export default function PaddockLounge() {
 
         const currentPos = myPosRef.current;
         const nextX = Math.max(30, Math.min(w - 30, currentPos.x + dx * speed * dt));
-        const nextY = Math.max(40, Math.min(h - 35, currentPos.y + dy * speed * dt));
+        const nextY = Math.max(MIN_Y, Math.min(h - 35, currentPos.y + dy * speed * dt));
 
         myPosRef.current = { x: nextX, y: nextY };
         setMyPos({ x: nextX, y: nextY });
@@ -583,10 +624,15 @@ export default function PaddockLounge() {
               <span className="chip chip-secondary">VISITOR #{visitorNum}</span>
             </div>
             <p className="paddock-desc">
-              {t(
-                'WASD 또는 방향키로 2D 미니 드라이버를 조작하고, 구역 이동 후 스페이스바를 눌러 액션을 실행해보세요!',
-                'Control your 2D mini driver with WASD or Arrow keys. Move to any zone and press Spacebar to activate actions!'
-              )}
+              {isTouch
+                ? t(
+                    '방향 패드로 2D 미니 드라이버를 움직이고, 구역에서 ● 버튼을 눌러 액션을 실행해 보세요!',
+                    'Move your 2D mini driver with the pad. In a zone, tap ● to activate its action!'
+                  )
+                : t(
+                    'WASD 또는 방향키로 2D 미니 드라이버를 조작하고, 구역 이동 후 스페이스바를 눌러 액션을 실행해보세요!',
+                    'Control your 2D mini driver with WASD or Arrow keys. Move to any zone and press Spacebar to activate actions!'
+                  )}
             </p>
           </div>
 
@@ -606,17 +652,25 @@ export default function PaddockLounge() {
             <div className="arena-top-bar">
               <div className="arena-status-indicator">
                 <span className="live-pulse-dot"></span>
-                <span>PADDOCK LIVE // KEYBOARD</span>
+                <span>PADDOCK LIVE // {isTouch ? 'TOUCH' : 'KEYBOARD'}</span>
               </div>
-              <div className="arena-controls-hint">
-                <span>조작:</span>
-                <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>
-                <span>/</span>
-                <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd>
-                <span>&amp;</span>
-                <kbd>SPACE</kbd>
-                <span>액션</span>
-              </div>
+              {isTouch ? (
+                <div className="arena-controls-hint">
+                  <span>조작: 아래 방향 패드 &amp;</span>
+                  <kbd>●</kbd>
+                  <span>액션</span>
+                </div>
+              ) : (
+                <div className="arena-controls-hint">
+                  <span>조작:</span>
+                  <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>
+                  <span>/</span>
+                  <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd>
+                  <span>&amp;</span>
+                  <kbd>SPACE</kbd>
+                  <span>액션</span>
+                </div>
+              )}
             </div>
 
             {/* Walkable Floor (Keyboard Controlled Only — No mouse-click movement) */}
@@ -628,25 +682,25 @@ export default function PaddockLounge() {
               {/* Floor Zone 1: Pit Box (Top-Left) */}
               <div className={`paddock-zone zone-pitbox ${currentZone?.id === 'pitbox' ? 'is-active' : ''}`}>
                 <span>🔴 1번 피트 박스</span>
-                <span className="zone-action-hint">[Space] 타이어 교체</span>
+                <span className="zone-action-hint">{zoneKey} 타이어 교체</span>
               </div>
 
               {/* Floor Zone 2: P1 Winner Podium (Top-Right) */}
               <div className={`paddock-zone zone-podium ${currentZone?.id === 'podium' ? 'is-active' : ''}`}>
                 <span>🏆 P1 포디움</span>
-                <span className="zone-action-hint">[Space] 포디움 점령</span>
+                <span className="zone-action-hint">{zoneKey} 포디움 점령</span>
               </div>
 
               {/* Floor Zone 3: Turbo Booster (Bottom-Right) */}
               <div className={`paddock-zone zone-booster ${currentZone?.id === 'booster' ? 'is-active' : ''}`}>
                 <span>⚡ 터보 부스터</span>
-                <span className="zone-action-hint">[Space] 2배 속도</span>
+                <span className="zone-action-hint">{zoneKey} 2배 속도</span>
               </div>
 
               {/* Floor Zone 4: Pit Wall Lounge (Bottom-Left) */}
               <div className={`paddock-zone zone-pitwall ${currentZone?.id === 'pitwall' ? 'is-active' : ''}`}>
                 <span>📡 핏 월 라운지</span>
-                <span className="zone-action-hint">[Space] 하이파이브</span>
+                <span className="zone-action-hint">{zoneKey} 하이파이브</span>
               </div>
 
               {/* Center Pit Wall Marker & Chequered Line */}
@@ -657,8 +711,9 @@ export default function PaddockLounge() {
               {Object.values(otherDrivers).map((drv) => (
                 <MiniDriver2D
                   key={drv.id}
-                  x={drv.x}
-                  y={drv.y}
+                  x={fitX(drv.x)}
+                  y={fitY(drv.speech ? Math.max(BUBBLE_MIN_Y, drv.y) : drv.y)}
+                  arenaWidth={arenaSize.w}
                   direction={drv.direction}
                   isMoving={drv.isMoving}
                   isBoosted={drv.isBoosted}
@@ -680,8 +735,43 @@ export default function PaddockLounge() {
                 visitorNum={visitorNum}
                 speech={mySpeech}
                 interactionPrompt={currentZone ? currentZone.prompt : null}
+                arenaWidth={arenaSize.w}
+                actionKey={actionKey}
               />
             </div>
+
+            {/* Touch screens: direction pad + action button under the floor */}
+            {isTouch && (
+              <div className="arena-touchpad">
+                <div className="touchpad-dpad" role="group" aria-label="방향 패드">
+                  {[
+                    ['arrowup', 'up', 'fa-caret-up', '위'],
+                    ['arrowleft', 'left', 'fa-caret-left', '왼쪽'],
+                    ['arrowdown', 'down', 'fa-caret-down', '아래'],
+                    ['arrowright', 'right', 'fa-caret-right', '오른쪽'],
+                  ].map(([key, pos, icon, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      className={`touchpad-btn touchpad-${pos}`}
+                      aria-label={label}
+                      onPointerDown={padPress(key)}
+                      onPointerUp={padRelease(key)}
+                      onPointerCancel={padRelease(key)}
+                      onPointerLeave={padRelease(key)}
+                      onContextMenu={(e) => e.preventDefault()}
+                    >
+                      <i className={`fas ${icon}`} aria-hidden="true"></i>
+                    </button>
+                  ))}
+                </div>
+                <span className="touchpad-zone">{currentZone ? currentZone.name : '패독 그라운드'}</span>
+                <button type="button" className="touchpad-action" onClick={handleSpacebarAction}>
+                  <span aria-hidden="true">●</span>
+                  <span>액션</span>
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Column 2: Chat & Zone Mission Guide + mini log */}
@@ -691,7 +781,7 @@ export default function PaddockLounge() {
               <input
                 type="text"
                 className="paddock-chat-input"
-                placeholder={`사용자 #${visitorNum} (나)로 메시지 입력 후 Enter`}
+                placeholder={isTouch ? `사용자 #${visitorNum} (나)로 메시지 입력` : `사용자 #${visitorNum} (나)로 메시지 입력 후 Enter`}
                 value={chatText}
                 maxLength={45}
                 onChange={(e) => setChatText(e.target.value)}
@@ -705,8 +795,12 @@ export default function PaddockLounge() {
             {/* 2. Spacebar Zone Mission Guide (Keyboard Interactive instead of mouse clicking) */}
             <div className="paddock-zone-guide">
               <div className="zone-guide-header">
-                <span>구역 이동 후 <kbd>SPACE</kbd> 키를 누르면 액션 실행</span>
-                <span style={{ color: '#db0a40' }}>🎮 KEYBOARD ACTION</span>
+                {isTouch ? (
+                  <span>구역 이동 후 <kbd>●</kbd> 버튼을 누르면 액션 실행</span>
+                ) : (
+                  <span>구역 이동 후 <kbd>SPACE</kbd> 키를 누르면 액션 실행</span>
+                )}
+                <span style={{ color: '#db0a40' }}>🎮 {isTouch ? 'TOUCH' : 'KEYBOARD'} ACTION</span>
               </div>
               <div className="zone-guide-grid">
                 <div className={`zone-guide-item ${currentZone?.id === 'podium' ? 'is-current' : ''}`}>
@@ -787,7 +881,7 @@ export default function PaddockLounge() {
                 {filteredLogs.length === 0 ? (
                   <div style={{ color: '#8e9192', textAlign: 'center', padding: '16px 0' }}>
                     {logFilter === 'MOVE'
-                      ? '기록된 내 이동 로그가 없습니다. (WASD 또는 방향키로 이동해보세요)'
+                      ? `기록된 내 이동 로그가 없습니다. (${isTouch ? '방향 패드' : 'WASD 또는 방향키'}로 이동해보세요)`
                       : logFilter === 'CHAT'
                       ? '기록된 채팅 메시지가 없습니다. 상단에서 메시지를 입력해보세요!'
                       : '기록된 활동 로그가 없습니다.'}

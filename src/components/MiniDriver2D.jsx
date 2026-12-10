@@ -15,7 +15,25 @@ export default function MiniDriver2D({
   speech = '',
   customColor = null,
   interactionPrompt = null,
+  arenaWidth = 0,
+  actionKey = 'SPACE',
 }) {
+  // Labels above the driver are centred on it, but nudged sideways near the arena edges
+  // so they are never cut off (half-widths are each label's widest size).
+  const edgeShift = (half) => {
+    const pad = 6;
+    if (x - half < pad) return pad - (x - half);
+    if (arenaWidth && x + half > arenaWidth - pad) return arenaWidth - pad - (x + half);
+    return 0;
+  };
+  const shiftStyle = (half) => {
+    const s = edgeShift(half);
+    return s ? { marginLeft: `${s}px` } : undefined;
+  };
+  const bubbleShift = edgeShift(85);
+  // Too close to the top edge for a bubble above the head: show it under the feet
+  const labelsBelow = y < 96;
+
   // Suit / Helmet color theme (Default Red Bull Racing Navy & Crimson)
   const helmetColor = customColor ? customColor.helmet : '#001e3c';
   const suitColor = customColor ? customColor.suit : '#001224';
@@ -30,42 +48,32 @@ export default function MiniDriver2D({
       style={{
         left: `${x}px`,
         top: `${y}px`,
-        transform: `translate(-50%, -50%) scaleX(${direction === 'left' ? -1 : 1})`,
+        transform: 'translate(-50%, -50%)',
       }}
     >
-      {/* Speech Bubble (Counter-transformed so text isn't flipped when facing left) */}
+      {/* Speech Bubble (only the sprite turns to face left, so labels never mirror) */}
       {speech && (
         <div
-          className="mini-speech-bubble"
-          style={{
-            transform: `scaleX(${direction === 'left' ? -1 : 1})`,
-          }}
+          className={`mini-speech-bubble${labelsBelow ? ' is-below' : ''}`}
+          style={bubbleShift ? { marginLeft: `${bubbleShift}px` } : undefined}
         >
           <span className="speech-text">{speech}</span>
-          <div className="speech-arrow"></div>
+          {/* the arrow keeps pointing at the driver when the bubble is nudged */}
+          <div className="speech-arrow" style={bubbleShift ? { marginLeft: `${-bubbleShift}px` } : undefined}></div>
         </div>
       )}
 
       {/* Spacebar Interaction Prompt when standing in an interactive zone */}
-      {interactionPrompt && isSelf && (
-        <div
-          className="mini-interaction-prompt"
-          style={{
-            transform: `scaleX(${direction === 'left' ? -1 : 1})`,
-          }}
-        >
-          <kbd>SPACE</kbd>
+      {/* hidden while a speech bubble is up: they would sit on top of each other */}
+      {interactionPrompt && isSelf && !speech && (
+        <div className={`mini-interaction-prompt${labelsBelow ? ' is-below' : ''}`} style={shiftStyle(80)}>
+          <kbd>{actionKey}</kbd>
           <span>{interactionPrompt}</span>
         </div>
       )}
 
-      {/* Name Tag (Counter-transformed so text is always readable) */}
-      <div
-        className={`mini-name-badge ${isSelf ? 'is-self' : ''}`}
-        style={{
-          transform: `scaleX(${direction === 'left' ? -1 : 1})`,
-        }}
-      >
+      {/* Name Tag */}
+      <div className={`mini-name-badge ${isSelf ? 'is-self' : ''}`} style={shiftStyle(isSelf ? 58 : 36)}>
         {isSelf ? (
           <span className="badge-self-label">👑 사용자 #{visitorNum} (나)</span>
         ) : (
@@ -96,6 +104,8 @@ export default function MiniDriver2D({
           </linearGradient>
         </defs>
 
+        {/* Facing left: mirror the drawing itself (an SVG attribute, so the CSS bob/walk animations still apply) */}
+        <g transform={direction === 'left' ? 'translate(38 0) scale(-1 1)' : undefined}>
         {/* Shadow */}
         <ellipse cx="19" cy="45" rx="14" ry="3.5" fill="rgba(0, 0, 0, 0.45)" />
 
@@ -218,6 +228,7 @@ export default function MiniDriver2D({
             opacity="0.9"
           />
           <circle cx="24" cy="12" r="0.8" fill="#ffffff" opacity="0.8" />
+        </g>
         </g>
       </svg>
     </div>

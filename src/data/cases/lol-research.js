@@ -30,7 +30,11 @@ const lolResearch = {
   publication: 'arXiv:2512.20116',
   paperUrl: 'https://arxiv.org/abs/2512.20116',
   repoUrl: 'https://github.com/hope77-githhub/Proj_code',
-  techStack: ['Python', 'Pandas/NumPy', 'RoBERTa', 'NetworkX (SNA)', 'Riot API', 'Discord Voice Bot'],
+  // Code technologies only (language, framework, core library or model); no build/test tools or techniques
+  techStack: ['Python', 'pandas · NumPy', 'RoBERTa', 'NetworkX'],
+  // What the project ran on: data sources and inputs
+  dataUsedKo: ['Riot API 게임 로그', 'Discord 팀 음성 45,660개', '선수 설문 · 코칭 인터뷰'],
+  dataUsedEn: ['Riot API game logs', '45,660 Discord team voice lines', 'Player surveys & coaching interviews'],
 
   story: {
     problem: {

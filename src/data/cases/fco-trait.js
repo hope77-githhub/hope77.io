@@ -33,7 +33,11 @@ const fcoTrait = {
   roleItemsEn: ['Solo', 'Concept', 'Evidence Research', 'Trait Design', 'Icon & Deck Production'],
   period: '2026.11.20',
   periodEn: '2026.11.20',
-  techStack: ['Game Design', 'FC Online 공식 데이터센터', 'Competitive Analysis', 'SVG Icon Design', 'PptxGenJS'],
+  // Code technologies only (language, framework, core library or model); no build/test tools or techniques
+  techStack: ['SVG', 'PptxGenJS'],
+  // What the project ran on: data sources and inputs
+  dataUsedKo: ['신규 특성 17종 (공식 공지)', '포지션별 특성 사용률 (데이터센터)', '실제 축구 장면'],
+  dataUsedEn: ['All 17 new traits (official notices)', 'Trait usage by position (Data Center)', 'Real football footage'],
 
   // Proof of authorship — shown right under the "submitted" header
   authorship: {
@@ -46,7 +50,7 @@ const fcoTrait = {
     titleEn: 'This Idea Is Mine',
     claimKo: '**"블라인드 링커"는 장자훈(Jahoon Jang)의 아이디어입니다.** 골문을 등지고 받은 공을 힐 · 노룩 원터치로 등 뒤 동료에게 잇는 특성입니다.',
     claimEn: '**"Blind Linker" is Jahoon Jang’s own idea.** I came up with and designed a trait for back-to-goal heel and no-look one-touch passes to a teammate behind.',
-    detailKo: '공모전 제출일(2026.11.20)에 기획안 전체를 GitHub 공개 저장소에 커밋했습니다.\n작성 시점과 내용은 아래 커밋 번호로 언제든 확인할 수 있습니다.',
+    detailKo: '공모전 제출일인 2026.11.20에 기획안 전체를 GitHub 공개 저장소에 커밋했습니다.\n작성 시점과 내용은 아래 커밋 번호로 언제든 확인할 수 있습니다.',
     detailEn: 'On 2026.11.20, the day I submitted it to Nexon’s trait idea contest, I committed the whole proposal to a public GitHub repository to record when it was written and what it said. The commit below shows the original at any time.',
     didKo: [
       '특성 아이디어 발상과 이름(블라인드 링커) 짓기',

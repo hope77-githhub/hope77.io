@@ -79,7 +79,7 @@ export const MILESTONES_DATA = [
     statusKo: '운영 준비 완료',
     statusEn: 'Launch-Ready',
     chipType: 'info',
-    summaryKo: '카드 구매 · 강화 · 결제 정보를 탭 5개에 모은 서비스',
+    summaryKo: '카드 구매 · 강화 · 결제 정보, 탭 5개에 모은 서비스',
     summaryEn: 'Puts what FC Online players need to buy, upgrade, and spend into one five-tab web service',
     bodyKo: 'FC온라인 유저가 챔스 카드를 살지 · 강화할지 · 상점에서 무엇을 살지 정할 때 필요한 정보를 탭 5개에 모았습니다. 여러 사람이 함께 쓰도록 다시 설계해 동시 40명 요청을 초당 약 500건, 오류 0건으로 처리하고, 26/27 시즌 공개 준비를 마쳤습니다.',
     bodyEn: 'Gathers what FC Online players need to decide on buying or upgrading Champions League cards and shop purchases into five tabs. Rebuilt for many users: about 500 requests per second with 40 concurrent users and zero errors, and ready for the 26/27 season.'

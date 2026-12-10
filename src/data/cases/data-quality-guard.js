@@ -22,7 +22,11 @@ const dataQualityGuard = {
   roleItemsEn: ['Personal Project', 'Design', 'Full-Stack Development'],
   period: '2025.12 – 현재',
   periodEn: '2025.12 – Present',
-  techStack: ['Python', 'FastAPI', 'React', 'YAML Data Schema', 'pandas', 'FFmpeg & OpenCV', 'RapidFuzz', 'cx_Freeze'],
+  // Code technologies only (language, framework, core library or model); no build/test tools or techniques
+  techStack: ['Python', 'FastAPI', 'React', 'pandas', 'OpenCV · FFmpeg', 'RapidFuzz'],
+  // What the project ran on: data sources and inputs
+  dataUsedKo: ['넥슨 Open API 매치 상세', '선수 · 시즌 메타데이터', '데이터 명세 (YAML)', '경기 녹화 영상'],
+  dataUsedEn: ['Nexon Open API match detail', 'Player & season metadata', 'Data specification (YAML)', 'Match recordings'],
 
   story: {
     problem: {

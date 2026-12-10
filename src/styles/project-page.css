@@ -80,39 +80,40 @@
 }
 
 /* --------------------------------------------------------------------------
-   Layout: reading column + sticky table of contents
+   Layout: sticky table of contents (left) + reading column (right)
    -------------------------------------------------------------------------- */
 .cx-layout {
     display: grid;
-    grid-template-columns: minmax(0, 760px) 216px;
+    grid-template-columns: 216px minmax(0, 760px);
     justify-content: space-between;
     gap: 0 48px;
     padding: 16px 0 72px;
 }
 
-.cx-main {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    min-width: 0;
-}
-
+/* The TOC spans the story and the deep dive, so it stays in view the whole way down */
 .cx-aside {
+    grid-column: 1;
+    grid-row: 1 / span 2;
     min-width: 0;
 }
 
-/* Deep dive + pager: full width below the story */
-.cx-wide {
-    grid-column: 1 / -1;
+.cx-main {
+    grid-column: 2;
+    grid-row: 1;
     display: flex;
     flex-direction: column;
     gap: 20px;
     min-width: 0;
 }
 
-/* prose stays at reading width even in the wide rows */
-.cx-wide .md {
-    max-width: 760px;
+/* Deep dive + pager: same column, below the story */
+.cx-wide {
+    grid-column: 2;
+    grid-row: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
 }
 
 /* --------------------------------------------------------------------------
@@ -337,6 +338,17 @@
     background: var(--ui-text);
     box-shadow: none;
     color: #ffffff;
+}
+
+/* data sources: tinted so they read apart from the code stack; long ones may wrap on phones */
+.pj-stack-chip--data {
+    height: auto;
+    min-height: 28px;
+    padding: 4px 10px;
+    line-height: 1.35;
+    background: var(--ui-green-bg);
+    box-shadow: none;
+    color: var(--ui-green-fg);
 }
 
 /* --------------------------------------------------------------------------
@@ -903,7 +915,7 @@
 }
 
 /* --------------------------------------------------------------------------
-   Table of contents (right rail)
+   Table of contents (left rail)
    -------------------------------------------------------------------------- */
 .cx-toc {
     position: sticky;
@@ -995,6 +1007,156 @@
 
 .cx-toc-top:hover {
     color: var(--cx-ink);
+}
+
+/* Narrow screens: floating "Contents" button + bottom sheet (shown from 1100px down) */
+.cx-toc-fab {
+    display: none;
+    position: fixed;
+    right: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    z-index: 850;
+    align-items: center;
+    gap: 8px;
+    max-width: calc(100vw - 32px);
+    padding: 11px 16px;
+    border: none;
+    border-radius: 999px;
+    background: var(--ui-text);
+    color: #ffffff;
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.22);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: transform var(--ui-dur) var(--ui-ease);
+    animation: cx-fab-in 200ms var(--ui-ease);
+}
+
+.cx-toc-fab:active {
+    transform: scale(0.96);
+}
+
+.cx-toc-fab-label {
+    flex: none;
+}
+
+.cx-toc-fab-current {
+    min-width: 0;
+    max-width: 52vw;
+    overflow: hidden;
+    padding-left: 9px;
+    border-left: 1px solid rgba(255, 255, 255, 0.28);
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.82);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.cx-toc-fab-num {
+    margin-right: 6px;
+    font-weight: 800;
+    color: #8fb8ff;
+}
+
+.cx-toc-sheet-root {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+}
+
+.cx-toc-backdrop {
+    position: absolute;
+    inset: 0;
+    border: none;
+    padding: 0;
+    background: rgba(15, 23, 42, 0.36);
+    cursor: pointer;
+    animation: cx-fade-in 160ms ease-out;
+}
+
+.cx-toc-sheet {
+    position: relative;
+    width: 100%;
+    max-width: 560px;
+    max-height: min(78vh, 640px);
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    border-radius: 22px 22px 0 0;
+    background: var(--ui-bg, #f4f6f8);
+    box-shadow: 0 -10px 40px rgba(15, 23, 42, 0.18);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    animation: cx-sheet-up 220ms var(--ui-ease);
+}
+
+.cx-toc-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 16px 8px 22px;
+    font-size: 16px;
+    color: var(--cx-ink);
+}
+
+.cx-toc-sheet-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border: none;
+    border-radius: 12px;
+    background: transparent;
+    font-size: 18px;
+    color: var(--cx-soft);
+    cursor: pointer;
+}
+
+.cx-toc--sheet {
+    position: static;
+    max-height: none;
+    overflow-y: auto;
+    padding: 0 12px 16px;
+    overscroll-behavior: contain;
+}
+
+.cx-toc--sheet .cx-toc-link {
+    padding: 11px 12px;
+    font-size: 15.5px;
+}
+
+.cx-toc--sheet .cx-toc-top {
+    margin: 10px 0 4px 12px;
+    padding: 8px 0;
+    font-size: 14.5px;
+}
+
+@keyframes cx-sheet-up {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+}
+
+@keyframes cx-fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes cx-fab-in {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cx-toc-sheet,
+    .cx-toc-backdrop,
+    .cx-toc-fab {
+        animation: none;
+    }
 }
 
 /* --------------------------------------------------------------------------
@@ -1390,9 +1552,10 @@
     background: #000000;
 }
 
+/* The deep dive is at most 760px wide: one shot per row keeps each caption sentence on one line */
 .pj-gallery {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
 }
 
@@ -1522,9 +1685,18 @@ a.pj-media-img {
         display: none;
     }
 
-    /* Deep dive is only 696px wide here: one shot per row keeps each caption sentence on one line */
-    .pj-gallery {
-        grid-template-columns: minmax(0, 1fr);
+    .cx-main,
+    .cx-wide {
+        grid-column: 1;
+    }
+
+    .cx-toc-fab {
+        display: inline-flex;
+    }
+
+    /* room to scroll the last lines above the floating button */
+    .cx-layout {
+        padding-bottom: 104px;
     }
 }
 
