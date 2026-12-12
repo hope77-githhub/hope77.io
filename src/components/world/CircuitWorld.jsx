@@ -7,7 +7,13 @@ import WorldPanel, { PANEL_EXIT_MS } from './WorldPanel';
 import avatar from '../../assets/images/profile/jahoon-jang-avatar.jpeg';
 
 // One timing sector per project, in PROJECT_ORDER (PROJECT_CARDS is already sorted).
-const SECTORS = PROJECT_CARDS.map((p, i) => ({ id: p.id, u: SECTOR_STARTS[i] ?? i / PROJECT_CARDS.length }));
+// Each sector starts at a bridge over the track whose board shows the project's name.
+const SECTORS = PROJECT_CARDS.map((p, i) => ({
+  id: p.id,
+  rank: p.rank,
+  u: SECTOR_STARTS[i] ?? i / PROJECT_CARDS.length,
+  label: { ko: p.titleKo, en: p.titleEn }
+}));
 const SECTOR_IDS = new Set(SECTORS.map((s) => s.id));
 const PANEL_KINDS = new Set(['profile', 'career', 'certs', 'principles', 'paddock']);
 
@@ -22,8 +28,8 @@ export function canUseWebGL() {
 }
 
 /**
- * The overview as one 3D space: a data circuit with a timing gate per project and
- * buildings for the rest of the portfolio. The old card pages open as panels.
+ * The overview as one 3D space: Silverstone, with a bridge over the track per project and
+ * buildings by the pits for the rest of the portfolio. The old card pages open as panels.
  */
 export default function CircuitWorld({ onOpenProject, onOpenList, onOpenPitWall, focusProjectId, paused = false }) {
   const { t, lang } = useLanguage();
@@ -39,6 +45,7 @@ export default function CircuitWorld({ onOpenProject, onOpenList, onOpenPitWall,
   const [panel, setPanel] = useState(null);
   const [panelClosing, setPanelClosing] = useState(false);
   const [mode, setMode] = useState('orbit');
+  const [dataLayer, setDataLayer] = useState(false);
   const [sectorIdx, setSectorIdx] = useState(0);
   const [map, setMap] = useState(null);
   const closeTimer = useRef(null);
@@ -128,6 +135,7 @@ export default function CircuitWorld({ onOpenProject, onOpenList, onOpenPitWall,
           sectors: SECTORS,
           reducedMotion,
           intro: !focusProjectId,
+          lang,
           callbacks: {
             onHover: setHoverId,
             onSelect: (id) => activateRef.current(id),
@@ -163,6 +171,14 @@ export default function CircuitWorld({ onOpenProject, onOpenList, onOpenPitWall,
   useEffect(() => {
     engineRef.current?.setPaused(paused);
   }, [paused, status]);
+
+  useEffect(() => {
+    engineRef.current?.setLanguage(lang);
+  }, [lang, status]);
+
+  useEffect(() => {
+    engineRef.current?.setDataLayer(dataLayer);
+  }, [dataLayer, status]);
 
   useEffect(() => {
     const station = panel && panel !== 'profile' ? panel : null;
@@ -354,6 +370,17 @@ export default function CircuitWorld({ onOpenProject, onOpenList, onOpenPitWall,
         </button>
         <button
           type="button"
+          className={`cw-chip${dataLayer ? ' is-on' : ''}`}
+          onClick={() => setDataLayer((on) => !on)}
+          aria-pressed={dataLayer}
+          aria-label={t('데이터 레이어: 레이싱 라인과 속도', 'Data layer: racing line and speed')}
+          title={t('데이터 레이어: 레이싱 라인과 속도', 'Data layer: racing line and speed')}
+        >
+          <i className="fas fa-chart-line" aria-hidden="true"></i>
+          <span>{t('데이터 레이어', 'Data Layer')}</span>
+        </button>
+        <button
+          type="button"
           className="cw-chip"
           onClick={onOpenList}
           aria-label={t('목록으로 보기', 'List view')}
@@ -426,13 +453,13 @@ export default function CircuitWorld({ onOpenProject, onOpenList, onOpenPitWall,
         ) : (
           <p className="cw-hint">
             {t(
-              '트랙 위 게이트 6개가 프로젝트입니다. 게이트나 번호를 눌러 둘러보세요.',
-              'The six gates on the track are my projects. Click a gate or a number to look around.'
+              '실버스톤 위 다리 6개가 제 프로젝트입니다. 다리나 번호를 눌러 둘러보세요.',
+              'The six bridges over Silverstone are my projects. Click a bridge or a number to look around.'
             )}
             <span className="cw-dim">
               {touch
-                ? t('드래그로 회전 · 두 손가락으로 확대', 'Drag to rotate · pinch to zoom')
-                : t('드래그로 회전 · 휠로 확대', 'Drag to rotate · scroll to zoom')}
+                ? t('한 손가락 회전 · 두 손가락 확대·이동', 'One finger to rotate · two to zoom and move')
+                : t('드래그 회전 · 휠 확대 · 오른쪽 드래그 이동', 'Drag to rotate · scroll to zoom · right-drag to move')}
             </span>
           </p>
         )}
@@ -493,6 +520,7 @@ export default function CircuitWorld({ onOpenProject, onOpenList, onOpenPitWall,
           <div className="cw-hud-sector">
             <span className="cw-dim">SECTOR {sectorIdx + 1}</span>
             <span>{liveSector ? title(liveSector) : ''}</span>
+            <span className="cw-hud-corner" ref={hudRef('corner')} />
           </div>
         </div>
       </div>

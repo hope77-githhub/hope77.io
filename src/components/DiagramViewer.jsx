@@ -6,6 +6,19 @@ import { useLanguage } from '../context/LanguageContext';
 // text and is inlined, so it uses the page's own fonts.
 const SOURCES = import.meta.glob('../assets/diagrams/*.svg', { query: '?raw', import: 'default' });
 
+// The diagrams use their own fonts. They load with the first diagram instead of with every page.
+const DIAGRAM_FONTS =
+  'https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Geist+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Noto+Serif+KR:wght@400&display=swap';
+
+function loadDiagramFonts() {
+  if (typeof document === 'undefined' || document.querySelector('link[data-diagram-fonts]')) return;
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = DIAGRAM_FONTS;
+  link.dataset.diagramFonts = '';
+  document.head.appendChild(link);
+}
+
 const MIN_FIT = 0.6; // below this the 12px labels get too small: scroll instead
 const MIN_ZOOM = 0.4;
 const MAX_ZOOM = 2.0;
@@ -24,6 +37,7 @@ export default function DiagramViewer({ diagram, title }) {
   const canvasRef = useRef(null);
 
   useEffect(() => {
+    loadDiagramFonts();
     let alive = true;
     const load = loaderFor(diagram, lang);
     setFailed(false);
