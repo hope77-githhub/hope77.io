@@ -10,7 +10,14 @@ import ProjectsPage from './components/ProjectsPage';
 import PaddockLounge from './components/PaddockLounge';
 import AppFooter from './components/AppFooter';
 import { DEFAULT_PROJECT_ID } from './data/projects';
+import usePageEnter, { markFirstRenderDone } from './components/usePageEnter';
 import './styles/style.css';
+
+/** The overview's content column; rises in when the reader comes back from a project. */
+function OverviewPage({ children }) {
+  const enter = usePageEnter();
+  return <div className={`ui-wrap ui-page${enter}`}>{children}</div>;
+}
 
 const readHash = () => {
   const hash = typeof window !== 'undefined' ? window.location.hash : '';
@@ -38,6 +45,11 @@ export default function App() {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
+  // From here on, a page or project that mounts is a switch, so it animates in
+  useEffect(() => {
+    markFirstRenderDone();
+  }, []);
+
   const navigateTo = (page, projectId) => {
     setCurrentPage(page);
     if (projectId) setSelectedProjectId(projectId);
@@ -46,12 +58,15 @@ export default function App() {
     } else {
       window.location.hash = '#/overview';
     }
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // The new page is already rendered, so jump straight to its top instead of
+    // smooth-scrolling through it ('instant' overrides html { scroll-behavior: smooth }).
+    window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
+  // No explicit behavior: the CSS decides (smooth, or instant under reduced motion).
   const scrollToSection = (id) => {
     const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (el) el.scrollIntoView({ block: 'start' });
   };
 
   return (
@@ -68,7 +83,7 @@ export default function App() {
       <main className="app-container">
         {currentPage === 'overview' ? (
           <>
-            <div className="ui-wrap ui-page">
+            <OverviewPage>
               {/* 1. Who I am */}
               <ProfileSection
                 onNavigateToProjects={(projectId) => navigateTo('projects', projectId)}
@@ -89,7 +104,7 @@ export default function App() {
               <div className="ui-section ui-lounge">
                 <PaddockLounge />
               </div>
-            </div>
+            </OverviewPage>
             <AppFooter />
           </>
         ) : (

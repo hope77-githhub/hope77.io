@@ -697,10 +697,16 @@ figcaption {
 }
 
 .ui-project-card:hover {
-    transform: translateY(-3px);
-    box-shadow: var(--ui-shadow-hover);
     text-decoration: none;
     color: inherit;
+}
+
+/* Lift on hover only with a real mouse: on touch screens :hover sticks after a tap */
+@media (hover: hover) and (pointer: fine) {
+    .ui-project-card:hover {
+        transform: translateY(-3px);
+        box-shadow: var(--ui-shadow-hover);
+    }
 }
 
 .ui-project-card:active {
@@ -724,7 +730,8 @@ figcaption {
     height: 100%;
     display: block;
     object-fit: cover;
-    transition: transform 400ms var(--ui-ease);
+    /* same timing as the card lift, so the zoom keeps up with the pointer */
+    transition: transform var(--ui-dur) var(--ui-ease);
 }
 
 .ui-project-cover.is-contain img {
@@ -740,8 +747,10 @@ figcaption {
     box-shadow: 0 10px 28px rgba(0, 40, 140, 0.22);
 }
 
-.ui-project-card:hover .ui-project-cover img {
-    transform: scale(1.03);
+@media (hover: hover) and (pointer: fine) {
+    .ui-project-card:hover .ui-project-cover img {
+        transform: scale(1.03);
+    }
 }
 
 .ui-project-cover.tone-blue { background: linear-gradient(135deg, #e6eeff 0%, #f3f6ff 100%); color: var(--ui-blue-fg); }
@@ -908,8 +917,10 @@ figcaption {
     transition: transform var(--ui-dur) var(--ui-ease);
 }
 
-.ui-project-card:hover .ui-project-go i {
-    transform: translateX(3px);
+@media (hover: hover) and (pointer: fine) {
+    .ui-project-card:hover .ui-project-go i {
+        transform: translateX(3px);
+    }
 }
 
 /* Rank 1: one wide card, cover on the left */
@@ -972,10 +983,15 @@ figcaption {
 }
 
 .ui-project-mini:hover {
-    transform: translateY(-2px);
-    box-shadow: var(--ui-shadow-hover);
     color: inherit;
     text-decoration: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .ui-project-mini:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--ui-shadow-hover);
+    }
 }
 
 .ui-project-mini:active {
@@ -1009,7 +1025,12 @@ figcaption {
 
 .ui-project-mini:hover .ui-project-mini-go {
     color: var(--ui-primary);
-    transform: translateX(3px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .ui-project-mini:hover .ui-project-mini-go {
+        transform: translateX(3px);
+    }
 }
 
 .ui-project-mini-title {
@@ -1595,12 +1616,39 @@ figcaption {
     }
 }
 
+/* Page / project switch (class from usePageEnter): the page has already jumped to its top,
+   so the new content rises in quickly and the switch reads as one movement, not a flash */
+.ui-enter {
+    animation: ui-enter 260ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@keyframes ui-enter {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes ui-enter-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    /* Gentler, not gone: no movement, but a short fade still marks the switch */
+    .ui-enter {
+        animation-name: ui-enter-fade !important;
+        animation-duration: 200ms !important;
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
     *::after {
         transition-duration: 0.01ms !important;
         animation-duration: 0.01ms !important;
+        /* Without this, a looping animation squeezed to 0.01ms shows a random
+           frame on every repaint, so it flickers instead of standing still */
+        animation-iteration-count: 1 !important;
         scroll-behavior: auto !important;
     }
 }

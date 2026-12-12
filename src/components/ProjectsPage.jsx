@@ -5,6 +5,7 @@ import { ORDERED_CASE_STUDIES } from '../data/projects';
 import ProjectStory, { storySteps, stepAnchor } from './ProjectStory';
 import CaseDeepDive, { sectionAnchor, sectionNum } from './CaseDeepDive';
 import AuthorshipProof from './AuthorshipProof';
+import usePageEnter from './usePageEnter';
 
 const BADGE_TONE = {
   success: 'ui-chip--green',
@@ -206,10 +207,35 @@ function CaseToc({ entries, activeId, onJump, onTop, inSheet = false }) {
  * Below 1100px there is no room for the side TOC: a floating button shows the current
  * section and opens the same TOC as a bottom sheet.
  */
+// Matches the slide-out in project-page.css (.cx-toc-sheet-root.is-closing)
+const SHEET_EXIT_MS = 180;
+
 function CaseTocSheet({ entries, activeId, onJump, onTop }) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
+  // After closing, the sheet stays mounted for a moment so it can slide away
+  const [closing, setClosing] = useState(false);
+  const closeTimer = useRef(0);
   const current = entries.find((e) => e.id === activeId);
+
+  // Closing is synchronous (it unlocks scrolling at once, so a jump right after it lands);
+  // only the slide-out runs on afterwards, on a sheet that no longer takes clicks
+  const close = useCallback(() => {
+    flushSync(() => {
+      setOpen(false);
+      setClosing(true);
+    });
+    window.clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(() => setClosing(false), SHEET_EXIT_MS);
+  }, []);
+
+  const show = () => {
+    window.clearTimeout(closeTimer.current);
+    setClosing(false);
+    setOpen(true);
+  };
+
+  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
 
   // While open: lock page scroll, close on Esc, and close if the window grows past the breakpoint
   useLayoutEffect(() => {
@@ -218,11 +244,11 @@ function CaseTocSheet({ entries, activeId, onJump, onTop }) {
     const prevOverflow = root.style.overflow;
     root.style.overflow = 'hidden';
     const onKey = (e) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') close();
     };
     const wide = window.matchMedia('(min-width: 1101px)');
     const onWide = () => {
-      if (wide.matches) setOpen(false);
+      if (wide.matches) close();
     };
     window.addEventListener('keydown', onKey);
     wide.addEventListener('change', onWide);
@@ -231,10 +257,7 @@ function CaseTocSheet({ entries, activeId, onJump, onTop }) {
       window.removeEventListener('keydown', onKey);
       wide.removeEventListener('change', onWide);
     };
-  }, [open]);
-
-  // close first (unlocks scrolling), then jump
-  const close = () => flushSync(() => setOpen(false));
+  }, [open, close]);
 
   // The button appears once the reader is past the hero, so it never covers the project summary
   return (
@@ -245,7 +268,7 @@ function CaseTocSheet({ entries, activeId, onJump, onTop }) {
           className="cx-toc-fab"
           aria-haspopup="dialog"
           aria-expanded={open}
-          onClick={() => setOpen(true)}
+          onClick={show}
         >
           <i className="fas fa-list-ul" aria-hidden="true"></i>
           <span className="cx-toc-fab-label">{t('목차', 'Contents')}</span>
@@ -256,13 +279,13 @@ function CaseTocSheet({ entries, activeId, onJump, onTop }) {
         </button>
       )}
 
-      {open && (
-        <div className="cx-toc-sheet-root">
+      {(open || closing) && (
+        <div className={`cx-toc-sheet-root${open ? '' : ' is-closing'}`} aria-hidden={open ? undefined : true}>
           <button
             type="button"
             className="cx-toc-backdrop"
             aria-label={t('목차 닫기', 'Close contents')}
-            onClick={() => setOpen(false)}
+            onClick={close}
           />
           <div className="cx-toc-sheet" role="dialog" aria-modal="true" aria-label={t('이 프로젝트 목차', 'On this page')}>
             <div className="cx-toc-sheet-head">
@@ -271,7 +294,7 @@ function CaseTocSheet({ entries, activeId, onJump, onTop }) {
                 type="button"
                 className="cx-toc-sheet-close"
                 aria-label={t('닫기', 'Close')}
-                onClick={() => setOpen(false)}
+                onClick={close}
                 autoFocus
               >
                 <i className="fas fa-xmark" aria-hidden="true"></i>
@@ -301,6 +324,8 @@ function CaseTocSheet({ entries, activeId, onJump, onTop }) {
 function CaseStudy({ project, prevProject, nextProject, onOpenProject, onNavigateToOverview, tabTitle }) {
   const { t, lang } = useLanguage();
   const sections = project.sections || [];
+  // Keyed by project, so this mounts on every switch and the new project rises in
+  const enter = usePageEnter();
 
   // Deep-dive rows marked `highlight` start open
   const [open, setOpen] = useState(
@@ -373,21 +398,24 @@ function CaseStudy({ project, prevProject, nextProject, onOpenProject, onNavigat
     if (entry.sectionIdx !== undefined && !open.has(entry.sectionIdx)) {
       flushSync(() => toggle(entry.sectionIdx));
     }
+    // No explicit behavior: the CSS decides (smooth, or instant under reduced motion)
     const el = document.getElementById(entry.id);
-    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (el) el.scrollIntoView({ block: 'start' });
   };
 
-  const toTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+  const toTop = () => window.scrollTo({ top: 0 });
 
   // Left: sticky TOC for the whole page. Right: hero → story (row 1), then deep dive and pager (row 2).
   return (
     <article className="cx-layout" id="case-study-view">
-      <aside className="cx-aside">
+      {/* The columns animate in, not the article: a transform on it would pull the
+          fixed TOC button and sheet out of the viewport while it runs */}
+      <aside className={`cx-aside${enter}`}>
         <CaseToc entries={entries} activeId={activeId} onJump={jump} onTop={toTop} />
       </aside>
       <CaseTocSheet entries={entries} activeId={activeId} onJump={jump} onTop={toTop} />
 
-      <div className="cx-main">
+      <div className={`cx-main${enter}`}>
         <CaseHero project={project} />
 
         {project.authorship && <AuthorshipProof proof={project.authorship} />}
@@ -395,7 +423,7 @@ function CaseStudy({ project, prevProject, nextProject, onOpenProject, onNavigat
         <ProjectStory story={project.story} projectId={project.id} />
       </div>
 
-      <div className="cx-wide">
+      <div className={`cx-wide${enter}`}>
         <CaseDeepDive project={project} open={open} onToggle={toggle} onSetAll={setAll} />
 
         {/* Previous / next */}
@@ -451,7 +479,7 @@ export default function ProjectsPage({ selectedProjectId, onSelectProject, onNav
   // Keep the active project tab in view
   useEffect(() => {
     const activeBtn = tabsRef.current?.querySelector('.pj-tab.is-active');
-    if (activeBtn) activeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+    if (activeBtn) activeBtn.scrollIntoView({ block: 'nearest', inline: 'center' });
   }, [currentProject.id]);
 
   const pick = (ko, en) => (lang === 'en' ? en || ko : ko);
@@ -459,7 +487,8 @@ export default function ProjectsPage({ selectedProjectId, onSelectProject, onNav
 
   const openProject = (id) => {
     onSelectProject(id);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // The next project is already rendered: jump to its top rather than scroll through it
+    window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
   return (

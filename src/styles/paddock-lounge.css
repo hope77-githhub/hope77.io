@@ -107,16 +107,28 @@
 }
 
 .live-pulse-dot {
+    position: relative;
     width: 8px;
     height: 8px;
     background: #00c853;
     border-radius: 50%;
-    animation: live-pulse 1.4s infinite;
+}
+
+/* The ring is a copy of the dot that grows and fades: transform + opacity
+   stay on the GPU, where an animated box-shadow repaints every frame */
+.live-pulse-dot::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: rgba(0, 200, 83, 0.7);
+    opacity: 0;
+    animation: live-pulse 1.4s cubic-bezier(0.23, 1, 0.32, 1) infinite;
 }
 
 @keyframes live-pulse {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(0, 200, 83, 0.7); }
-    50% { box-shadow: 0 0 0 6px rgba(0, 200, 83, 0); }
+    0% { transform: scale(1); opacity: 0.7; }
+    70%, 100% { transform: scale(2.5); opacity: 0; }
 }
 
 .arena-controls-hint {
@@ -169,7 +181,9 @@
     align-items: center;
     justify-content: center;
     gap: 4px;
-    transition: all 0.25s var(--ease-snappy);
+    /* only what .is-active changes (not `all`, which would also tween position and size) */
+    transition: background-color 0.25s var(--ease-snappy), border-color 0.25s var(--ease-snappy),
+        box-shadow 0.25s var(--ease-snappy), transform 0.25s var(--ease-snappy);
     text-align: center;
 }
 
@@ -389,16 +403,20 @@
 /* ==========================================================================
    2D Mini Driver Character & Animations
    ========================================================================== */
+/* Placed with transform (set inline from x/y), not left/top: moving it then
+   skips layout and runs on the GPU */
 .mini-driver-wrapper {
     position: absolute;
+    top: 0;
+    left: 0;
     z-index: 15;
     pointer-events: none;
-    will-change: left, top;
+    will-change: transform;
 }
 
 /* Remote other drivers get a smooth interpolation transition */
 .mini-driver-wrapper:not(.is-self-driver) {
-    transition: left 0.1s linear, top 0.1s linear;
+    transition: transform 0.1s linear;
 }
 
 /* Idle Breathing Bounce */
@@ -513,12 +531,15 @@
     box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(0, 0, 0, 0.08);
     pointer-events: none;
     z-index: 30;
-    animation: speech-pop 0.25s var(--ease-snappy);
+    /* Grows out of the arrow tip, i.e. from the driver who is talking
+       (--bubble-shift is set inline when the bubble is nudged off-centre) */
+    transform-origin: calc(50% - var(--bubble-shift, 0px)) 100%;
+    animation: speech-pop 200ms var(--ease-snappy);
     font-family: var(--font-sans);
 }
 
 @keyframes speech-pop {
-    0% { transform: translateX(-50%) scale(0.6); opacity: 0; }
+    0% { transform: translateX(-50%) scale(0.95); opacity: 0; }
     100% { transform: translateX(-50%) scale(1); opacity: 1; }
 }
 
@@ -537,6 +558,7 @@
 /* Near the top edge the bubble and prompt sit under the driver's feet */
 .mini-speech-bubble.is-below {
     top: 62px;
+    transform-origin: calc(50% - var(--bubble-shift, 0px)) 0;
 }
 
 .mini-speech-bubble.is-below .speech-arrow {
@@ -604,16 +626,23 @@
     gap: 6px;
     cursor: pointer;
     box-shadow: 0 4px 12px rgba(0, 82, 255, 0.25);
-    transition: background 150ms var(--ease-snappy), transform 100ms;
+    transition: background-color 150ms var(--ease-snappy), transform 160ms var(--ease-snappy);
 }
 
 .btn-paddock-send:hover {
     background: var(--color-primary-active);
-    transform: translateY(-1px);
 }
 
+/* Lift on hover only with a real mouse: on touch screens :hover sticks after a tap */
+@media (hover: hover) and (pointer: fine) {
+    .btn-paddock-send:hover {
+        transform: translateY(-1px);
+    }
+}
+
+/* Press: a slight squeeze, so the tap registers */
 .btn-paddock-send:active {
-    transform: translateY(0);
+    transform: scale(0.97);
 }
 
 /* Zone Guide & Spacebar Interaction Missions */
@@ -667,7 +696,8 @@
     flex-direction: column;
     gap: 2px;
     font-size: 11px;
-    transition: all 180ms var(--ease-snappy);
+    transition: background-color 180ms var(--ease-snappy), border-color 180ms var(--ease-snappy),
+        box-shadow 180ms var(--ease-snappy), transform 180ms var(--ease-snappy);
 }
 
 .zone-guide-item.is-current {
@@ -707,7 +737,8 @@
     font-size: 11px;
     font-weight: 500;
     cursor: pointer;
-    transition: all 120ms var(--ease-snappy);
+    transition: background-color 120ms var(--ease-snappy), border-color 120ms var(--ease-snappy),
+        color 120ms var(--ease-snappy), transform 160ms var(--ease-snappy);
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -717,7 +748,16 @@
     background: var(--color-surface-strong);
     border-color: var(--color-primary);
     color: var(--color-primary);
-    transform: translateY(-1px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .btn-quick-chip:hover {
+        transform: translateY(-1px);
+    }
+}
+
+.btn-quick-chip:active {
+    transform: scale(0.97);
 }
 
 /* Mini Telemetry Log Container */

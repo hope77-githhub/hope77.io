@@ -46,16 +46,15 @@ export default function MiniDriver2D({
         isBoosted ? 'is-boosted' : ''
       }`}
       style={{
-        left: `${x}px`,
-        top: `${y}px`,
-        transform: 'translate(-50%, -50%)',
+        // transform instead of left/top: moving the driver skips layout (see the CSS)
+        transform: `translate(${x}px, ${y}px) translate(-50%, -50%)`,
       }}
     >
       {/* Speech Bubble (only the sprite turns to face left, so labels never mirror) */}
       {speech && (
         <div
           className={`mini-speech-bubble${labelsBelow ? ' is-below' : ''}`}
-          style={bubbleShift ? { marginLeft: `${bubbleShift}px` } : undefined}
+          style={bubbleShift ? { marginLeft: `${bubbleShift}px`, '--bubble-shift': `${bubbleShift}px` } : undefined}
         >
           <span className="speech-text">{speech}</span>
           {/* the arrow keeps pointing at the driver when the bubble is nudged */}
