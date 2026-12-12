@@ -8,6 +8,8 @@ export default defineConfig(({ mode }) => ({
   base: mode === 'production' ? '/hope77.io/' : '/',
   build: {
     outDir: 'dist',
-    assetsDir: 'assets'
+    assetsDir: 'assets',
+    // three.js (the 3D circuit) is a separate chunk loaded on demand, about 600 kB / 150 kB gzip
+    chunkSizeWarningLimit: 700
   }
 }));

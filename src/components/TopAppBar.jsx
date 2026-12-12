@@ -2,7 +2,7 @@ import React from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import avatar from '../assets/images/profile/jahoon-jang-avatar.jpeg';
 
-export default function TopAppBar({ onOpenTerminal, currentPage = 'overview', onNavigate }) {
+export default function TopAppBar({ onOpenTerminal, currentPage = 'overview', onNavigate, variant = 'default' }) {
   const { lang, setLang, t } = useLanguage();
 
   const pages = [
@@ -11,7 +11,7 @@ export default function TopAppBar({ onOpenTerminal, currentPage = 'overview', on
   ];
 
   return (
-    <header className="ui-topbar">
+    <header className={`ui-topbar${variant === 'world' ? ' ui-topbar--world' : ''}`}>
       <div className="ui-wrap ui-topbar-inner">
         <button
           type="button"
