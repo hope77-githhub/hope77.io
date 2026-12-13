@@ -212,7 +212,7 @@ export function createGarageEngine({
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   // filmic contrast: lights roll off into white and the dark lane stays dark
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0;
+  renderer.toneMappingExposure = 0.92;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.setClearColor(HAZE, 1);
@@ -230,9 +230,10 @@ export function createGarageEngine({
     const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
     composer = new EffectComposer(renderer, target);
     composer.addPass(new RenderPass(scene, camera));
-    // Only lamps glow: lit walls stay under about 1 and the light panels, lamps and floodlights are 5 and
-    // more. The wide blur levels are turned down so the glow hugs each lamp instead of hazing the picture.
-    bloomPass = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.3, 0, 2.5);
+    // Only lamps glow: lit walls stay under about 1 and the light panels, lamps and floodlights are 3 and
+    // more. The glow is faint and the wide blur levels are turned down, so it hugs each lamp instead of
+    // hazing the picture or dazzling.
+    bloomPass = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.25, 0, 2.5);
     bloomPass.compositeMaterial.uniforms.bloomFactors.value = [1.0, 0.55, 0.2, 0.05, 0.0];
     composer.addPass(bloomPass);
     composer.addPass(new OutputPass());
@@ -288,7 +289,7 @@ export function createGarageEngine({
 
   // the white ceiling and walls bounce the panels' light around the garage; kept low so corners and
   // the backs of things fall into shade
-  const HEMI_FULL = lite ? 0.7 : 0.38;
+  const HEMI_FULL = lite ? 0.55 : 0.3;
   const hemi = new THREE.HemisphereLight('#dfe6f2', '#3c414a', HEMI_FULL);
   scene.add(hemi);
 
@@ -308,8 +309,9 @@ export function createGarageEngine({
     scene.add(l, l.target);
     rectLights.push(l);
   });
-  const RECT_FULL = lite ? 30 : 17;
-  const LED_ON = 5.5; // bright enough to glow (see the bloom above)
+  // kept below glare: the white floor and walls stay off pure white, and the panels glow only faintly
+  const RECT_FULL = lite ? 21 : 12;
+  const LED_ON = 3.4; // just over the bloom threshold above
   // the light box hung low over the car: the shadow under it, and the sheen along the bodywork
   const carSpot = new THREE.SpotLight('#fff8f0', 0, 0, 1.05, 1, 2);
   carSpot.position.set(0, 2.84, CAR_Z + 0.3);
@@ -322,7 +324,7 @@ export function createGarageEngine({
   carSpot.shadow.camera.near = 0.5;
   carSpot.shadow.camera.far = 12;
   scene.add(carSpot, carSpot.target);
-  const SPOT_FULL = 16;
+  const SPOT_FULL = 11;
 
   // image-based light: a real workshop, so paint and glass reflect something believable. Out in the
   // night it would light the lane and the buildings like a room, so outdoor surfaces get only a trace of it.
