@@ -8,6 +8,7 @@ dist/
 # Local backup directories & raw assets
 backup-*/
 *.jpg
+!public/garage/*.jpg
 *.doc
 *.docx
 

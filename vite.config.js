@@ -1,8 +1,8 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// Start downloading the 3D circuit chunk together with the main bundle when the page opens on the
-// circuit (no hash or #/overview), instead of after React has mounted.
+// Start downloading the 3D garage chunk together with the main bundle when the page opens on the
+// garage (no hash or #/overview), instead of after React has mounted.
 function preloadCircuitChunk() {
   let base = '/';
   return {
@@ -14,7 +14,7 @@ function preloadCircuitChunk() {
     transformIndexHtml: {
       order: 'post',
       handler(html, ctx) {
-        const chunk = ctx.bundle && Object.values(ctx.bundle).find((c) => c.type === 'chunk' && c.name === 'circuitEngine');
+        const chunk = ctx.bundle && Object.values(ctx.bundle).find((c) => c.type === 'chunk' && c.name === 'garageEngine');
         if (!chunk) return html;
         const href = JSON.stringify(base + chunk.fileName);
         return [
@@ -37,7 +37,7 @@ export default defineConfig(({ mode }) => ({
   build: {
     outDir: 'dist',
     assetsDir: 'assets',
-    // three.js (the 3D circuit) is a separate chunk loaded on demand, about 600 kB / 150 kB gzip
+    // three.js (the 3D garage) is a separate chunk loaded on demand, about 600 kB / 150 kB gzip
     chunkSizeWarningLimit: 700
   }
 }));

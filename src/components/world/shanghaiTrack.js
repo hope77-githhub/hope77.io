@@ -1,9 +1,8 @@
-// Layout of the 3D circuit on the overview page: Shanghai International Circuit.
+// Outline of the Shanghai International Circuit, drawn on the sim rig's screen in the garage.
 //
-// Track outline: the Shanghai International Circuit line of bacinger/f1-circuits (cn-2004.geojson,
-// MIT License), converted from longitude/latitude to metres around 31.3407 N, 121.2214 E
-// (x = east, z = south). The list starts on the start line, about 295 m before Turn 1 on the main
-// straight, and runs clockwise like the race.
+// From the Shanghai International Circuit line of bacinger/f1-circuits (cn-2004.geojson, MIT License),
+// converted from longitude/latitude to metres around 31.3407 N, 121.2214 E (x = east, z = south).
+// The list starts on the start line and runs clockwise like the race.
 
 /** Centre line of the closed track in metres: [x (east), z (south)]. */
 export const TRACK_POINTS = [
@@ -31,65 +30,4 @@ export const TRACK_POINTS = [
   [380.3, 167.5], [441.0, 262.3], [521.3, 382.3], [607.4, 508.2], [612.4, 519.2], [611.8, 529.6],
   [604.5, 537.0], [592.8, 536.0], [568.5, 524.4], [554.5, 514.4], [538.8, 502.9], [374.1, 278.0],
   [366.8, 273.9], [353.3, 272.8], [147.0, 321.6]
-];
-
-/** Track width in metres. */
-export const TRACK_WIDTH = 15;
-
-/**
- * Where each project's sector starts, as a fraction of the lap from the start line. Each start
- * is a bridge over a straight. Index i belongs to PROJECT_ORDER[i].
- * Turn 4-5, Turn 6-7, Turn 10-11, the back straight twice, Turn 15-16.
- */
-export const SECTOR_STARTS = [0.1836, 0.29, 0.4809, 0.6645, 0.7673, 0.8774];
-
-/** Corner apexes as fractions of the lap, for the telemetry's location line. */
-export const CORNERS = [
-  ['Turn 1', 0.0951], ['Turn 2', 0.1118], ['Turn 3', 0.1252], ['Turn 4', 0.1376], ['Turn 5', 0.2096], ['Turn 6', 0.2555],
-  ['Turn 7', 0.3268], ['Turn 8', 0.3953], ['Turn 9', 0.432], ['Turn 10', 0.4537], ['Turn 11', 0.5412], ['Turn 12', 0.5572],
-  ['Turn 13', 0.5822], ['Turn 14', 0.8456], ['Turn 15', 0.8614], ['Turn 16', 0.9126]
-];
-
-/** Named straights as [name, from, to] fractions of the lap. */
-export const STRAIGHTS = [
-  ['Main Straight', 0.9178, 1], ['Main Straight', 0, 0.0541], ['Back Straight', 0.6265, 0.8407]
-];
-
-/** Buildings around the circuit. Each opens a part of the old overview page. */
-export const STATIONS = [
-  {
-    id: 'career',
-    tag: 'PIT BUILDING',
-    icon: 'fas fa-building',
-    labelKo: '경력 · 연구',
-    labelEn: 'Career & Research'
-  },
-  {
-    id: 'pitwall',
-    tag: 'PIT WALL',
-    icon: 'fas fa-desktop',
-    labelKo: '피트월 콘솔',
-    labelEn: 'Pit Wall console'
-  },
-  {
-    id: 'certs',
-    tag: 'PODIUM',
-    icon: 'fas fa-award',
-    labelKo: '자격증',
-    labelEn: 'Certifications'
-  },
-  {
-    id: 'principles',
-    tag: 'TEAM RADIO',
-    icon: 'fas fa-tower-broadcast',
-    labelKo: '일하는 방식',
-    labelEn: 'How I Work'
-  },
-  {
-    id: 'paddock',
-    tag: 'PADDOCK',
-    icon: 'fas fa-gamepad',
-    labelKo: '패독 라운지',
-    labelEn: 'Paddock Lounge'
-  }
 ];

@@ -9,7 +9,7 @@ import { CertificationsSection, PrinciplesSection } from './components/Credentia
 import ProjectsPage from './components/ProjectsPage';
 import PaddockLounge from './components/PaddockLounge';
 import AppFooter from './components/AppFooter';
-import CircuitWorld, { canUseWebGL } from './components/world/CircuitWorld';
+import GarageWorld, { canUseWebGL } from './components/world/GarageWorld';
 import { DEFAULT_PROJECT_ID } from './data/projects';
 import usePageEnter, { markFirstRenderDone } from './components/usePageEnter';
 import './styles/style.css';
@@ -20,21 +20,21 @@ function OverviewPage({ children }) {
   return <div className={`ui-wrap ui-page${enter}`}>{children}</div>;
 }
 
-/** List view: shown above the card overview when the 3D circuit is available. */
-function BackToCircuit({ onClick }) {
+/** List view: shown above the card overview when the 3D garage is available. */
+function BackToGarage({ onClick }) {
   const { t } = useLanguage();
   return (
     <div className="cw-list-back">
-      <span>{t('이 화면은 3D 서킷의 목록 보기입니다.', 'This is the list version of the 3D circuit.')}</span>
+      <span>{t('이 화면은 3D 개러지의 목록 보기입니다.', 'This is the list version of the 3D garage.')}</span>
       <button type="button" className="cw-btn cw-btn--primary" onClick={onClick}>
         <i className="fas fa-cube" aria-hidden="true"></i>
-        {t('3D 서킷으로 보기', 'Open the 3D Circuit')}
+        {t('3D 개러지로 보기', 'Open the 3D Garage')}
       </button>
     </div>
   );
 }
 
-// '#/overview' = 3D circuit, '#/list' = card overview, '#/projects?id=<project id>'
+// '#/overview' = 3D garage, '#/list' = card overview, '#/projects?id=<project id>'
 const readHash = () => {
   const hash = typeof window !== 'undefined' ? window.location.hash : '';
   const [path, query] = hash.split('?');
@@ -51,8 +51,8 @@ export default function App() {
 
   const [currentPage, setCurrentPage] = useState(() => readHash().page);
   const [selectedProjectId, setSelectedProjectId] = useState(() => readHash().id || DEFAULT_PROJECT_ID);
-  // When the reader comes back from a project, the circuit opens on that project's gate
-  const [circuitFocus, setCircuitFocus] = useState(null);
+  // When the reader comes back from a project, the garage opens on that project's screen
+  const [garageFocus, setGarageFocus] = useState(null);
 
   const latest = useRef({ page: currentPage, projectId: selectedProjectId });
   latest.current = { page: currentPage, projectId: selectedProjectId };
@@ -62,7 +62,7 @@ export default function App() {
     const handleHashChange = () => {
       const { page, id } = readHash();
       if (page === latest.current.page) return;
-      setCircuitFocus(latest.current.page === 'projects' && page === 'overview' ? latest.current.projectId : null);
+      setGarageFocus(latest.current.page === 'projects' && page === 'overview' ? latest.current.projectId : null);
       setCurrentPage(page);
       if (id) setSelectedProjectId(id);
     };
@@ -76,7 +76,7 @@ export default function App() {
   }, []);
 
   const navigateTo = (page, projectId) => {
-    setCircuitFocus(currentPage === 'projects' && page === 'overview' ? selectedProjectId : null);
+    setGarageFocus(currentPage === 'projects' && page === 'overview' ? selectedProjectId : null);
     setCurrentPage(page);
     if (projectId) setSelectedProjectId(projectId);
     if (page === 'projects') {
@@ -95,7 +95,7 @@ export default function App() {
     if (el) el.scrollIntoView({ block: 'start' });
   };
 
-  const showCircuit = currentPage === 'overview' && hasWebGL;
+  const showGarage = currentPage === 'overview' && hasWebGL;
   const showList = currentPage === 'list' || (currentPage === 'overview' && !hasWebGL);
 
   return (
@@ -107,14 +107,14 @@ export default function App() {
         onOpenTerminal={() => setIsTerminalOpen(true)}
         currentPage={currentPage === 'list' ? 'overview' : currentPage}
         onNavigate={navigateTo}
-        variant={showCircuit ? 'world' : 'default'}
+        variant={showGarage ? 'world' : 'default'}
       />
 
       <main className="app-container">
-        {showCircuit && (
-          <CircuitWorld
-            key={circuitFocus || 'circuit'}
-            focusProjectId={circuitFocus}
+        {showGarage && (
+          <GarageWorld
+            key={garageFocus || 'garage'}
+            focusProjectId={garageFocus}
             paused={isTerminalOpen}
             onOpenProject={(projectId) => navigateTo('projects', projectId)}
             onOpenList={() => navigateTo('list')}
@@ -125,7 +125,7 @@ export default function App() {
         {showList && (
           <>
             <OverviewPage>
-              {hasWebGL && <BackToCircuit onClick={() => navigateTo('overview')} />}
+              {hasWebGL && <BackToGarage onClick={() => navigateTo('overview')} />}
 
               {/* 1. Who I am */}
               <ProfileSection
