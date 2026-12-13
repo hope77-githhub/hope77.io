@@ -20,7 +20,7 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
-import { buildCar, warmerGeometry, warmerMaterial } from './garageCar';
+import { AXLE_Z, buildCar, warmerGeometry, warmerMaterial } from './garageCar';
 import { drawTeamName, TEAM_FULL } from './garageBrand';
 import { paintScreenBase, paintScreenScene } from './projectScreens';
 import { TRACK_POINTS } from './shanghaiTrack';
@@ -630,7 +630,7 @@ export function createGarageEngine({
       g.strokeRect(X(-1.7), Y(CAR_Z - 3.3), X(1.7) - X(-1.7), Y(CAR_Z + 3.3) - Y(CAR_Z - 3.3));
       g.fillStyle = 'rgba(244, 246, 248, 0.92)';
       for (const s of [-1, 1]) {
-        for (const wz of [1.8, -1.8]) g.fillRect(X(s * 1.2 - 0.2), Y(CAR_Z + wz) - 0.025 * ppm, 0.4 * ppm, 0.05 * ppm);
+        for (const wz of [AXLE_Z, -AXLE_Z]) g.fillRect(X(s * 1.2 - 0.2), Y(CAR_Z + wz) - 0.025 * ppm, 0.4 * ppm, 0.05 * ppm);
       }
       // the car number in the bay, ahead of the nose
       g.save();
@@ -832,7 +832,7 @@ export function createGarageEngine({
       endPlate.position.set(0, LB_Y + 0.18, z1 + 0.004);
       scene.add(endPlate);
       // coiled air lines: a helix from the box down towards each wheel, with the gun coupling at the end
-      for (const [x, z] of [[-0.66, CAR_Z + 1.8], [0.66, CAR_Z + 1.8], [-0.66, CAR_Z - 1.8], [0.66, CAR_Z - 1.8]]) {
+      for (const [x, z] of [[-0.66, CAR_Z + AXLE_Z], [0.66, CAR_Z + AXLE_Z], [-0.66, CAR_Z - AXLE_Z], [0.66, CAR_Z - AXLE_Z]]) {
         const pts = [];
         const turns = 15;
         for (let k = 0; k <= turns * 10; k++) {
@@ -1298,7 +1298,7 @@ export function createGarageEngine({
     blobMat.polygonOffset = true;
     blobMat.polygonOffsetFactor = -4;
     blobMat.polygonOffsetUnits = -8;
-    const blob = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 6.6).rotateX(-Math.PI / 2), blobMat);
+    const blob = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 6.3).rotateX(-Math.PI / 2), blobMat);
     blob.position.set(0, 0.002, CAR_Z + 0.05);
     blob.renderOrder = 1;
     scene.add(blob);
@@ -2456,10 +2456,61 @@ export function createGarageEngine({
     }
   };
 
+  // ------------------------------------------------------------------ the room in the car's paint
+  // The workshop photo lights the room, but gloss paint should mirror this garage: the light panels as
+  // streaks along the bodywork, the white walls, the floor. Once the photo is in (or given up on), the
+  // room is photographed from where the car stands, with the car taken out and every light at full, and
+  // that picture becomes the car's reflections. It is the photo's size, so no shader has to be rebuilt.
+  // On screen the light panels are held down so they do not dazzle; a real panel is many times brighter
+  // than the walls round it, so in the picture they are given that brightness back, and the clear coat
+  // carries them as the long white streaks a gloss car shows under a garage ceiling.
+  // The picture also lights the car softly from all round, so it is kept near the photo's strength there.
+  let carEnv = null;
+  const CAR_ENV = 0.45;
+  const PANEL_IN_PAINT = 8;
+  const captureCarEnv = (panel = PANEL_IN_PAINT) => {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const saved = {
+      leds: ledRows.map((m) => m.emissiveIntensity),
+      box: boxLed.emissiveIntensity,
+      rects: rectLights.map((l) => l.intensity),
+      spot: carSpot.intensity,
+      hemi: hemi.intensity
+    };
+    ledRows.forEach((m) => (m.emissiveIntensity = LED_ON * panel));
+    boxLed.emissiveIntensity = LED_ON * panel;
+    rectLights.forEach((l) => (l.intensity = RECT_FULL));
+    carSpot.intensity = SPOT_FULL;
+    hemi.intensity = HEMI_FULL;
+    car.visible = false;
+    // the floor keeps the reflection it has instead of drawing the room again for each side of the cube
+    const reflect = reflector?.onBeforeRender;
+    if (reflector) reflector.onBeforeRender = () => {};
+    carEnv = pmrem.fromScene(scene, 0, 0.05, 60, { size: 256, position: new THREE.Vector3(0, 0.75, CAR_Z) });
+    if (reflector) reflector.onBeforeRender = reflect;
+    car.visible = true;
+    ledRows.forEach((m, i) => (m.emissiveIntensity = saved.leds[i]));
+    boxLed.emissiveIntensity = saved.box;
+    rectLights.forEach((l, i) => (l.intensity = saved.rects[i]));
+    carSpot.intensity = saved.spot;
+    hemi.intensity = saved.hemi;
+    pmrem.dispose();
+    disposables.push(carEnv);
+    car.traverse((o) => {
+      if (!o.isMesh) return;
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+        if (!m?.isMeshStandardMaterial) continue;
+        m.envMap = carEnv.texture;
+        m.envMapIntensity = CAR_ENV;
+      }
+    });
+  };
+
   const tick = (now, dt) => {
     time += dt;
     skyUniforms.uTime.value = time;
     if (lensPass) lensPass.uniforms.uTime.value = time;
+    if (!carEnv && (envReady || performance.now() - sessionStart > 2500)) captureCarEnv();
     updateIntro(dt);
     updateStations(dt);
     updateScreens(dt);
@@ -2622,7 +2673,13 @@ export function createGarageEngine({
     /** Development only: the renderer and the lights, for tuning the look in the browser. */
     get dbg() {
       if (!import.meta.env.DEV) return undefined;
-      return { THREE, renderer, scene, camera, bloomPass, lensPass, hemi, flood, carSpot, rectLights, mats, panelBeams };
+      return { THREE, renderer, scene, camera, bloomPass, lensPass, hemi, flood, carSpot, rectLights, mats, panelBeams, car };
+    },
+    /** Development only: photographs the room into the car's paint again, the light panels at this brightness. */
+    recaptureCarEnv(panel) {
+      if (!import.meta.env.DEV) return;
+      if (carEnv) carEnv.dispose();
+      captureCarEnv(panel);
     },
     advance(seconds = 1) {
       let now = performance.now();

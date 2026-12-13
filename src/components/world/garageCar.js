@@ -1,5 +1,5 @@
 // Car #77 for the garage: a single-seater standing on its wheels, nobody in it.
-// Proportions follow the real cars: 3.6 m wheelbase, 2.0 m wide, 18-inch wheels with 720 mm tyres,
+// Proportions follow the 2026 cars: 3.4 m wheelbase, 1.9 m wide, 18-inch wheels on narrower tyres,
 // a long low nose on a four-element front wing, downwash sidepods over a deep undercut, a narrow
 // engine cover and a spoon rear wing whose tips roll down into the endplates (no beam wing, as in 2026).
 // Painted after the team's 2026 car (RB22): gloss cobalt blue that deepens where the bodywork turns
@@ -7,7 +7,9 @@
 // front-wing flaps, black rear wing and halo, and the number in a white roundel on the nose. The team's
 // name goes on the engine cover, nose and endplates (a fan's homage, in the site's typeface; see
 // garageBrand.js) and HOPE77 where the title sponsor would be; the team's logo artwork and the
-// sponsors' names are left off. Local axes: +z forward, +y up, the ground at y = 0.
+// sponsors' names are left off. Bare carbon is a 2x2 twill; the tyres carry their compound's name and
+// the bodywork the high-voltage sign every car has beside the cockpit. The paint's reflections are the
+// garage itself, photographed into it by garageEngine.js. Local axes: +z forward, +y up, the ground at y = 0.
 
 import * as THREE from 'three';
 import { drawTeamName } from './garageBrand';
@@ -20,6 +22,11 @@ const YELLOW = '#f5c22b';
 const ORANGE = '#ee7a1e';
 const GLOSS_BLACK = '#0c0d10';
 const UP = new THREE.Vector3(0, 1, 0);
+/** Front and rear axles stand this far ahead of and behind the car's middle (half the wheelbase). */
+export const AXLE_Z = 1.7;
+// The bodywork is drawn to the earlier, larger cars and drawn in to the 2026 size as a whole
+const SHRINK_X = 0.95;
+const SHRINK_Z = 0.944;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, v) => {
@@ -230,20 +237,45 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
   car.add(body);
   const wheels = [];
 
-  // gloss paint under a hard clear coat: the room's lights run along the bodywork in sharp streaks
-  const paint = (color, roughness = 0.34) =>
+  // gloss paint under a hard clear coat: the sharp reflections are the clear coat's, the colour coat
+  // beneath it only softly sheened
+  const paint = (color, roughness = 0.42) =>
     new THREE.MeshPhysicalMaterial({ color, roughness, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05 });
   const blue = paint(BLUE);
-  const glossBlack = paint(GLOSS_BLACK, 0.3);
+  const glossBlack = paint(GLOSS_BLACK, 0.38);
+  // carbon fibre: a 2x2 twill of flat tows, each a little brighter along its middle, the tows running
+  // across a shade lighter than those running along, as bare carbon looks under its resin. (Telling the
+  // light the fibres' direction instead turns some of the thin parts' shading to nonsense, which the bloom
+  // then spreads over the whole picture.)
+  const TOW = 16;
+  const WEAVE = 256;
+  const across = (i, j) => ((i + j) & 3) < 2;
   const carbonTex = (() => {
-    const [cv, g] = makeCanvas(128, 128);
-    g.fillStyle = '#121418';
-    g.fillRect(0, 0, 128, 128);
-    for (let y = 0; y < 128; y += 8) {
-      for (let x = 0; x < 128; x += 8) {
-        const flip = ((x + y) / 8) % 2;
-        g.fillStyle = flip ? '#1d2026' : '#0b0d10';
-        g.fillRect(x, y, flip ? 8 : 4, flip ? 4 : 8);
+    const [cv, g] = makeCanvas(WEAVE, WEAVE);
+    g.lineWidth = 1;
+    for (let j = 0; j < WEAVE / TOW; j++) {
+      for (let i = 0; i < WEAVE / TOW; i++) {
+        const x = i * TOW;
+        const y = j * TOW;
+        const a = across(i, j);
+        const grad = a ? g.createLinearGradient(x, y, x, y + TOW) : g.createLinearGradient(x, y, x + TOW, y);
+        grad.addColorStop(0, '#07080a');
+        grad.addColorStop(0.5, a ? '#22252b' : '#1b1e23');
+        grad.addColorStop(1, '#07080a');
+        g.fillStyle = grad;
+        g.fillRect(x, y, TOW, TOW);
+        g.strokeStyle = 'rgba(255, 255, 255, 0.035)';
+        for (let k = 3; k < TOW; k += 4) {
+          g.beginPath();
+          if (a) {
+            g.moveTo(x, y + k + 0.5);
+            g.lineTo(x + TOW, y + k + 0.5);
+          } else {
+            g.moveTo(x + k + 0.5, y);
+            g.lineTo(x + k + 0.5, y + TOW);
+          }
+          g.stroke();
+        }
       }
     }
     const tex = toTexture(cv);
@@ -253,10 +285,10 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
   const carbon = new THREE.MeshPhysicalMaterial({
     color: '#ffffff',
     map: carbonTex,
-    roughness: 0.32,
-    metalness: 0.2,
-    clearcoat: 0.8,
-    clearcoatRoughness: 0.2
+    roughness: 0.36,
+    metalness: 0.15,
+    clearcoat: 1,
+    clearcoatRoughness: 0.08
   });
   const black = new THREE.MeshStandardMaterial({ color: '#07080a', roughness: 0.7 });
   const metal = new THREE.MeshStandardMaterial({ color: '#9aa1a8', roughness: 0.25, metalness: 0.95 });
@@ -269,7 +301,9 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
     return m;
   };
   /** A suspension arm between two points: a flattened, aerofoil-like section, wide along the car. */
-  const arm = (a, b, w = 0.024, h = 0.008, mat = carbon, parent = car) => {
+  const susp = new THREE.Group(); // the wishbones and rods, drawn in with the bodywork
+  car.add(susp);
+  const arm = (a, b, w = 0.024, h = 0.008, mat = carbon, parent = susp) => {
     const A = new THREE.Vector3(...a);
     const B = new THREE.Vector3(...b);
     const geo = new THREE.CylinderGeometry(1, 1, 1, 10).scale(h, A.distanceTo(B), w);
@@ -407,6 +441,27 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
       g.textBaseline = 'middle';
       g.fillText('77', w / 2 - 4, h / 2 + w * 0.03);
     });
+    // the high-voltage warning every car carries beside the cockpit: a black bolt in a yellow triangle
+    const hazard = decalOf(128, 112, (g, w, h) => {
+      const tri = (inset) => {
+        g.beginPath();
+        g.moveTo(w / 2, 4 + inset * 1.6);
+        g.lineTo(w - 4 - inset * 1.4, h - 4 - inset * 0.7);
+        g.lineTo(4 + inset * 1.4, h - 4 - inset * 0.7);
+        g.closePath();
+        g.fill();
+      };
+      g.lineJoin = 'round';
+      g.fillStyle = '#111215';
+      tri(0);
+      g.fillStyle = YELLOW;
+      tri(8);
+      g.fillStyle = '#111215';
+      g.beginPath();
+      [[68, 36], [52, 66], [63, 66], [56, 92], [78, 58], [66, 58], [74, 36]].forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y)));
+      g.closePath();
+      g.fill();
+    });
     const img = lg.createImageData(TW, TH);
     const data = img.data;
     const rows = [];
@@ -465,6 +520,9 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
         } else if (nx > 0.5 && z < 2.62 && z > 2.22 && t > 3) {
           dc = noseWord;
           di = sampleDecal(noseWord, side > 0 ? (2.62 - z) / 0.4 : (z - 2.22) / 0.4, (0.27 - y) / 0.09);
+        } else if (nx > 0.55 && z < 0.68 && z > 0.56 && y > 0.42 && y < 0.53) {
+          dc = hazard;
+          di = sampleDecal(hazard, side > 0 ? (0.68 - z) / 0.12 : (z - 0.56) / 0.12, (0.53 - y) / 0.11);
         } else if (nx > 0.55 && z < 0.5 && z > -0.5) {
           dc = word;
           di = sampleDecal(word, side > 0 ? (0.5 - z) / 1.0 : (z + 0.5) / 1.0, (0.525 - y) / 0.175);
@@ -632,7 +690,14 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
       if (z > 0.7) p.setY(k, p.getY(k) + smooth(0.7, 1.38, z) * 0.085);
     }
     geo.computeVertexNormals();
-    const floorMat = new THREE.MeshPhysicalMaterial({ color: '#ffffff', map: carbonTex, roughness: 0.55, metalness: 0.1, clearcoat: 0.25, clearcoatRoughness: 0.5 });
+    const floorMat = new THREE.MeshPhysicalMaterial({
+      color: '#ffffff',
+      map: carbonTex,
+      roughness: 0.55,
+      metalness: 0.1,
+      clearcoat: 0.25,
+      clearcoatRoughness: 0.5
+    });
     floorMat.color.setScalar(0.55);
     add(geo, floorMat, 0, 0.06, 0);
     // edge wing curling up along each side of the floor
@@ -725,7 +790,7 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
   const wingMat = new THREE.MeshPhysicalMaterial({
     color: '#ffffff',
     vertexColors: true,
-    roughness: 0.34,
+    roughness: 0.42,
     metalness: 0,
     clearcoat: 1,
     clearcoatRoughness: 0.06,
@@ -905,6 +970,23 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
         g.fillStyle = YELLOW;
         for (const [a, b] of [[0.02, 0.14], [0.32, 0.64], [0.82, 0.98]]) g.fillRect(a * W, y0 + 1, (b - a) * W, 6);
       }
+      // the compound's name in the gaps, on both sidewalls. Seen from outside, the +x wall reads along the
+      // texture as drawn; the -x wall runs the other way round and upside down, so its word is turned half
+      // round. Widened, as a texel spans more of the sidewall across than up.
+      g.font = `800 17px ${font}`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillStyle = YELLOW;
+      for (const u of [0.23, 0.73]) {
+        for (const [y, turn] of [[H - 18, 0], [18, Math.PI]]) {
+          g.save();
+          g.translate(u * W, y);
+          g.rotate(turn);
+          g.scale(1.6, 1);
+          g.fillText('MEDIUM', 0, 1);
+          g.restore();
+        }
+      }
       const tex = toTexture(cv, { repeat: false });
       return new THREE.MeshStandardMaterial({ color: '#ffffff', map: tex, roughness: 0.82 });
     })();
@@ -930,8 +1012,8 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
       return pivot;
     };
     for (const s of [-1, 1]) {
-      wheelAt(s * 0.8, 1.8, 0.305, true);
-      wheelAt(s * 0.775, -1.8, 0.405, false);
+      wheelAt(s * 0.76, AXLE_Z, 0.28, true);
+      wheelAt(s * 0.736, -AXLE_Z, 0.375, false);
       // front: wishbones, pull rod and track rod to the chassis
       arm([s * 0.64, 0.5, 1.8], [s * 0.12, 0.38, 2.05]);
       arm([s * 0.64, 0.5, 1.8], [s * 0.17, 0.44, 1.55]);
@@ -949,5 +1031,7 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
     }
   }
 
+  body.scale.set(SHRINK_X, 1, SHRINK_Z);
+  susp.scale.set(SHRINK_X, 1, SHRINK_Z);
   return { car, body, wheels, rainLight, exhaust, wheel, wheelScreen, repaint };
 }
