@@ -1989,8 +1989,14 @@ export function createGarageEngine({
   buckets.clear();
 
   // ------------------------------------------------------------------ camera, controls and views
+  // From out on the lane. In a wide window, far enough back that every station in the room is in the
+  // picture; in a tall one the stations cannot all fit anyway (the sections bar names them), so closer to the car.
+  const PITLANE_WIDE = pose(4.6, 2.4, 9.8, -0.9, 0.85, -5.6);
+  const PITLANE_TALL = pose(3.2, 2.0, 5.6, -0.4, 0.8, -6.6);
   const VIEWS = {
-    pitlane: pose(4.4, 1.5, 4.6, -0.5, 1.0, -7.4),
+    get pitlane() {
+      return camera.aspect < 0.8 ? PITLANE_TALL : PITLANE_WIDE;
+    },
     inside: pose(-3.9, 2.3, -14.6, 1.2, 0.9, -2.5),
     top: pose(6.4, 4.6, -0.9, -0.6, 0.2, -8.2)
   };
@@ -2090,13 +2096,17 @@ export function createGarageEngine({
     }
   };
   resize();
-  // a new window shape needs a new distance to frame the wall or fill the view with a screen
+  // the pit-lane pose depends on the window's shape, which is known only now
+  if (first !== startPose) flyTo(VIEWS.pitlane, 0);
+  // a new window shape needs a new distance to frame the wall or fill the view with a screen, and a
+  // camera resting in the pit-lane view takes the pose for the new shape
   const refit = () => {
     if (tween) return;
     if (diving) {
       const e = projectScreens.find((s2) => s2.p.id === diving);
       if (e) flyTo(divePose(e), 0);
     } else if (focused === 'projects') flyTo(wallPose(), 0);
+    else if (!focused && view === 'pitlane' && introT > 50) flyTo(VIEWS.pitlane, 0);
   };
   const ro = new ResizeObserver(() => {
     resize();

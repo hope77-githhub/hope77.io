@@ -12,6 +12,10 @@ import avatar from '../../assets/images/profile/jahoon-jang-avatar.jpeg';
 
 const PROJECT_IDS = new Set(PROJECT_CARDS.map((p) => p.id));
 const PANEL_KINDS = new Set(['profile', 'career', 'certs', 'principles', 'paddock']);
+// The sections bar names every place in the garage, so nothing has to be found by turning the camera.
+// Same order as the 2D page: who I am, what I did, then the rest.
+const SECTION_ORDER = ['profile', 'career', 'projects', 'certs', 'principles', 'paddock', 'pitwall'];
+const SECTIONS = SECTION_ORDER.map((id) => STATIONS.find((s) => s.id === id)).filter(Boolean);
 const CAREER = (HISTORY_DATA.career || []).map(({ orgKo, orgEn, period }) => ({ orgKo, orgEn, period }));
 // how long the clicked thing moves before its panel opens over it
 const REACT_MS = 720;
@@ -451,46 +455,26 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
       </div>
 
       <div className="cw-top">
-        {/* Driver card: who this is */}
-        <aside className="cw-glass cw-driver" aria-labelledby="cw-name">
-          <div className="cw-driver-head">
-            <img className="cw-driver-avatar" src={avatar} alt="" width="44" height="44" />
-            <div>
-              <span className="cw-eyebrow">DRIVER #77 · {PROFILE.handle}</span>
-              <h1 className="cw-driver-name" id="cw-name">
-                {lang === 'en' ? PROFILE.nameEn : PROFILE.nameKo}
-                <small>{lang === 'en' ? PROFILE.nameKo : PROFILE.nameEn}</small>
-              </h1>
-            </div>
-          </div>
-          <p className="cw-driver-role">{t(PROFILE.roleKo, PROFILE.roleEn)}</p>
-          <p className="cw-driver-now">
-            <i className="fas fa-briefcase" aria-hidden="true"></i>
-            <span>{t(PROFILE.currentKo, PROFILE.currentEn)}</span>
-            <span className="cw-dim">
-              {PROFILE.currentSince} {t('현재', 'present')}
-            </span>
-          </p>
-          <p className="cw-driver-intro">{t(PROFILE.introKo, PROFILE.introEn)}</p>
-          <div className="cw-driver-actions">
-            <button type="button" className="cw-btn cw-btn--primary" onClick={() => activate('profile')}>
-              {t('프로필 보기', 'View Profile')}
-            </button>
-            <button type="button" className="cw-btn" onClick={() => activate('career')}>
-              {t('경력 · 연구 이력', 'Career & Research')}
-            </button>
-          </div>
-          <div className="cw-driver-links">
-            <a href={`mailto:${PROFILE.email}`}>
-              <i className="fas fa-envelope" aria-hidden="true"></i>
-              <span>{PROFILE.email}</span>
-            </a>
-            <a href={PROFILE.github} target="_blank" rel="noopener noreferrer">
-              <i className="fab fa-github" aria-hidden="true"></i>
-              <span>GitHub</span>
-            </a>
-          </div>
-        </aside>
+        {/* Every section by name: the same places the labels in the room point at */}
+        <nav className="cw-glass cw-sections" aria-label={t('개러지 구역', 'Garage sections')}>
+          {SECTIONS.map((s) => {
+            const on = s.id === 'projects' ? projectsOpen : station === s.id;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                className={`cw-section${on ? ' is-on' : ''}${hoverId === s.id ? ' is-hover' : ''}`}
+                onClick={() => (s.id === 'projects' && projectsOpen ? closeProjects() : activate(s.id))}
+                aria-pressed={on}
+                {...hoverProps(s.id)}
+              >
+                <i className={s.icon} aria-hidden="true"></i>
+                <span>{t(s.labelKo, s.labelEn)}</span>
+                {s.id === 'projects' && <b className="cw-section-count">{PROJECT_CARDS.length}</b>}
+              </button>
+            );
+          })}
+        </nav>
 
         {/* View controls */}
         <div className="cw-controls">
@@ -564,94 +548,67 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
             </ol>
           </nav>
         ) : (
-          /* How to explore, and the way to the projects */
-          <section className="cw-glass cw-project" aria-label={t('개러지 안내', 'About the garage')}>
-            <div className="cw-project-cta">
+          /* Driver card, set low like a broadcast caption so it covers floor, not the things in the room */
+          <aside className="cw-glass cw-driver" aria-labelledby="cw-name">
+            <div className="cw-driver-head">
+              <img className="cw-driver-avatar" src={avatar} alt="" width="44" height="44" />
               <div>
-                <span className="cw-eyebrow">PROJECTS · {PROJECT_CARDS.length}</span>
-                <p>{t('뒤쪽 벽 화면 6개가 제 프로젝트입니다.', 'The six screens on the back wall are my projects.')}</p>
+                <span className="cw-eyebrow">DRIVER #77 · {PROFILE.handle}</span>
+                <h1 className="cw-driver-name" id="cw-name">
+                  {lang === 'en' ? PROFILE.nameEn : PROFILE.nameKo}
+                  <small>{lang === 'en' ? PROFILE.nameKo : PROFILE.nameEn}</small>
+                </h1>
               </div>
-              <button type="button" className="cw-btn cw-btn--primary" onClick={openProjects}>
-                <i className="fas fa-display" aria-hidden="true"></i>
-                {t('프로젝트 보기', 'See projects')}
-              </button>
             </div>
-            <p className="cw-hint">
-              {t(
-                '헬멧·보드·트로피장·헤드셋·시뮬레이터·피트월은 누르면 움직이면서 열립니다.',
-                'The helmet, board, trophy cabinet, headset, sim rig and pit wall move when you click them, then open.'
-              )}
+            <p className="cw-driver-role">{t(PROFILE.roleKo, PROFILE.roleEn)}</p>
+            <p className="cw-driver-now">
+              <i className="fas fa-briefcase" aria-hidden="true"></i>
+              <span>{t(PROFILE.currentKo, PROFILE.currentEn)}</span>
               <span className="cw-dim">
-                {touch
-                  ? t('차를 누르면 시동이 걸립니다 · 한 손가락 회전 · 두 손가락 확대·이동', 'Tap the car to fire it up · one finger to rotate · two to zoom and move')
-                  : t('차를 누르면 시동이 걸립니다 · 드래그 회전 · 휠 확대 · 오른쪽 드래그 이동', 'Click the car to fire it up · drag to rotate · scroll to zoom · right-drag to move')}
+                {PROFILE.currentSince} {t('현재', 'present')}
               </span>
-              <span className="cw-dim cw-fan">
+            </p>
+            <p className="cw-driver-intro">{t(PROFILE.introKo, PROFILE.introEn)}</p>
+            <div className="cw-driver-links">
+              <a href={`mailto:${PROFILE.email}`}>
+                <i className="fas fa-envelope" aria-hidden="true"></i>
+                <span>{PROFILE.email}</span>
+              </a>
+              <a href={PROFILE.github} target="_blank" rel="noopener noreferrer">
+                <i className="fab fa-github" aria-hidden="true"></i>
+                <span>GitHub</span>
+              </a>
+            </div>
+            <p className="cw-driver-foot">
+              <span className="cw-driver-how">
+                {touch
+                  ? t('한 손가락 회전 · 두 손가락 확대·이동 · 차를 누르면 시동', 'One finger to rotate · two to zoom and move · tap the car to fire it up')
+                  : t('드래그 회전 · 휠 확대 · 오른쪽 드래그 이동 · 차를 누르면 시동', 'Drag to rotate · scroll to zoom · right-drag to move · click the car to fire it up')}
+              </span>
+              <span className="cw-fan">
                 {t('Red Bull Racing 팬으로서 만든 비공식 작업이며, 팀과는 관계가 없습니다.', 'An unofficial fan tribute, not affiliated with Red Bull Racing.')}
               </span>
             </p>
-          </section>
+          </aside>
         )}
 
-        {/* Garage telemetry: the engine, and the next tyre set warming by the wall */}
+        {/* The engine: one line, the rpm and a button to fire it up */}
         <div className="cw-glass cw-hud" hidden={projectsOpen}>
-          <div className="cw-hud-head" aria-hidden="true">
-            <span className="cw-live" />
-            <span>GARAGE</span>
-            <span className="cw-dim">#77 · FP1</span>
+          <span className="cw-live" aria-hidden="true" />
+          <div className="cw-hud-speed" aria-hidden="true">
+            <b ref={hudRef('rpm')}>0</b>
+            <small>rpm</small>
           </div>
-          <div className="cw-hud-main" aria-hidden="true">
-            <div className="cw-hud-speed">
-              <b ref={hudRef('rpm')}>0</b>
-              <small>rpm</small>
-            </div>
-            <div className="cw-hud-gear">
-              <small>ENGINE</small>
-              <b className="cw-hud-engine" ref={hudRef('engine')} data-on="0">
-                OFF
-              </b>
-            </div>
-          </div>
-          <div className="cw-hud-bars" aria-hidden="true">
-            <div className="cw-bar cw-bar--rpm">
-              <span>RPM</span>
-              <i>
-                <em ref={hudRef('rpmBar')} />
-              </i>
-            </div>
-          </div>
-          <div className="cw-hud-tyres" aria-hidden="true">
-            <span className="cw-dim">{t('다음 세트 · 워머', 'NEXT SET · WARMERS')}</span>
-            <div className="cw-tyre-grid">
-              <span>
-                FL <b ref={hudRef('tFL')}>80.0°</b>
-              </span>
-              <span>
-                FR <b ref={hudRef('tFR')}>80.0°</b>
-              </span>
-              <span>
-                RL <b ref={hudRef('tRL')}>80.0°</b>
-              </span>
-              <span>
-                RR <b ref={hudRef('tRR')}>80.0°</b>
-              </span>
-            </div>
-          </div>
-          <div className="cw-hud-rows" aria-hidden="true">
-            <span>
-              SESSION <b ref={hudRef('clock')}>60:00</b>
-            </span>
-            <span>
-              AIR <b>22°C</b>
-            </span>
-            <span>
-              TRACK <b>31°C</b>
-            </span>
-          </div>
+          <b className="cw-hud-engine" ref={hudRef('engine')} data-on="0" aria-hidden="true">
+            OFF
+          </b>
           <button type="button" className="cw-btn cw-hud-fire" onClick={() => activate('car')}>
             <i className="fas fa-power-off" aria-hidden="true"></i>
             {t('시동 걸기', 'Fire up')}
           </button>
+          <i className="cw-hud-rpm" aria-hidden="true">
+            <em ref={hudRef('rpmBar')} />
+          </i>
         </div>
       </div>
 

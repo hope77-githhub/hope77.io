@@ -229,11 +229,99 @@ html.is-world body {
 }
 
 /* --------------------------------------------------------------------------
-   Driver card
+   Sections bar: every place in the garage by name, top left under the top bar
+   -------------------------------------------------------------------------- */
+.cw-sections {
+    display: flex;
+    gap: 2px;
+    min-width: 0;
+    padding: 4px;
+    border-radius: 999px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+}
+
+.cw-sections::-webkit-scrollbar {
+    display: none;
+}
+
+.cw-section {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 7px;
+    min-height: 34px;
+    padding: 0 13px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--cw-ink-2);
+    font: 600 13px/1 var(--font-sans);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 160ms ease-out, color 160ms ease-out, transform 160ms var(--cw-ease);
+}
+
+.cw-section i {
+    font-size: 12px;
+    color: var(--cw-dim);
+    transition: color 160ms ease-out;
+}
+
+/* hovering the thing in the room lights up its name here too */
+.cw-section.is-hover:not(.is-on) {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.cw-section.is-on {
+    background: var(--cw-blue-strong);
+    color: #fff;
+}
+
+.cw-section.is-on i,
+.cw-section.is-hover i {
+    color: #fff;
+}
+
+.cw-section:active {
+    transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .cw-section:not(.is-on):hover {
+        color: #fff;
+        background: rgba(255, 255, 255, 0.08);
+    }
+
+    .cw-section:not(.is-on):hover i {
+        color: #fff;
+    }
+}
+
+.cw-section-count {
+    display: inline-grid;
+    place-items: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.cw-section.is-on .cw-section-count {
+    background: rgba(255, 255, 255, 0.22);
+}
+
+/* --------------------------------------------------------------------------
+   Driver card: bottom left, like a broadcast caption
    -------------------------------------------------------------------------- */
 .cw-driver {
-    width: 340px;
-    padding: 20px;
+    width: 360px;
+    padding: 18px 20px;
 }
 
 .cw-driver-head {
@@ -295,12 +383,6 @@ html.is-world body {
     color: var(--cw-ink-2);
 }
 
-.cw-driver-actions {
-    display: flex;
-    gap: 8px;
-    margin-top: 16px;
-}
-
 .cw-driver-links {
     display: flex;
     gap: 16px;
@@ -319,6 +401,25 @@ html.is-world body {
 
 .cw-driver-links a:hover {
     color: var(--cw-ink);
+}
+
+/* how to move around, and the fan-work note */
+.cw-driver-foot {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 14px 0 0;
+    padding-top: 12px;
+    border-top: 1px solid var(--cw-line);
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--cw-dim);
+    word-break: keep-all;
+}
+
+.cw-fan {
+    font-size: 11.5px;
+    opacity: 0.8;
 }
 
 /* --------------------------------------------------------------------------
@@ -356,8 +457,9 @@ html.is-world body {
     transition: background-color 160ms ease-out, color 160ms ease-out, transform 160ms var(--cw-ease);
 }
 
+/* quieter than the sections bar: this only turns the camera, it does not open anything */
 .cw-seg-btn.is-on {
-    background: var(--cw-blue-strong);
+    background: rgba(255, 255, 255, 0.16);
     color: #fff;
 }
 
@@ -370,33 +472,6 @@ html.is-world body {
         color: #fff;
         background: rgba(255, 255, 255, 0.08);
     }
-}
-
-/* --------------------------------------------------------------------------
-   Project card
-   -------------------------------------------------------------------------- */
-.cw-project {
-    width: 380px;
-    padding: 16px 18px 18px;
-}
-
-.cw-hint {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin: 14px 0 0;
-    font-size: 14px;
-    line-height: 1.55;
-    color: var(--cw-ink-2);
-}
-
-.cw-hint .cw-dim {
-    font-size: 12.5px;
-}
-
-.cw-hint .cw-fan {
-    font-size: 11.5px;
-    opacity: 0.75;
 }
 
 .cw-status {
@@ -421,30 +496,22 @@ html.is-world body {
 }
 
 /* --------------------------------------------------------------------------
-   Telemetry
+   Engine readout: one line, bottom right
    -------------------------------------------------------------------------- */
 .cw-hud {
-    width: 284px;
-    padding: 14px 16px 14px;
-    font-family: var(--font-mono);
-}
-
-.cw-hud-head {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    color: var(--cw-ink-2);
-}
-
-.cw-hud-head .cw-dim {
-    margin-left: auto;
+    gap: 12px;
+    padding: 7px 7px 7px 16px;
+    border-radius: 999px;
+    overflow: hidden;
+    font-family: var(--font-mono);
 }
 
 .cw-live {
     position: relative;
+    flex: none;
     width: 8px;
     height: 8px;
     border-radius: 50%;
@@ -461,95 +528,46 @@ html.is-world body {
     animation: live-pulse 1.4s cubic-bezier(0.23, 1, 0.32, 1) infinite;
 }
 
-.cw-hud-main {
+.cw-hud-speed {
     display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    margin-top: 8px;
+    align-items: baseline;
 }
 
+/* wide enough for 12,000 so the line does not jump while the engine revs */
 .cw-hud-speed b {
-    font-size: 40px;
+    display: inline-block;
+    min-width: 6ch;
+    font-size: 20px;
     font-weight: 700;
     line-height: 1;
+    text-align: right;
     color: #fff;
     font-variant-numeric: tabular-nums;
 }
 
 .cw-hud-speed small {
-    margin-left: 6px;
-    font-size: 12px;
+    margin-left: 5px;
+    font-size: 11px;
     color: var(--cw-dim);
 }
 
-.cw-hud-gear {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    min-width: 48px;
-    padding: 4px 8px 6px;
-    border: 1px solid var(--cw-line);
-    border-radius: 10px;
-}
-
-.cw-hud-gear small {
-    font-size: 9.5px;
-    letter-spacing: 0.1em;
-    color: var(--cw-dim);
-}
-
-.cw-hud-gear b {
-    font-size: 22px;
-    line-height: 1.1;
-    color: var(--cw-amber);
-}
-
-.cw-hud-bars {
-    display: grid;
-    gap: 6px;
-    margin-top: 12px;
-}
-
-.cw-bar {
-    display: grid;
-    grid-template-columns: 30px 1fr;
-    align-items: center;
-    gap: 8px;
-    font-size: 10.5px;
-    color: var(--cw-dim);
-}
-
-.cw-bar i {
-    display: block;
-    height: 6px;
-    border-radius: 3px;
-    background: rgba(255, 255, 255, 0.07);
+.cw-hud-rpm {
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    bottom: 3px;
+    height: 2px;
+    border-radius: 1px;
+    background: rgba(255, 255, 255, 0.06);
     overflow: hidden;
 }
 
-.cw-bar em {
+.cw-hud-rpm em {
     display: block;
     height: 100%;
-    background: var(--cw-green);
+    background: linear-gradient(90deg, var(--cw-green) 0%, var(--cw-green) 62%, var(--cw-amber) 80%, var(--cw-red) 100%);
     transform: scaleX(0);
     transform-origin: left center;
-}
-
-.cw-hud-rows {
-    display: flex;
-    justify-content: space-between;
-    margin-top: 12px;
-    font-size: 10.5px;
-    color: var(--cw-dim);
-}
-
-.cw-hud-rows b {
-    display: block;
-    margin-top: 2px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--cw-ink);
-    font-variant-numeric: tabular-nums;
 }
 
 /* --------------------------------------------------------------------------
@@ -949,25 +967,22 @@ html.is-world body {
 /* --------------------------------------------------------------------------
    Smaller screens
    -------------------------------------------------------------------------- */
+/* short windows: the driver card keeps the name, the role and the notes, so it stays on the floor */
 @media (max-height: 820px) and (min-width: 761px) {
-    .cw-driver-intro,
-    .cw-driver-links {
+    .cw-driver-intro {
         display: none;
     }
 }
 
 @media (max-height: 700px) and (min-width: 761px) {
-    .cw-driver-now {
-        display: none;
-    }
-
-    .cw-hud-bars {
+    .cw-driver-now,
+    .cw-driver-links,
+    .cw-driver-how {
         display: none;
     }
 }
 
 @media (max-width: 1180px) {
-
     .cw-seg-btn span {
         display: none;
     }
@@ -979,15 +994,7 @@ html.is-world body {
     }
 
     .cw-driver {
-        width: 310px;
-    }
-
-    .cw-project {
-        width: 350px;
-    }
-
-    .cw-hud {
-        width: 250px;
+        width: 330px;
     }
 
     .cw-controls .cw-chip span {
@@ -1001,8 +1008,13 @@ html.is-world body {
     }
 }
 
-@media (max-width: 960px) and (min-width: 761px) {
-    .cw-hud-bars {
+/* the names alone, so all seven still fit on one line */
+@media (max-width: 1100px) and (min-width: 761px) {
+    .cw-section {
+        padding: 0 11px;
+    }
+
+    .cw-section > i {
         display: none;
     }
 }
@@ -1012,14 +1024,29 @@ html.is-world body {
         --cw-gap: 10px;
     }
 
+    /* phones: the sections bar on its own line, scrolling sideways; the view switch under it */
     .cw-top {
         top: calc(var(--ui-topbar-h) + 8px);
+        flex-direction: column;
+        align-items: stretch;
         gap: 8px;
     }
 
+    .cw-sections {
+        -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+        mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+    }
+
+    .cw-section {
+        min-height: 36px;
+        padding: 0 12px;
+    }
+
+    .cw-controls {
+        align-self: flex-end;
+    }
+
     .cw-driver {
-        flex: 1;
-        min-width: 0;
         width: auto;
         padding: 12px 14px;
         border-radius: 16px;
@@ -1047,21 +1074,13 @@ html.is-world body {
     .cw-driver-now,
     .cw-driver-intro,
     .cw-driver-links,
-    .cw-driver-actions .cw-btn:not(.cw-btn--primary) {
+    .cw-driver-how {
         display: none;
     }
 
-    .cw-driver-actions {
+    .cw-driver-foot {
         margin-top: 10px;
-    }
-
-    .cw-driver-actions .cw-btn {
-        min-height: 34px;
-        font-size: 13px;
-    }
-
-    .cw-controls {
-        flex-direction: column;
+        padding-top: 8px;
     }
 
     .cw-bottom {
@@ -1070,56 +1089,9 @@ html.is-world body {
         gap: 8px;
     }
 
+    /* the car itself is the button on a phone: tap it to fire it up */
     .cw-hud {
-        order: -1;
-        width: auto;
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        padding: 8px 14px;
-        border-radius: 14px;
-    }
-
-    .cw-hud-head,
-.cw-hud-bars,
-.cw-hud-rows span:nth-child(3) {
         display: none;
-    }
-
-    .cw-hud-main {
-        margin: 0;
-        gap: 10px;
-    }
-
-    .cw-hud-speed b {
-        font-size: 22px;
-    }
-
-    .cw-hud-gear {
-        min-width: 0;
-        padding: 2px 6px;
-        border-radius: 8px;
-    }
-
-    .cw-hud-gear small {
-        display: none;
-    }
-
-    .cw-hud-gear b {
-        font-size: 15px;
-    }
-
-    .cw-hud-rows {
-        margin: 0;
-        gap: 12px;
-    }
-
-    .cw-project {
-        width: auto;
-        max-height: 46vh;
-        overflow-y: auto;
-        padding: 12px 14px 14px;
-        border-radius: 16px;
     }
 
     .cw-tag {
@@ -1194,82 +1166,38 @@ html.is-world body {
 }
 
 /* --------------------------------------------------------------------------
-   Garage: engine and tyre warmers in the HUD, the fire-up button
+   Garage: the engine state and the fire-up button in the readout
    -------------------------------------------------------------------------- */
 .cw-hud-engine {
-    font-size: 16px !important;
+    font-size: 13px;
+    font-weight: 700;
     letter-spacing: 0.06em;
-    color: var(--cw-dim) !important;
+    color: var(--cw-dim);
     transition: color 160ms ease-out;
 }
 
 .cw-hud-engine[data-on='1'] {
-    color: var(--cw-green) !important;
-}
-
-.cw-bar--rpm em {
-    background: linear-gradient(90deg, var(--cw-green) 0%, var(--cw-green) 62%, var(--cw-amber) 80%, var(--cw-red) 100%);
-    background-size: 284px 100%;
-}
-
-.cw-hud-tyres {
-    margin-top: 12px;
-    font-size: 10.5px;
-    color: var(--cw-dim);
-}
-
-.cw-tyre-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 4px 12px;
-    margin-top: 6px;
-}
-
-.cw-tyre-grid span {
-    display: flex;
-    justify-content: space-between;
-    padding: 4px 8px;
-    border: 1px solid var(--cw-line);
-    border-radius: 8px;
-}
-
-.cw-tyre-grid b {
-    font-weight: 600;
-    color: var(--cw-amber);
-    font-variant-numeric: tabular-nums;
+    color: var(--cw-green);
 }
 
 .cw-hud-fire {
-    width: 100%;
-    justify-content: center;
-    gap: 8px;
-    margin-top: 12px;
+    min-height: 34px;
+    padding: 0 14px;
+    border-radius: 999px;
 }
 
 .cw-pin--screen .cw-tag {
     padding: 0;
 }
 
-@media (max-width: 960px) and (min-width: 761px) {
-    .cw-garage .cw-hud-tyres {
-        display: none;
-    }
-}
-
-@media (max-height: 760px) and (min-width: 761px) {
-    .cw-garage .cw-hud-tyres,
-    .cw-garage .cw-hud-rows {
-        display: none;
-    }
-}
-
-/* While a panel is open, the cards step aside so the thing that was clicked stays in view beside it */
-.cw-garage .cw-driver,
+/* While a panel is open, the cards and the sections bar step aside so the thing that was clicked stays
+   in view beside it (the panel has its own way back) */
+.cw-garage .cw-sections,
 .cw-garage .cw-bottom {
     transition: opacity 200ms ease-out;
 }
 
-.cw-garage.has-panel .cw-driver,
+.cw-garage.has-panel .cw-sections,
 .cw-garage.has-panel .cw-bottom {
     opacity: 0;
     pointer-events: none;
@@ -1279,60 +1207,16 @@ html.is-world body {
     background: rgba(3, 5, 10, 0.22);
 }
 
-@media (max-width: 760px) {
-    .cw-garage .cw-hud-rows,
-    .cw-garage .cw-hud-fire {
-        display: none;
-    }
-
-    .cw-garage .cw-hud-tyres {
-        margin-top: 0;
-    }
-}
-
 /* --------------------------------------------------------------------------
    Projects: the way to the wall, the list under it, and inside a screen
    -------------------------------------------------------------------------- */
-.cw-project-cta {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-}
-
-.cw-project-cta p {
-    margin: 6px 0 0;
-    font-size: 14px;
-    font-weight: 600;
-    line-height: 1.45;
-    color: var(--cw-ink);
-    word-break: keep-all;
-}
-
-.cw-project-cta .cw-btn {
-    flex: none;
-}
-
-.cw-project .cw-project-cta + .cw-hint {
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1px solid var(--cw-line);
-}
-
 .cw-hud[hidden] {
     display: none !important;
 }
 
-/* looking at the wall: the driver card and the labels in the room step aside */
-.cw-driver,
+/* looking at the wall: the labels in the room step aside */
 .cw-labels {
     transition: opacity 240ms ease-out, transform 240ms var(--cw-ease);
-}
-
-.cw-root.is-projects .cw-driver {
-    opacity: 0;
-    transform: translateY(-8px);
-    pointer-events: none;
 }
 
 .cw-root.is-projects .cw-labels,
@@ -1868,15 +1752,6 @@ html.is-world body {
         display: none;
     }
 
-    .cw-project-cta p {
-        font-size: 13px;
-    }
-
-    .cw-project .cw-project-cta + .cw-hint {
-        margin-top: 10px;
-        padding-top: 10px;
-    }
-
     .cw-dive-back {
         height: 36px;
         padding: 0 12px;
@@ -1988,10 +1863,11 @@ html.is-world body {
     }
 }
 
+/* under the sections bar */
 .cw-slow {
     position: absolute;
     z-index: 4;
-    top: calc(var(--ui-topbar-h) + 16px);
+    top: calc(var(--ui-topbar-h) + 72px);
     left: 50%;
     display: flex;
     align-items: center;
@@ -2040,7 +1916,7 @@ html.is-world body {
 
 @media (max-width: 760px) {
     .cw-slow {
-        top: calc(var(--ui-topbar-h) + 8px);
+        top: calc(var(--ui-topbar-h) + 108px);
         gap: 10px;
         padding: 10px 8px 10px 12px;
     }
