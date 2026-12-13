@@ -1,10 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useLanguage } from '../../context/LanguageContext';
 import { PROFILE, CERTIFICATIONS } from '../../data/profileData';
 import { HISTORY_DATA } from '../../data/historyData';
 import { PROJECT_CARDS } from '../../data/projects';
 import { STATIONS } from './garageData';
 import WorldPanel, { PANEL_EXIT_MS } from './WorldPanel';
+import ProjectDive, { DIVE_EXIT_MS, DIVE_FADE_MS } from './ProjectDive';
+import { toneOf } from './projectScreens';
 import avatar from '../../assets/images/profile/jahoon-jang-avatar.jpeg';
 
 const PROJECT_IDS = new Set(PROJECT_CARDS.map((p) => p.id));
@@ -12,6 +15,7 @@ const PANEL_KINDS = new Set(['profile', 'career', 'certs', 'principles', 'paddoc
 const CAREER = (HISTORY_DATA.career || []).map(({ orgKo, orgEn, period }) => ({ orgKo, orgEn, period }));
 // how long the clicked thing moves before its panel opens over it
 const REACT_MS = 720;
+const pad2 = (n) => String(n).padStart(2, '0');
 
 const VIEWS = [
   { id: 'pitlane', icon: 'fas fa-road', ko: '피트레인', en: 'Pit lane', title: ['피트레인에서 본 개러지', 'The garage from the pit lane'] },
@@ -30,22 +34,33 @@ export function canUseWebGL() {
 }
 
 /**
- * The overview as one 3D room: the #77 team garage at Shanghai. The screens on the data wall are the
- * projects; the helmet, the run-plan board, the trophy cabinet, the radio headset, the sim rig and the
- * pit wall stand open the rest of the portfolio. Everything moves when it is clicked.
+ * The overview as one 3D room: the #77 team garage at Shanghai. The six screens on the back wall are the
+ * projects, each playing a small animation of what it does: the Projects button takes the camera to the
+ * wall, and a screen (or its row in the list) flies the camera into it, where the project opens. The
+ * helmet, the run-plan board, the trophy cabinet, the radio headset, the sim rig and the pit wall stand
+ * open the rest of the portfolio. Everything moves when it is clicked.
  */
 export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, focusProjectId, paused = false }) {
   const { t, lang } = useLanguage();
   const hostRef = useRef(null);
+  const rootRef = useRef(null);
   const engineRef = useRef(null);
   const labelEls = useRef(new Map());
   const labelRefCache = useRef({});
   const hud = useRef({});
 
+  // back from a project's page: the garage opens on the wall of screens
+  const returning = Boolean(focusProjectId && PROJECT_IDS.has(focusProjectId));
   const [status, setStatus] = useState('loading');
   const [hoverId, setHoverId] = useState(null);
-  const [selectedId, setSelectedId] = useState(focusProjectId && PROJECT_IDS.has(focusProjectId) ? focusProjectId : null);
   const [station, setStation] = useState(null); // the thing that was clicked and is now showing itself
+  // the projects: looking at the wall, flying into a screen, inside one
+  const [projectsOpen, setProjectsOpen] = useState(returning);
+  const [recentId, setRecentId] = useState(returning ? focusProjectId : null);
+  const [diving, setDiving] = useState(null);
+  const [diveId, setDiveId] = useState(null);
+  const [diveLeaving, setDiveLeaving] = useState(false);
+  const diveTimers = useRef([]);
   const [panel, setPanel] = useState(null);
   const [panelClosing, setPanelClosing] = useState(false);
   const [view, setView] = useState('pitlane');
@@ -70,44 +85,102 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
     setPanel(kind);
   }, []);
 
-  const closePanel = useCallback(() => {
+  /** Takes the panel away without moving the camera (something else is about to move it). */
+  const hidePanel = useCallback(() => {
     clearTimeout(closeTimer.current);
     clearTimeout(openTimer.current);
     setPanelClosing(true);
-    setStation(null);
-    engineRef.current?.focus(null);
     closeTimer.current = setTimeout(() => {
       setPanel(null);
       setPanelClosing(false);
     }, PANEL_EXIT_MS);
   }, []);
 
+  const closePanel = useCallback(() => {
+    hidePanel();
+    setStation(null);
+    engineRef.current?.focus(null);
+  }, [hidePanel]);
+
   useEffect(
     () => () => {
       clearTimeout(closeTimer.current);
       clearTimeout(openTimer.current);
+      diveTimers.current.forEach(clearTimeout);
     },
     []
   );
 
-  // ---------------------------------------------------------------- selection
-  const selectProject = useCallback((id) => {
+  // ---------------------------------------------------------------- projects
+  /** The camera goes to the wall of screens, and the list of projects comes up under it. */
+  const openProjects = useCallback(() => {
     clearTimeout(openTimer.current);
+    if (panel) hidePanel();
     setStation(null);
-    setSelectedId(id);
-    engineRef.current?.focus(id);
-  }, []);
+    setProjectsOpen(true);
+    engineRef.current?.focus('projects');
+  }, [panel, hidePanel]);
 
-  const clearProject = useCallback(() => {
-    setSelectedId(null);
+  const closeProjects = useCallback(() => {
+    setProjectsOpen(false);
+    setHoverId(null);
     engineRef.current?.focus(null);
   }, []);
+
+  /** The camera flies into the project's screen; when the screen fills the window, the project opens in it. */
+  const diveInto = useCallback(
+    (id) => {
+      const engine = engineRef.current;
+      if (!engine || !PROJECT_IDS.has(id) || diving || diveId) return;
+      clearTimeout(openTimer.current);
+      if (panel) hidePanel();
+      setStation(null);
+      setProjectsOpen(true);
+      setRecentId(id);
+      setHoverId(null);
+      setDiving(id);
+      engine.enterScreen(id, {
+        onArrive: () => {
+          setDiving(null);
+          setDiveId(id);
+        }
+      });
+    },
+    [diving, diveId, panel, hidePanel]
+  );
+
+  /** Out of the screen: the picture grows back to the screen, the view fades into the garage, the camera pulls back. */
+  const surface = useCallback(() => {
+    if (!diveId || diveLeaving) return;
+    setDiveLeaving(true);
+    const wait = reducedMotion ? 0 : DIVE_EXIT_MS;
+    diveTimers.current.push(setTimeout(() => engineRef.current?.leaveScreen(), wait));
+    diveTimers.current.push(
+      setTimeout(() => {
+        setDiveId(null);
+        setDiveLeaving(false);
+      }, wait + (reducedMotion ? 0 : DIVE_FADE_MS))
+    );
+  }, [diveId, diveLeaving, reducedMotion]);
+
+  /** The next or previous project, without leaving: the camera moves to that screen behind the view. */
+  const diveStep = useCallback(
+    (dir) => {
+      if (!diveId || diveLeaving) return;
+      const i = PROJECT_CARDS.findIndex((p) => p.id === diveId);
+      const next = PROJECT_CARDS[(i + dir + PROJECT_CARDS.length) % PROJECT_CARDS.length];
+      setDiveId(next.id);
+      setRecentId(next.id);
+      engineRef.current?.enterScreen(next.id, { instant: true });
+    },
+    [diveId, diveLeaving]
+  );
 
   /** The thing moves first (the camera goes to it), then its panel opens. */
   const showStation = useCallback(
     (id, then) => {
       clearTimeout(openTimer.current);
-      setSelectedId(null);
+      setProjectsOpen(false);
       setStation(id);
       engineRef.current?.focus(id);
       openTimer.current = setTimeout(then, reducedMotion ? 0 : REACT_MS);
@@ -117,10 +190,11 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
 
   const activate = useCallback(
     (id) => {
-      if (!id) return;
+      if (!id || diving || diveId) return;
       if (PROJECT_IDS.has(id)) {
-        if (panel) closePanel();
-        selectProject(id);
+        diveInto(id);
+      } else if (id === 'projects') {
+        openProjects();
       } else if (id === 'car') {
         engineRef.current?.fireUp();
       } else if (id === 'pitwall') {
@@ -129,7 +203,7 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
         showStation(id, () => openPanel(id));
       }
     },
-    [panel, closePanel, selectProject, showStation, onOpenPitWall, openPanel]
+    [diving, diveId, diveInto, openProjects, showStation, onOpenPitWall, openPanel]
   );
 
   // The engine is created once; it calls back through this ref so it always sees fresh state
@@ -162,9 +236,9 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
         if (import.meta.env.DEV) window.__garage = engine;
         labelEls.current.forEach((el, id) => engine.bindLabel(id, el));
         engine.bindHud(hud.current);
-        if (focusProjectId && PROJECT_IDS.has(focusProjectId)) {
+        if (returning) {
           engine.skipIntro();
-          engine.focus(focusProjectId, { instant: true });
+          engine.focus('projects', { instant: true });
         }
         setStatus('ready');
       })
@@ -181,8 +255,18 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // while a project fills the window, the garage behind it does not need to be drawn
+  const covered = Boolean(diveId) && !diveLeaving;
   useEffect(() => {
-    engineRef.current?.setPaused(paused);
+    engineRef.current?.setPaused(paused || covered);
+  }, [paused, covered, status]);
+
+  // nothing behind the project view can be reached with the keyboard while it is open
+  useEffect(() => {
+    if (rootRef.current) rootRef.current.inert = Boolean(diveId);
+  }, [diveId]);
+
+  useEffect(() => {
     // back from the Pit Wall console: the camera returns to the garage
     if (!paused && station === 'pitwall') {
       setStation(null);
@@ -196,8 +280,8 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
   }, [lang, status]);
 
   useEffect(() => {
-    engineRef.current?.setHighlight({ hover: hoverId, selected: station || selectedId });
-  }, [hoverId, selectedId, station, status]);
+    engineRef.current?.setHighlight({ hover: hoverId, selected: station });
+  }, [hoverId, station, status]);
 
   // the panel covers the right of the window: the picture slides so the thing stays in view
   useEffect(() => {
@@ -226,42 +310,31 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
   };
 
   const changeView = (next) => {
-    if (next === view) return;
-    setSelectedId(null);
+    if (next === view && !projectsOpen) return;
+    setProjectsOpen(false);
     setStation(null);
     engineRef.current?.setView(next);
     setView(next);
   };
 
   // ---------------------------------------------------------------- keyboard
-  const selectedIndex = PROJECT_CARDS.findIndex((p) => p.id === selectedId);
-  const step = useCallback(
-    (dir) => {
-      const base = selectedIndex === -1 ? (dir > 0 ? -1 : 0) : selectedIndex;
-      const next = PROJECT_CARDS[(base + dir + PROJECT_CARDS.length) % PROJECT_CARDS.length];
-      selectProject(next.id);
-    },
-    [selectedIndex, selectProject]
-  );
-
   useEffect(() => {
     const onKey = (e) => {
       if (paused) return;
-      if (e.key === 'Escape') {
-        if (panel) closePanel();
-        else if (selectedId) clearProject();
-        else if (station) {
-          clearTimeout(openTimer.current);
-          setStation(null);
-          engineRef.current?.focus(null);
-        }
+      if (diveId) {
+        if (e.key === 'Escape') surface();
+        else if (e.key === 'ArrowRight') diveStep(1);
+        else if (e.key === 'ArrowLeft') diveStep(-1);
         return;
       }
-      if (panel) return;
-      const tag = e.target?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-      if (e.key === 'ArrowRight') step(1);
-      if (e.key === 'ArrowLeft') step(-1);
+      if (diving || e.key !== 'Escape') return;
+      if (panel) closePanel();
+      else if (projectsOpen) closeProjects();
+      else if (station) {
+        clearTimeout(openTimer.current);
+        setStation(null);
+        engineRef.current?.focus(null);
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -269,10 +342,8 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
 
   // ---------------------------------------------------------------- render helpers
   const title = (p) => (lang === 'en' ? p.titleEn : p.titleKo);
-  const unit = (p) => (lang === 'en' ? p.statUnitEn : p.statUnitKo);
-  const selected = selectedIndex === -1 ? null : PROJECT_CARDS[selectedIndex];
-  const tag = (id, extra = '') =>
-    `cw-tag ${extra}${id === hoverId ? ' is-hover' : ''}${id === station || id === selectedId ? ' is-active' : ''}`;
+  const tag = (id, extra = '') => `cw-tag ${extra}${id === hoverId ? ' is-hover' : ''}${id === station ? ' is-active' : ''}`;
+  const diveProject = diveId ? PROJECT_CARDS.find((p) => p.id === diveId) : null;
   const hoverProps = (id) => ({
     onMouseEnter: () => setHoverId(id),
     onMouseLeave: () => setHoverId(null),
@@ -282,28 +353,14 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
 
   return (
     <div
-      className={`cw-root cw-garage${status === 'ready' ? ' is-ready' : ''}${selected ? ' has-selection' : ''}${station ? ' has-station' : ''}${panel && !panelClosing ? ' has-panel' : ''}`}
+      ref={rootRef}
+      className={`cw-root cw-garage${status === 'ready' ? ' is-ready' : ''}${station ? ' has-station' : ''}${panel && !panelClosing ? ' has-panel' : ''}${projectsOpen ? ' is-projects' : ''}${diving || diveId ? ' is-diving' : ''}`}
     >
       <div className="cw-canvas" ref={hostRef} aria-hidden="true" />
       <div className="cw-vignette" aria-hidden="true" />
 
       {/* Labels that follow the screens and the things in the garage */}
       <div className="cw-labels">
-        {PROJECT_CARDS.map((p) => (
-          <div className="cw-pin cw-pin--screen" key={p.id} ref={labelRef(p.id)}>
-            <button
-              type="button"
-              className={tag(p.id, 'cw-tag--sector')}
-              onClick={() => activate(p.id)}
-              {...hoverProps(p.id)}
-              aria-pressed={p.id === selectedId}
-              aria-label={`${t('프로젝트', 'Project')} ${p.rank} · ${title(p)}`}
-            >
-              <span className="cw-tag-num">{p.rank}</span>
-            </button>
-          </div>
-        ))}
-
         {STATIONS.map((st) => (
           <div className="cw-pin" key={st.id} ref={labelRef(st.id)}>
             <button
@@ -411,66 +468,60 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
       </div>
 
       <div className="cw-bottom">
-        {/* Project card: the selected screen, or how to explore */}
-        <section className="cw-glass cw-project" aria-label={t('프로젝트', 'Projects')}>
-          <div className="cw-strip" role="group" aria-label={t('프로젝트 화면 선택', 'Choose a project screen')}>
-            <span className="cw-eyebrow">SCREENS</span>
-            {PROJECT_CARDS.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                className={`cw-strip-btn${p.id === selectedId ? ' is-active' : ''}`}
-                onClick={() => selectProject(p.id)}
-                title={title(p)}
-                aria-label={`${t('프로젝트', 'Project')} ${p.rank} · ${title(p)}`}
-                aria-pressed={p.id === selectedId}
-              >
-                {p.rank}
+        {projectsOpen ? (
+          /* The projects: one row per screen on the wall */
+          <nav className="cw-glass cw-dock" aria-label={t('프로젝트', 'Projects')}>
+            <div className="cw-dock-head">
+              <button type="button" className="cw-dock-back" onClick={closeProjects}>
+                <i className="fas fa-arrow-left" aria-hidden="true"></i>
+                {t('개러지로', 'Garage')}
               </button>
-            ))}
-          </div>
-
-          {selected ? (
-            <div className="cw-project-body" key={selected.id}>
-              <div className="cw-project-top">
-                <span className="cw-eyebrow">
-                  SCREEN {selected.rank} / {PROJECT_CARDS.length}
-                </span>
-                <span className={`cw-status cw-status--${selected.statusType}`}>{t(selected.statusKo, selected.statusEn)}</span>
-                <button type="button" className="cw-icon-btn" onClick={clearProject} aria-label={t('닫기', 'Close')}>
-                  <i className="fas fa-xmark" aria-hidden="true"></i>
-                </button>
-              </div>
-              <h2 className="cw-project-title">{title(selected)}</h2>
-              <p className="cw-project-summary">{t(selected.summaryKo, selected.summaryEn)}</p>
-              {selected.statValue && (
-                <div className="cw-project-stat">
-                  <span className="cw-project-stat-value">
-                    {selected.statValue}
-                    <small>{unit(selected)}</small>
-                  </span>
-                  <span className="cw-project-stat-label">{t(selected.statLabelKo, selected.statLabelEn)}</span>
-                </div>
-              )}
-              <div className="cw-project-actions">
-                <button type="button" className="cw-btn cw-btn--primary" onClick={() => onOpenProject(selected.id)}>
-                  {t('프로젝트 열기', 'Open Project')}
-                  <i className="fas fa-arrow-right" aria-hidden="true"></i>
-                </button>
-                <span className="cw-dim cw-project-period">{t(selected.periodKo, selected.periodEn)}</span>
-                <button type="button" className="cw-icon-btn" onClick={() => step(-1)} aria-label={t('이전 프로젝트', 'Previous project')}>
-                  <i className="fas fa-chevron-left" aria-hidden="true"></i>
-                </button>
-                <button type="button" className="cw-icon-btn" onClick={() => step(1)} aria-label={t('다음 프로젝트', 'Next project')}>
-                  <i className="fas fa-chevron-right" aria-hidden="true"></i>
-                </button>
-              </div>
+              <span className="cw-eyebrow">PROJECTS · {PROJECT_CARDS.length}</span>
+              <span className="cw-dim cw-dock-tip">
+                {touch
+                  ? t('화면이나 아래 목록을 누르면 그 화면 안으로 들어갑니다', 'Tap a screen or a row to go into it')
+                  : t('화면이나 아래 목록을 누르면 그 화면 안으로 들어갑니다', 'Click a screen or a row to go into it')}
+              </span>
             </div>
-          ) : (
+            <ol className="cw-dock-list">
+              {PROJECT_CARDS.map((p, i) => (
+                <li key={p.id} style={{ '--i': i, '--tone': toneOf(p.id) }}>
+                  <button
+                    type="button"
+                    className={`cw-dock-item${hoverId === p.id ? ' is-hover' : ''}${recentId === p.id ? ' is-recent' : ''}`}
+                    onClick={() => diveInto(p.id)}
+                    {...hoverProps(p.id)}
+                  >
+                    <span className="cw-dock-num">{pad2(p.rank)}</span>
+                    <span className="cw-dock-text">
+                      <span className="cw-dock-title">{title(p)}</span>
+                      <span className="cw-dock-meta">
+                        {t(p.statusKo, p.statusEn)} · {t(p.periodKo, p.periodEn)}
+                      </span>
+                    </span>
+                    <i className="fas fa-arrow-right cw-dock-go" aria-hidden="true"></i>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </nav>
+        ) : (
+          /* How to explore, and the way to the projects */
+          <section className="cw-glass cw-project" aria-label={t('개러지 안내', 'About the garage')}>
+            <div className="cw-project-cta">
+              <div>
+                <span className="cw-eyebrow">PROJECTS · {PROJECT_CARDS.length}</span>
+                <p>{t('뒤쪽 벽 화면 6개가 제 프로젝트입니다.', 'The six screens on the back wall are my projects.')}</p>
+              </div>
+              <button type="button" className="cw-btn cw-btn--primary" onClick={openProjects}>
+                <i className="fas fa-display" aria-hidden="true"></i>
+                {t('프로젝트 보기', 'See projects')}
+              </button>
+            </div>
             <p className="cw-hint">
               {t(
-                '#77 팀 개러지입니다. 뒤쪽 화면 6개가 제 프로젝트이고, 헬멧·보드·트로피장·헤드셋·시뮬레이터·피트월은 누르면 움직이면서 열립니다.',
-                "The #77 team garage. The six screens at the back are my projects; the helmet, board, trophy cabinet, headset, sim rig and pit wall move when you click them, then open."
+                '헬멧·보드·트로피장·헤드셋·시뮬레이터·피트월은 누르면 움직이면서 열립니다.',
+                'The helmet, board, trophy cabinet, headset, sim rig and pit wall move when you click them, then open.'
               )}
               <span className="cw-dim">
                 {touch
@@ -481,11 +532,11 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
                 {t('Red Bull Racing 팬으로서 만든 비공식 작업이며, 팀과는 관계가 없습니다.', 'An unofficial fan tribute, not affiliated with Red Bull Racing.')}
               </span>
             </p>
-          )}
-        </section>
+          </section>
+        )}
 
         {/* Garage telemetry: the engine, and the next tyre set warming by the wall */}
-        <div className="cw-glass cw-hud">
+        <div className="cw-glass cw-hud" hidden={projectsOpen}>
           <div className="cw-hud-head" aria-hidden="true">
             <span className="cw-live" />
             <span>GARAGE</span>
@@ -574,11 +625,29 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
           onOpenPanel={openPanel}
           onOpenProject={onOpenProject}
           onShowProjects={(id) => {
-            closePanel();
-            selectProject(id || PROJECT_CARDS[0].id);
+            hidePanel();
+            setStation(null);
+            if (id) diveInto(id);
+            else openProjects();
           }}
         />
       )}
+
+      {/* while the camera flies into a screen, nothing else takes a click */}
+      {diving && <div className="cw-blocker" aria-hidden="true" />}
+
+      {diveProject &&
+        createPortal(
+          <ProjectDive
+            project={diveProject}
+            leaving={diveLeaving}
+            reducedMotion={reducedMotion}
+            onClose={surface}
+            onStep={diveStep}
+            onOpenFull={(id) => onOpenProject(id)}
+          />,
+          document.body
+        )}
     </div>
   );
 }

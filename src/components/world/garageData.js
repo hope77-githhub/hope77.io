@@ -1,7 +1,14 @@
 // Things in the garage that open the rest of the portfolio. Each one moves when it is clicked.
 
-/** Things in the garage with a label: the helmet, the pit wall stand, the run-plan board, the trophy cabinet, the radio and the sim rig. */
+/** Things in the garage with a label: the wall of project screens, the helmet, the pit wall stand, the run-plan board, the trophy cabinet, the radio and the sim rig. */
 export const STATIONS = [
+  {
+    id: 'projects',
+    tag: 'PROJECTS',
+    icon: 'fas fa-display',
+    labelKo: '프로젝트',
+    labelEn: 'Projects'
+  },
   {
     id: 'profile',
     tag: 'HELMET',

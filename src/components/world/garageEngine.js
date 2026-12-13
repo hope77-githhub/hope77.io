@@ -20,6 +20,7 @@ import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { buildCar, warmerGeometry, warmerMaterial } from './garageCar';
 import { drawTeamName, TEAM_FULL } from './garageBrand';
+import { paintScreenBase, paintScreenScene } from './projectScreens';
 import { TRACK_POINTS } from './shanghaiTrack';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -1112,88 +1113,14 @@ export function createGarageEngine({
     pose: pose(3.6, 1.35, CAR_Z + 3.2, 0, 0.5, CAR_Z)
   });
 
-  // --- data wall: one screen per project
+  // --- data wall: one screen per project, each playing a small animation of what the project does
+  // (projectScreens.js); the wall itself is the 'projects' station, and every screen can be dived into
   const projectScreens = [];
   const SCREEN_W = 1.62;
   const SCREEN_H = 0.91;
-  const drawProject = (g, p, W, H) => {
-    const t = (ko, en) => (language === 'en' ? en : ko);
-    const bg = g.createLinearGradient(0, 0, 0, H);
-    bg.addColorStop(0, '#0b1019');
-    bg.addColorStop(1, '#0f1724');
-    g.fillStyle = bg;
-    g.fillRect(0, 0, W, H);
-    // header
-    g.fillStyle = '#121a28';
-    g.fillRect(0, 0, W, 64);
-    g.fillStyle = ACCENT;
-    g.fillRect(0, 62, W, 3);
-    g.font = `700 26px ${FONT}`;
-    g.textBaseline = 'middle';
-    g.fillStyle = '#8ea0bb';
-    g.textAlign = 'left';
-    g.fillText(`#77 · ${t('프로젝트', 'PROJECT')} ${p.rank} / ${projects.length}`, 32, 33);
-    g.textAlign = 'right';
-    g.fillStyle = p.statusType === 'active' ? '#4cd964' : '#8ea0bb';
-    g.fillText(`● ${t(p.statusKo, p.statusEn) || ''}`, W - 32, 33);
-    // rank and title
-    g.textAlign = 'left';
-    g.textBaseline = 'alphabetic';
-    g.fillStyle = 'rgba(255,255,255,0.08)';
-    g.font = `italic 800 230px ${FONT}`;
-    g.fillText(String(p.rank).padStart(2, '0'), W - 330, 300);
-    g.fillStyle = '#ffffff';
-    g.font = `800 64px ${FONT}`;
-    const title = t(p.titleKo, p.titleEn) || '';
-    wrap(g, title, W - 340, 2).forEach((l, i) => g.fillText(l, 32, 150 + i * 74));
-    g.fillStyle = '#8ea0bb';
-    g.font = `500 28px ${FONT}`;
-    g.fillText(t(p.periodKo, p.periodEn) || '', 32, 300);
-    // headline number
-    if (p.statValue) {
-      g.fillStyle = YELLOW;
-      g.font = `800 92px ${FONT}`;
-      g.fillText(p.statValue, 32, 420);
-      const vw = g.measureText(p.statValue).width;
-      g.fillStyle = '#d8dee8';
-      g.font = `700 34px ${FONT}`;
-      g.fillText(t(p.statUnitKo, p.statUnitEn) || '', 32 + vw + 14, 420);
-      g.fillStyle = '#8ea0bb';
-      g.font = `500 26px ${FONT}`;
-      wrap(g, t(p.statLabelKo, p.statLabelEn) || '', W * 0.46, 2).forEach((l, i) => g.fillText(l, 32, 462 + i * 32));
-    }
-    // a trace on a grid, like the telemetry screens
-    const cx = W * 0.54;
-    const cy = 350;
-    const cw = W * 0.42;
-    const ch = 180;
-    g.strokeStyle = '#1e2a3d';
-    g.lineWidth = 2;
-    for (let k = 0; k <= 4; k++) {
-      g.beginPath();
-      g.moveTo(cx, cy + (k * ch) / 4);
-      g.lineTo(cx + cw, cy + (k * ch) / 4);
-      g.stroke();
-    }
-    const r2 = rng(p.rank * 101);
-    [ACCENT, RED].forEach((col, j) => {
-      g.strokeStyle = col;
-      g.lineWidth = 3;
-      g.beginPath();
-      let v = 0.5;
-      for (let k = 0; k <= 60; k++) {
-        v = clamp(v + (r2() - 0.5) * 0.22 + Math.sin(k * 0.35 + j) * 0.05, 0.05, 0.95);
-        const px = cx + (k / 60) * cw;
-        const py = cy + ch - v * ch;
-        if (k) g.lineTo(px, py);
-        else g.moveTo(px, py);
-      }
-      g.stroke();
-    });
-    g.fillStyle = '#56657d';
-    g.font = `600 20px ${FONT}`;
-    g.fillText('HOPE77 TELEMETRY', cx, cy + ch + 34);
-  };
+  const SCREEN_PX = lite ? [768, 432] : [1024, 576];
+  const WALL = { z: -GD + 0.12, cy: 2.79, w: 5.8, h: 2.3 };
+  const screenOpts = (e) => ({ lang: language, font: FONT, index: e.index, total: projects.length });
   {
     const group = new THREE.Group();
     scene.add(group);
@@ -1202,14 +1129,13 @@ export function createGarageEngine({
       const row = Math.floor(i / 3);
       const x = (col - 1) * 1.78;
       const y = 3.3 - row * 1.03;
-      const z = -GD + 0.12;
+      const z = WALL.z;
       const g = new THREE.Group();
       g.position.set(x, y, z);
       group.add(g);
       const bezelMat = std('#0b0c0e', 0.35, 0.3);
       g.add(mesh(B(SCREEN_W + 0.04, SCREEN_H + 0.04, 0.05), bezelMat));
-      const [cv, ctx2] = makeCanvas(1024, 576);
-      drawProject(ctx2, p, 1024, 576);
+      const [cv, ctx2] = makeCanvas(SCREEN_PX[0], SCREEN_PX[1]);
       const tex = toTexture(cv, { repeat: false });
       const screenMat = new THREE.MeshPhysicalMaterial({
         color: '#050608',
@@ -1224,21 +1150,20 @@ export function createGarageEngine({
       const screen = mesh(new THREE.PlaneGeometry(SCREEN_W, SCREEN_H), screenMat, { cast: false });
       screen.position.z = 0.027;
       g.add(screen);
-      // live cursor sweeping across the trace
-      const cursor = mesh(new THREE.PlaneGeometry(0.006, SCREEN_H * 0.3), new THREE.MeshBasicMaterial({ color: '#9fc0ff', transparent: true, opacity: 0 }), {
-        cast: false,
-        receive: false
-      });
-      cursor.position.set(0, -SCREEN_H * 0.06, 0.029);
-      g.add(cursor);
       addHit(g, p.id, SCREEN_W, SCREEN_H, 0.3, 0, 0, 0.1);
       const st = addStation(p.id, g, {
         anchor: new THREE.Vector3(x - SCREEN_W / 2 + 0.12, y + SCREEN_H / 2 + 0.02, z),
         pose: pose(x + 0.75, y - 0.62, z + 3.5, x, y - 0.05, z)
       });
-      const entry = { p, st, screenMat, tex, canvas: cv, g2d: ctx2, cursor, phase: rand() };
+      const entry = { p, index: i + 1, st, screenMat, tex, canvas: cv, g2d: ctx2, clock: rand() * 0.2, x, y, z: z + 0.027, sphere: new THREE.Sphere(new THREE.Vector3(x, y, z), 1) };
+      paintScreenBase(ctx2, cv.width, cv.height, p, { ...screenOpts(entry), t: 3 });
       projectScreens.push(entry);
       screenMats.push({ mat: screenMat, level: 1, project: entry });
+    });
+    // the wall as a whole: its label takes the camera to where all six screens can be seen
+    addStation('projects', new THREE.Group(), {
+      anchor: new THREE.Vector3(-2.72, 4.02, WALL.z),
+      pose: () => wallPose()
     });
   }
 
@@ -1887,17 +1812,36 @@ export function createGarageEngine({
   controls.update();
 
   let tween = null;
-  const flyTo = (p, ms = 1100) => {
+  /** Moves the camera to a pose over ms; then runs once it is there (also when it jumps straight there). */
+  const flyTo = (p, ms = 1100, then = null) => {
     if (!p) return;
     if (ms <= 0 || reducedMotion) {
       tween = null;
       camera.position.copy(p.pos);
       controls.target.copy(p.target);
       controls.update();
+      then?.();
       return;
     }
-    tween = { from: camera.position.clone(), fromT: controls.target.clone(), pose: p, start: performance.now(), ms };
+    tween = { from: camera.position.clone(), fromT: controls.target.clone(), pose: p, start: performance.now(), ms, then };
   };
+
+  // the data wall: framed whole above the project list, or one screen filling the view
+  const BOX_REAR = CAR_Z - 2.7; // the light box ends here; the camera stays behind it when it looks at the wall
+  const wallPose = () => {
+    const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const a = camera.aspect;
+    const fitH = a < 1 ? 0.42 : 0.68;
+    const d = clamp(Math.max(WALL.w / 2 / (0.92 * tanV * a), WALL.h / 2 / (fitH * tanV)), 3, BOX_REAR - 0.35 - WALL.z);
+    return pose(0, WALL.cy, WALL.z + d, 0, WALL.cy, WALL.z);
+  };
+  const divePose = (e) => {
+    const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    // as close as it can come with the whole screen still in view: the dive view takes over at this size
+    const d = Math.max(SCREEN_H / 2 / tanV, SCREEN_W / 2 / (tanV * camera.aspect));
+    return pose(e.x, e.y, e.z + d, e.x, e.y, e.z);
+  };
+  let diving = null; // the project whose screen the camera is going into, or is in
 
   /** Keeps the camera inside the garage, or out on the pit lane, never through a wall. */
   const keepInside = () => {
@@ -1920,10 +1864,11 @@ export function createGarageEngine({
   // the panel on the right covers part of the view; the picture slides left to keep the subject visible
   let inset = 0;
   let insetWant = 0;
+  let lift = 0;
   let size = { w: 1, h: 1 };
   const applyInset = () => {
-    if (Math.abs(inset) < 0.5) camera.clearViewOffset();
-    else camera.setViewOffset(size.w, size.h, inset / 2, 0, size.w, size.h);
+    if (Math.abs(inset) < 0.5 && Math.abs(lift) < 0.5) camera.clearViewOffset();
+    else camera.setViewOffset(size.w, size.h, inset / 2, lift, size.w, size.h);
   };
 
   const resize = () => {
@@ -1945,7 +1890,18 @@ export function createGarageEngine({
     }
   };
   resize();
-  const ro = new ResizeObserver(resize);
+  // a new window shape needs a new distance to frame the wall or fill the view with a screen
+  const refit = () => {
+    if (tween) return;
+    if (diving) {
+      const e = projectScreens.find((s2) => s2.p.id === diving);
+      if (e) flyTo(divePose(e), 0);
+    } else if (focused === 'projects') flyTo(wallPose(), 0);
+  };
+  const ro = new ResizeObserver(() => {
+    resize();
+    refit();
+  });
   ro.observe(container);
 
   // ------------------------------------------------------------------ DOM bindings
@@ -2084,24 +2040,37 @@ export function createGarageEngine({
   };
   if (introT > 50) finishIntro();
 
+  const frustum = new THREE.Frustum();
+  const viewProj = new THREE.Matrix4();
   const updateScreens = (dt) => {
-    const anySel = projectScreens.some((e) => e.st.sel);
+    const wallHover = stations.get('projects')?.hover;
     screenMats.forEach((s, k) => {
       let want = 0;
       if (introLit) {
         if (s.project) {
           const st = s.project.st;
-          want = st.sel ? 1.25 : anySel ? 0.4 : st.hover ? 1.2 : 1.0;
+          // the screen being dived into stays at plain brightness so it does not glare when it fills the view
+          want = s.project.p.id === diving ? 1.0 : st.hover || wallHover ? 1.22 : 1.0;
         } else want = s.level;
       }
       // screens come on one after another once the lights are up
       const lag = introT < 50 ? clamp((introT - 1.6 - k * 0.07) / 0.25, 0, 1) : 1;
       s.mat.emissiveIntensity = damp(s.mat.emissiveIntensity, want * lag, 8, dt);
     });
+    // the animations: smooth near the wall, a few frames a second from across the garage, only when in view
+    if (reducedMotion || !introLit) return;
+    const near = focused === 'projects';
+    viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    frustum.setFromProjectionMatrix(viewProj);
+    const now = performance.now() / 1000;
     projectScreens.forEach((e) => {
-      const ph = (time * 0.12 + e.phase) % 1;
-      e.cursor.position.x = SCREEN_W * (0.04 + ph * 0.42);
-      e.cursor.material.opacity = introLit ? 0.85 * (e.st.sel || !anySel ? 1 : 0.4) : 0;
+      e.clock += dt;
+      const fps = e.p.id === diving ? 30 : near ? (lite ? 15 : 24) : lite ? 5 : 8;
+      if (e.clock < 1 / fps) return;
+      e.clock = 0;
+      if (!frustum.intersectsSphere(e.sphere)) return;
+      paintScreenScene(e.g2d, e.canvas.width, e.canvas.height, e.p, now, screenOpts(e));
+      e.tex.needsUpdate = true;
     });
   };
 
@@ -2140,7 +2109,11 @@ export function createGarageEngine({
       const e = easeInOut(tt);
       camera.position.lerpVectors(tween.from, tween.pose.pos, e);
       controls.target.lerpVectors(tween.fromT, tween.pose.target, e);
-      if (tt >= 1) tween = null;
+      if (tt >= 1) {
+        const then = tween.then;
+        tween = null;
+        then?.();
+      }
     }
     // when nobody touches it, the camera drifts slowly around where it is
     const idle = introT > 50 && !reducedMotion && !focused && !tween && !down && now - lastInteraction > 7000;
@@ -2156,6 +2129,10 @@ export function createGarageEngine({
     keepInside();
     inset = damp(inset, insetWant, 6, dt);
     if (Math.abs(inset - insetWant) < 0.5) inset = insetWant;
+    // looking at the wall, the picture moves up to clear the project list at the bottom
+    const liftWant = focused === 'projects' && !diving ? size.h * (camera.aspect < 1 ? 0.2 : 0.07) : 0;
+    lift = damp(lift, liftWant, 5, dt);
+    if (Math.abs(lift - liftWant) < 0.5) lift = liftWant;
     applyInset();
   };
 
@@ -2296,7 +2273,7 @@ export function createGarageEngine({
   // canvases drawn before the web font arrived are drawn again
   const redrawAll = () => {
     projectScreens.forEach((e) => {
-      drawProject(e.g2d, e.p, 1024, 576);
+      paintScreenBase(e.g2d, e.canvas.width, e.canvas.height, e.p, { ...screenOpts(e), t: reducedMotion ? 3 : performance.now() / 1000 });
       e.tex.needsUpdate = true;
     });
     drawRunPlan(boardCanvases.front.g, 1024, 700);
@@ -2348,6 +2325,7 @@ export function createGarageEngine({
       view = name;
       focused = null;
       savedPose = null;
+      diving = null;
       lastInteraction = performance.now();
       if (introT < 50) finishIntro();
       flyTo(VIEWS[name], 1300);
@@ -2356,6 +2334,7 @@ export function createGarageEngine({
     focus(id, { instant = false } = {}) {
       if (introT < 50) finishIntro();
       lastInteraction = performance.now();
+      diving = null;
       if (!id) {
         if (focused && savedPose) flyTo(savedPose, instant ? 0 : 1000);
         focused = null;
@@ -2366,7 +2345,30 @@ export function createGarageEngine({
       if (!st) return;
       if (!focused) savedPose = { pos: camera.position.clone(), target: controls.target.clone() };
       focused = id;
-      flyTo(st.pose, instant ? 0 : 1100);
+      flyTo(typeof st.pose === 'function' ? st.pose() : st.pose, instant ? 0 : 1100);
+    },
+    /**
+     * Flies into a project's screen until it fills the view, by way of the wall when the camera is out
+     * in the garage, and calls onArrive once there. The wall stays the place to come back to.
+     */
+    enterScreen(id, { onArrive = null, instant = false } = {}) {
+      const e = projectScreens.find((s2) => s2.p.id === id);
+      if (!e) return;
+      if (introT < 50) finishIntro();
+      lastInteraction = performance.now();
+      if (!focused) savedPose = { pos: camera.position.clone(), target: controls.target.clone() };
+      focused = 'projects';
+      diving = id;
+      if (instant) flyTo(divePose(e), 0, onArrive);
+      else if (camera.position.z > BOX_REAR + 0.5) flyTo(wallPose(), 1000, () => flyTo(divePose(e), 850, onArrive));
+      else flyTo(divePose(e), 950, onArrive);
+    },
+    /** Pulls back out of a screen to the whole wall. */
+    leaveScreen({ instant = false } = {}) {
+      diving = null;
+      focused = 'projects';
+      lastInteraction = performance.now();
+      flyTo(wallPose(), instant ? 0 : 900);
     },
     /** Starts the car's engine on its stands. */
     fireUp,
