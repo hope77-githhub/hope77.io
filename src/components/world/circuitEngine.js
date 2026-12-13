@@ -1,14 +1,20 @@
-// Silverstone in 3D for the overview page.
+// Shanghai International Circuit in 3D for the overview page.
 //
 // The track follows the real circuit (circuitData.js). A car laps it on a computed racing line
 // with a simple speed model, each project is a bridge over a straight, and the buildings along
-// the Hamilton Straight open the rest of the portfolio. Everything is drawn from code: no image
-// files. React owns the overlay; this module owns the WebGL scene and writes label positions
-// and telemetry straight into the DOM nodes it is given.
+// the main straight open the rest of the portfolio. Three views: a broadcast (fixed track-side
+// cameras, a helicopter and the onboard, cut together like race TV), the onboard alone, and a
+// free map. Everything is drawn from code: no image files. React owns the overlay; this module
+// owns the WebGL scene and writes label positions and telemetry straight into the DOM nodes it is given.
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { TRACK_POINTS, TRACK_WIDTH, CORNERS, STRAIGHTS } from './circuitData';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -16,12 +22,12 @@ const HALF_W = TRACK_WIDTH / 2;
 const APRON = 3.5; // tarmac strip outside the white lines
 const VERGE = 12; // grass between the apron and the barrier where there is no run-off
 const G = 9.81;
-const SUN_DIR = new THREE.Vector3(-0.5, 0.62, 0.6).normalize(); // afternoon sun from the south-west
+const SUN_DIR = new THREE.Vector3(-0.55, 0.6, 0.55).normalize(); // afternoon sun from the south-west
 const GROUND = 6000; // detailed ground around the circuit (metres)
-const TILE = 2000; // the farmland pattern repeats every TILE metres
-const HAZE = '#c9d7e2';
+const TILE = 2000; // the pattern of fields and canals repeats every TILE metres
+const HAZE = '#cfd6dc'; // the humid haze of the Yangtze delta
 const ACCENT = '#3d7bff';
-const GRAVEL_CORNERS = new Set(['Stowe', 'Club', 'Luffield', 'Village', 'Becketts', 'Brooklands', 'Vale']);
+const GRAVEL_CORNERS = new Set(['Turn 3', 'Turn 6', 'Turn 9', 'Turn 14']);
 const FONT = '"Pretendard Variable", Pretendard, system-ui, -apple-system, "Segoe UI", sans-serif';
 
 // Speed model (SI units). Lateral grip and braking grow with speed (downforce).
@@ -240,11 +246,16 @@ const SKY_FRAG = /* glsl */ `
     float sd = max(dot(d, uSunDir), 0.0);
     col += uSun * (pow(sd, 1600.0) * 24.0 + pow(sd, 60.0) * 0.3 + pow(sd, 6.0) * 0.1);
     if (uClouds > 0.5 && h > 0.0) {
-      vec2 p = d.xz / (h + 0.1) * 1.1 + vec2(uTime * 0.0025, uTime * 0.0012);
+      // cumulus: lit on the side towards the sun, grey underneath, fading into the haze low down
+      vec2 p = d.xz / (h + 0.08) * 0.85 + vec2(uTime * 0.004, uTime * 0.0016);
       float n = fbm(p);
-      float cov = smoothstep(0.5, 0.78, n) * smoothstep(0.0, 0.2, h);
-      vec3 cloud = mix(vec3(0.74, 0.77, 0.82), vec3(1.0), smoothstep(0.55, 0.9, n)) + uSun * pow(sd, 8.0) * 0.25;
-      col = mix(col, cloud, cov * 0.85);
+      float n2 = fbm(p + uSunDir.xz * 0.12);
+      float cov = smoothstep(0.47, 0.74, n) * smoothstep(0.0, 0.16, h);
+      float lit = clamp(0.55 + (n - n2) * 4.0, 0.0, 1.0);
+      vec3 cloud = mix(vec3(0.58, 0.62, 0.69), vec3(1.04, 1.02, 0.98), lit);
+      cloud += uSun * pow(sd, 5.0) * 0.4 * (1.0 - smoothstep(0.55, 0.8, n));
+      cloud = mix(cloud, uHorizon, exp(-h * 9.0) * 0.55);
+      col = mix(col, cloud, cov * 0.92);
     }
     col = mix(col, uBelow, smoothstep(0.0, -0.06, h));
     gl_FragColor = vec4(col, 1.0);
@@ -296,6 +307,64 @@ const OVERLAY_FRAG = /* glsl */ `
     #include <fog_fragment>
   }`;
 
+const FULLSCREEN_VERT = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }`;
+
+/** Blur along the camera's sweep (a panning shot), or out from the centre (onboard); the car stays sharp. */
+const MOTION_BLUR = {
+  uniforms: {
+    tDiffuse: { value: null },
+    uBlur: { value: new THREE.Vector2() },
+    uRadial: { value: 0 },
+    uFocus: { value: new THREE.Vector2(0.5, 0.5) },
+    uCenter: { value: new THREE.Vector2(0.5, 0.5) },
+    uRadius: { value: new THREE.Vector2(0.1, 0.1) }
+  },
+  vertexShader: FULLSCREEN_VERT,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse; uniform vec2 uBlur; uniform float uRadial; uniform vec2 uFocus;
+    uniform vec2 uCenter; uniform vec2 uRadius;
+    varying vec2 vUv;
+    void main() {
+      vec2 q = (vUv - uCenter) / max(uRadius, vec2(1e-4));
+      float m = smoothstep(0.7, 1.7, length(q));
+      vec2 dir = (uBlur + (vUv - uFocus) * uRadial) * m;
+      if (dot(dir, dir) < 1e-8) { gl_FragColor = texture2D(tDiffuse, vUv); return; }
+      vec4 acc = vec4(0.0);
+      for (int k = 0; k < 14; k++) acc += texture2D(tDiffuse, vUv + dir * ((float(k) + 0.5) / 14.0 - 0.5));
+      gl_FragColor = acc / 14.0;
+    }`
+};
+
+/** A broadcast camera's lens: slight colour fringing at the edges, a soft vignette and grain. */
+const LENS = {
+  uniforms: {
+    tDiffuse: { value: null },
+    uTime: { value: 0 },
+    uRes: { value: new THREE.Vector2(1, 1) }
+  },
+  vertexShader: FULLSCREEN_VERT,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse; uniform float uTime; uniform vec2 uRes;
+    varying vec2 vUv;
+    float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    void main() {
+      vec2 d = vUv - 0.5;
+      vec2 off = d * dot(d, d) * 0.012;
+      vec3 col = vec3(texture2D(tDiffuse, vUv - off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv + off).b);
+      float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+      col = mix(vec3(l), col, 1.05);
+      col = mix(col, col * col * (3.0 - 2.0 * col), 0.15);
+      col *= 1.0 - 0.3 * smoothstep(0.3, 0.85, length(d * vec2(1.0, 0.8)));
+      col += (hash(vUv * uRes + fract(uTime * 7.31) * 113.0) - 0.5) * 0.026;
+      gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+    }`
+};
+
 export function createCircuitEngine({
   container,
   sectors,
@@ -315,11 +384,13 @@ export function createCircuitEngine({
   const disposables = [];
 
   // ------------------------------------------------------------------ renderer, sky, light
-  const renderer = new THREE.WebGLRenderer({ antialias: window.devicePixelRatio < 2, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, coarse ? 1.5 : 1.75));
+  // phones and small screens skip the post-processing (panning blur, bloom, lens)
+  const post = !lite;
+  const renderer = new THREE.WebGLRenderer({ antialias: !post && window.devicePixelRatio < 2, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, post ? 1.5 : coarse ? 1.5 : 1.75));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMapping = THREE.AgXToneMapping;
+  renderer.toneMappingExposure = 1.15;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.setClearColor(HAZE, 1);
@@ -331,6 +402,27 @@ export function createCircuitEngine({
   const fog = new THREE.FogExp2(HAZE, 0.0002);
   scene.fog = fog;
   const camera = new THREE.PerspectiveCamera(40, 1, 1, 26000);
+  let composer = null;
+  let blurPass = null;
+  let lensPass = null;
+  if (post) {
+    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+    composer = new EffectComposer(renderer, target);
+    composer.addPass(new RenderPass(scene, camera));
+    blurPass = new ShaderPass(MOTION_BLUR);
+    composer.addPass(blurPass);
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.22, 0.5, 1.1));
+    composer.addPass(new OutputPass());
+    lensPass = new ShaderPass(LENS);
+    composer.addPass(lensPass);
+  }
+  const render = () => (composer ? composer.render() : renderer.render(scene, camera));
+  // camera state shared by the views (declared early: resize() runs during setup)
+  let view = reducedMotion ? 'map' : 'tv'; // 'tv' broadcast, 'onboard', or 'map'
+  let driving = false; // true while the broadcast or onboard camera sets the field of view
+  let baseFov = 40;
+  let shot = null;
+  let blurReset = true;
 
   const toTexture = (canvas, { srgb = true, repeat = true } = {}) => {
     const tex = new THREE.CanvasTexture(canvas);
@@ -342,7 +434,7 @@ export function createCircuitEngine({
   };
 
   const skyUniforms = {
-    uZenith: { value: new THREE.Color('#3d73c0') },
+    uZenith: { value: new THREE.Color('#5a85bb') },
     uHorizon: { value: new THREE.Color(HAZE) },
     uBelow: { value: new THREE.Color(HAZE) },
     uSun: { value: new THREE.Color('#fff2da') },
@@ -374,7 +466,7 @@ export function createCircuitEngine({
     envMat.dispose();
   }
 
-  const sun = new THREE.DirectionalLight('#fff3df', 2.7);
+  const sun = new THREE.DirectionalLight('#fff1dc', 2.45);
   sun.castShadow = true;
   sun.shadow.mapSize.set(lite ? 1024 : 2048, lite ? 1024 : 2048);
   sun.shadow.bias = -0.0004;
@@ -565,7 +657,7 @@ export function createCircuitEngine({
       const k = (((j % CELLS) + CELLS) % CELLS) * CELLS + (((i % CELLS) + CELLS) % CELLS);
       return [i * cell + jx[k], j * cell + jy[k]];
     };
-    const palette = ['#7d9a55', '#86a05c', '#71904d', '#93a764', '#a9a96e', '#b7ad78', '#8f8a63', '#7a9452', '#9aa96a', '#6f8a4b'];
+    const palette = ['#7a9258', '#84975f', '#6f8a52', '#8f9e68', '#a3a274', '#9c9a7c', '#868a66', '#768e56', '#929f70', '#6d8550'];
     // each cell is one field, or two fields split across it
     const fields = [];
     for (let j = 0; j < CELLS; j++) {
@@ -634,12 +726,25 @@ export function createCircuitEngine({
         }
       }
     });
+    // the canals that drain the delta (they run across tiles)
+    g.strokeStyle = '#5f7781';
+    g.lineWidth = 3;
+    for (const x of [S * 0.27, S * 0.71]) {
+      g.beginPath();
+      g.moveTo(x, 0);
+      g.lineTo(x, S);
+      g.stroke();
+    }
+    g.beginPath();
+    g.moveTo(0, S * 0.46);
+    g.lineTo(S, S * 0.46);
+    g.stroke();
     return cv;
   })();
 
   // woods: patches of trees in the farmland (drawn into the ground and planted below)
   const woods = [];
-  for (let k = 0; k < 60 && woods.length < 18; k++) {
+  for (let k = 0; k < 60 && woods.length < 9; k++) {
     const a = rand() * Math.PI * 2;
     const r = 700 + rand() * 1900;
     const x = Math.cos(a) * r;
@@ -967,7 +1072,7 @@ export function createCircuitEngine({
     if (kerbGeos.length) scene.add(mesh(mergeGeometries(kerbGeos), kerbMat));
     kerbGeos.forEach((g) => g.dispose());
 
-    // barriers and catch fencing (the pit wall takes the right side of the Hamilton Straight)
+    // barriers and catch fencing (the pit wall takes the right side of the main straight)
     const barrierMat = new THREE.MeshStandardMaterial({ map: barrierTex, roughness: 0.6, side: THREE.DoubleSide });
     const fenceMat = new THREE.MeshStandardMaterial({
       map: fenceTex,
@@ -984,7 +1089,7 @@ export function createCircuitEngine({
     scene.add(mesh(wall((i) => barR[i], 1.1, 4.2, 8, offPit), fenceMat, { receive: false }));
   }
 
-  // ------------------------------------------------------------------ Hamilton Straight: grid, pit lane, buildings
+  // ------------------------------------------------------------------ main straight: grid, pit lane, buildings
   // Local frame of the straight: x = along the track from the start line, y = up, z = right (towards the pits)
   const straight = frameGroup(0);
   scene.add(straight);
@@ -1141,10 +1246,19 @@ export function createCircuitEngine({
   let flag = null;
   {
     const st = station('paddock', sfPoint(40, 13, 92), 230);
-    const pave = mesh(new THREE.PlaneGeometry(380, 112), offset(new THREE.MeshStandardMaterial({ color: '#a7aaae', map: noiseTex, roughness: 0.95 }), 2));
+    // the team buildings stand on stilts in a lake behind the pits
+    const pave = mesh(new THREE.PlaneGeometry(380, 12), offset(new THREE.MeshStandardMaterial({ color: '#a7aaae', map: noiseTex, roughness: 0.95 }), 2));
     pave.rotation.x = -Math.PI / 2;
-    pave.position.set(40, 0.03, 86);
+    pave.position.set(40, 0.03, 61);
     straight.add(pave);
+    const water = mesh(
+      new THREE.PlaneGeometry(380, 86),
+      offset(new THREE.MeshStandardMaterial({ color: '#3f5965', roughness: 0.06, metalness: 0.1, envMapIntensity: 1.3 }), 2),
+      { receive: false }
+    );
+    water.rotation.x = -Math.PI / 2;
+    water.position.set(40, 0.05, 110);
+    straight.add(water);
     const teamColors = ['#e8e8ea', '#1d3f8f', '#c8102e', '#ff8000', '#0b5e55', '#2b2b2b', '#5b8bd6', '#f2c230', '#0090d0', '#6a3fa0'];
     const awning = highlightMat();
     awning.color.set('#e9ecf2');
@@ -1153,25 +1267,27 @@ export function createCircuitEngine({
       for (let k = 0; k < 9; k++) {
         const x = -100 + k * 30;
         const team = new THREE.MeshStandardMaterial({ color: teamColors[(k + (z > 80 ? 4 : 0)) % teamColors.length], roughness: 0.35, metalness: 0.2 });
-        straight.add(box(22, 5.5, 14, team, x, 2.75, z));
-        straight.add(box(21, 3, 13, darkGlass, x, 7, z));
-        straight.add(box(22, 0.2, 4, awning, x, 5.3, z - 9, {}));
+        straight.add(box(22, 5.5, 14, team, x, 4.35, z + 14));
+        straight.add(box(21, 3, 13, darkGlass, x, 8.6, z + 14));
+        straight.add(box(23, 0.3, 15, white, x, 10.25, z + 14));
+        straight.add(box(22, 0.2, 4, awning, x, 6.9, z + 5, {}));
+        for (const dx of [-9, 9]) for (const dz of [-5, 5]) straight.add(box(0.5, 1.6, 0.5, concrete, x + dx, 0.8, z + 14 + dz, {}));
       }
     }
-    straight.add(box(0.3, 14, 0.3, steel, 40, 7, 89));
+    straight.add(box(0.3, 14, 0.3, steel, 40, 7, 66));
     const cloth = new THREE.PlaneGeometry(5, 3, 12, 6);
     cloth.translate(2.5, 0, 0);
     flag = mesh(cloth, new THREE.MeshStandardMaterial({ color: ACCENT, side: THREE.DoubleSide, roughness: 0.7 }), { cast: true });
-    flag.position.set(40, 12.4, 89);
+    flag.position.set(40, 12.4, 66);
     flag.userData.base = cloth.attributes.position.array.slice();
     straight.add(flag);
-    addHit(straight, 'paddock', 300, 12, 62, 35, 6, 89);
+    addHit(straight, 'paddock', 300, 12, 70, 35, 6, 102);
   }
 
   // Broadcast tower (how I work): a lattice mast with dishes in the infield
   let beacon = null;
   {
-    const base = new THREE.Vector3(-20, 0, 330);
+    const base = new THREE.Vector3(-170, 0, 200); // in the infield, north of the paddock
     const H = 62;
     const st = station('principles', base.clone().add(new THREE.Vector3(0, H + 8, 0)), 220);
     const group = new THREE.Group();
@@ -1314,7 +1430,7 @@ export function createCircuitEngine({
   {
     const wingCentre = sfPoint(35, 0, 80);
     occupied.push({ x: wingCentre.x, z: wingCentre.z, r: 220 });
-    occupied.push({ x: -20, z: 330, r: 60 });
+    occupied.push({ x: -170, z: 200, r: 60 });
     gates.forEach((g) => occupied.push({ x: c[g.i].x, z: c[g.i].z, r: 40 }));
   }
   const makeStand = (front, dir, len, depth, h) => {
@@ -1349,18 +1465,17 @@ export function createCircuitEngine({
   {
     // a long stand facing the pits, then one on the outside of the big corners
     const left = sides[0].clone().negate();
-    const front = sfPoint(35, 0, -(barL[0] + 5));
-    makeStand(front, left.clone().negate(), 270, 22, 16);
+    const front = sfPoint(30, 0, -(barL[0] + 5));
+    makeStand(front, left.clone().negate(), 400, 34, 28);
     const plan = [
-      ['Copse', 130, 18, 13],
-      ['Becketts', 110, 16, 12],
-      ['Stowe', 150, 18, 13],
-      ['Club', 120, 16, 12],
-      ['Luffield', 130, 18, 13],
-      ['Village', 100, 14, 11],
-      ['Brooklands', 90, 14, 11],
-      ['Woodcote', 110, 16, 12],
-      ['Abbey', 90, 14, 11]
+      ['Turn 14', 220, 30, 22],
+      ['Turn 1', 170, 26, 19],
+      ['Turn 13', 150, 22, 16],
+      ['Turn 6', 130, 20, 15],
+      ['Turn 2', 120, 20, 15],
+      ['Turn 16', 120, 18, 13],
+      ['Turn 11', 110, 18, 13],
+      ['Turn 9', 90, 14, 11]
     ];
     plan.forEach(([name, len, depth, h]) => {
       const f = CORNERS.find(([n]) => n === name)?.[1];
@@ -1384,6 +1499,102 @@ export function createCircuitEngine({
         }
       }
     });
+  }
+
+  // Hospitality bridge over the start straight: a glass deck between the grandstand and the pits,
+  // with a roof that rises at each end like a pair of wings
+  {
+    const X = 222;
+    const zL = -(barL[0] + 5) - 32;
+    const zR = 60;
+    const span = zR - zL;
+    const midZ = (zL + zR) / 2;
+    const glass = new THREE.MeshStandardMaterial({ color: '#5d7d95', roughness: 0.12, metalness: 0.7 });
+    const deck = mesh(new THREE.BoxGeometry(24, 8, span), [white, white, white, white, glass, glass], { cast: true });
+    deck.position.set(X, 26, midZ);
+    straight.add(deck);
+    straight.add(box(27, 1, span + 3, white, X, 21.5, midZ));
+    straight.add(box(27, 1, span + 3, white, X, 30.5, midZ));
+    for (const z of [zL - 5, zR + 5]) {
+      straight.add(box(16, 31, 11, concrete, X, 15.5, z));
+      straight.add(box(16.4, 18, 11.4, glass, X, 13, z));
+    }
+    const wingMat = new THREE.MeshStandardMaterial({ color: '#eef1f4', roughness: 0.35, metalness: 0.25, side: THREE.DoubleSide });
+    const U = 18;
+    const V = 6;
+    for (const side of [-1, 1]) {
+      const pos = [];
+      const idx = [];
+      for (let i = 0; i <= U; i++) {
+        const u = i / U;
+        const chord = 34 * (1 - u) + 7 * u;
+        for (let j = 0; j <= V; j++) {
+          const v = j / V - 0.5;
+          const camber = (0.25 - v * v) * 4 * (1 - u * 0.6);
+          pos.push(X + v * chord - u * 16, 31.2 + 34 * u ** 1.7 + camber, midZ + side * (span / 2 - 4 + u * 64));
+        }
+      }
+      for (let i = 0; i < U; i++) {
+        for (let j = 0; j < V; j++) {
+          const a = i * (V + 1) + j;
+          idx.push(a, a + V + 1, a + 1, a + 1, a + V + 1, a + V + 2);
+        }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setIndex(idx);
+      geo.computeVertexNormals();
+      straight.add(mesh(geo, wingMat, { cast: true }));
+    }
+    const mid = sfPoint(X, 0, midZ);
+    occupied.push({ x: mid.x, z: mid.z, r: 120 });
+  }
+
+  // ------------------------------------------------------------------ the city around the circuit
+  // Housing estates and offices of Jiading stand in the haze: rows of tall slab blocks
+  {
+    const [cv, g] = makeCanvas(64, 256);
+    g.fillStyle = '#a2aab1';
+    g.fillRect(0, 0, 64, 256);
+    for (let y = 3; y < 256; y += 8) {
+      for (let x = 3; x < 64; x += 8) {
+        g.fillStyle = rand() < 0.3 ? '#6c7a86' : '#46525c';
+        g.fillRect(x, y, 5, 4);
+      }
+    }
+    const blocks = [];
+    while (blocks.length < (lite ? 150 : 300)) {
+      const a = rand() * Math.PI * 2;
+      const r = 1250 + rand() * 3400;
+      const cx = Math.cos(a) * r;
+      const cz = Math.sin(a) * r;
+      const rot = rand() * Math.PI;
+      const h = 45 + rand() * 90;
+      const w = 16 + rand() * 12;
+      const d = 10 + rand() * 5;
+      const rows = 2 + Math.floor(rand() * 3);
+      const cols = 2 + Math.floor(rand() * 4);
+      for (let rr = 0; rr < rows; rr++) {
+        for (let cc = 0; cc < cols; cc++) {
+          const lx = (cc - (cols - 1) / 2) * (w + 22);
+          const lz = (rr - (rows - 1) / 2) * (d + 34);
+          blocks.push([cx + lx * Math.cos(rot) - lz * Math.sin(rot), cz + lx * Math.sin(rot) + lz * Math.cos(rot), rot, w, h * (0.92 + rand() * 0.16), d]);
+        }
+      }
+    }
+    const towers = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0),
+      new THREE.MeshStandardMaterial({ map: toTexture(cv), roughness: 0.85 }),
+      blocks.length
+    );
+    const m4 = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    blocks.forEach(([x, z, rot, w, h, d], k) => {
+      q.setFromAxisAngle(UP, rot);
+      m4.compose(new THREE.Vector3(x, -0.4, z), q, new THREE.Vector3(w, h, d));
+      towers.setMatrixAt(k, m4);
+    });
+    scene.add(towers);
   }
 
   // ------------------------------------------------------------------ trees
@@ -1417,21 +1628,44 @@ export function createCircuitEngine({
       [spots[k], spots[j]] = [spots[j], spots[k]];
     }
     const placed = spots.filter(([x, z]) => free(x, z, 55)).slice(0, max);
-    const canopyGeo = new THREE.IcosahedronGeometry(1, 2);
+    const ico = new THREE.IcosahedronGeometry(1, 3);
+    ico.deleteAttribute('normal');
+    ico.deleteAttribute('uv');
+    const canopyGeo = mergeVertices(ico);
+    ico.dispose();
     {
       const p = canopyGeo.attributes.position;
       const n = periodicNoise(rand, 4);
+      const n2 = periodicNoise(rand, 9);
       for (let k = 0; k < p.count; k++) {
         const x = p.getX(k);
         const y = p.getY(k);
         const z = p.getZ(k);
-        const f = 0.82 + n((Math.atan2(z, x) / Math.PI + 1) / 2, (y + 1) / 2) * 0.36;
-        p.setXYZ(k, x * f, y * f, z * f);
+        const uu = (Math.atan2(z, x) / Math.PI + 1) / 2;
+        const vv = (y + 1) / 2;
+        const f = 0.78 + n(uu, vv) * 0.32 + n2(uu, vv) * 0.16;
+        p.setXYZ(k, x * f, y * f * (y < -0.3 ? 0.8 : 1), z * f);
       }
       canopyGeo.computeVertexNormals();
     }
     const trunkGeo = new THREE.CylinderGeometry(0.18, 0.28, 1, 6).translate(0, 0.5, 0);
-    const canopy = new THREE.InstancedMesh(canopyGeo, new THREE.MeshStandardMaterial({ roughness: 0.95 }), placed.length);
+    const canopyMat = new THREE.MeshStandardMaterial({ roughness: 0.95 });
+    // clumps of leaves and a darker underside
+    canopyMat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vLocal;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal = position;');
+      sh.fragmentShader = sh.fragmentShader
+        .replace(
+          '#include <common>',
+          '#include <common>\nvarying vec3 vLocal;\nfloat leafHash(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }'
+        )
+        .replace(
+          '#include <color_fragment>',
+          '#include <color_fragment>\ndiffuseColor.rgb *= (0.8 + leafHash(floor(vLocal * 9.0)) * 0.35) * mix(0.5, 1.08, smoothstep(-0.9, 0.7, vLocal.y));'
+        );
+    };
+    const canopy = new THREE.InstancedMesh(canopyGeo, canopyMat, placed.length);
     const trunk = new THREE.InstancedMesh(trunkGeo, new THREE.MeshStandardMaterial({ color: '#4a3b2c', roughness: 1 }), placed.length);
     const greens = ['#3f6a2c', '#4b7631', '#577f36', '#355c28', '#62863a', '#46702f'].map((h) => new THREE.Color(h));
     const m4 = new THREE.Matrix4();
@@ -1457,147 +1691,516 @@ export function createCircuitEngine({
     scene.add(canopy, trunk);
   }
 
+  // ------------------------------------------------------------------ TV cameras
+  // Fixed cameras around the lap, as in a race broadcast. Each knows the stretch of track it can
+  // see with nothing built in the way; the director cuts between them as the car goes by.
+  const tvCams = [];
+  {
+    scene.updateMatrixWorld(true);
+    const occluders = [];
+    scene.traverse((o) => {
+      if (!o.isMesh || o.isInstancedMesh || !o.castShadow) return;
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      if (o.geometry.boundingSphere.radius > 600) return; // the long track-side strips
+      occluders.push(o);
+    });
+    const ray = new THREE.Raycaster();
+    const DOWN = new THREE.Vector3(0, -1, 0);
+    const from = new THREE.Vector3();
+    const dir = new THREE.Vector3();
+    const target = new THREE.Vector3();
+    const underCover = (p) => {
+      ray.set(from.copy(p).setY(90), DOWN);
+      ray.far = 90 - p.y;
+      return ray.intersectObjects(occluders, false).length > 0;
+    };
+    const sees = (p, q) => {
+      dir.subVectors(q, p);
+      const d = dir.length();
+      ray.set(p, dir.divideScalar(d));
+      ray.far = d - 1.5;
+      return ray.intersectObjects(occluders, false).length === 0;
+    };
+    const STEP = 5; // samples, 10 m
+    const MAXD = 430;
+    // the 4.2 m debris fence on the barrier: where the sight line crosses it, it must pass above
+    const overFence = (pos, j) => {
+      const lat = (pos.x - c[j].x) * sides[j].x + (pos.z - c[j].z) * sides[j].z;
+      const bar = lat < 0 ? barL[j] : barR[j];
+      if (Math.abs(lat) <= bar) return true;
+      const t = (Math.abs(lat) - bar) / Math.max(1, Math.abs(lat - track.o[j]));
+      return pos.y + (0.8 - pos.y) * t > 4.8;
+    };
+    const reach = (pos, i0, way) => {
+      let last = 0;
+      let miss = 0;
+      for (let k = STEP; k < 260; k += STEP) {
+        const j = wrap(i0 + way * k);
+        target.copy(line[j]).setY(0.8);
+        if (target.distanceTo(pos) > MAXD) break;
+        if (overFence(pos, j) && sees(pos, target)) {
+          last = k;
+          miss = 0;
+        } else if (++miss > 2) break;
+      }
+      return last;
+    };
+    const place = (i, side, off, h, kind) => {
+      const bar = side < 0 ? barL[i] : barR[i];
+      const pos = c[i].clone().addScaledVector(sides[i], side * (bar + off)).setY(h);
+      if (underCover(pos)) return null;
+      if (nearestTrack(pos.x, pos.z, bar + off) < bar + off - 2) return null; // closer to another part of the track
+      const back = -reach(pos, i, -1);
+      const fwd = reach(pos, i, 1);
+      if (fwd - back < 30) return null;
+      const cam = { pos, i0: i, back, fwd, kind };
+      tvCams.push(cam);
+      return cam;
+    };
+    // Camera towers stand just behind the 4.2 m debris fence, high enough to look over it.
+    // the outside of every corner (the inside when a stand is in the way)
+    CORNERS.forEach(([, f]) => {
+      const i = wrap(Math.round(f * N));
+      const outside = kc[i] > 0 ? -1 : 1;
+      for (const side of [outside, -outside]) {
+        if ([0, -20, 20, -40].some((shift) => place(wrap(i + shift), side, 6, 13 + rand() * 4, 'corner'))) break;
+      }
+    });
+    // after each bridge, looking back through it at the car coming
+    gates.forEach((g) => {
+      const i = wrap(g.i + Math.round(115 / ds));
+      const side = barR[i] > barL[i] ? 1 : -1;
+      if (!place(i, side, 5, 12, 'bridge')) place(i, -side, 5, 12, 'bridge');
+    });
+    // fill the gaps on the straights
+    const offsetFrom = (cm, i) => ((((i - cm.i0) % N) + N + N / 2) % N) - N / 2;
+    const covered = (i) => tvCams.some((cm) => {
+      const d = offsetFrom(cm, i);
+      return d >= cm.back + 20 && d <= cm.fwd - 20;
+    });
+    let alt = 1;
+    for (let i = 0; i < N; i += 20) {
+      if (covered(i)) continue;
+      const j = wrap(i + 60);
+      if (!place(j, alt, 6, 12 + rand() * 3, 'straight')) place(j, -alt, 6, 12, 'straight');
+      alt = -alt;
+    }
+  }
+
   // ------------------------------------------------------------------ the car (#77)
+  // A current-shape single-seater: long and low, a narrow nose, downwash sidepods, an airbox above
+  // the driver and covered wheels. Matte navy with red and yellow accents; no logos. Local axes:
+  // +z forward, +y up (+x is the car's left).
   const car = new THREE.Group();
   const wheels = [];
   const steer = [];
+  const bandSlow = [];
+  const bandFast = [];
   {
-    const paint = new THREE.MeshPhysicalMaterial({ color: '#f1f3f7', roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.08 });
-    const blue = new THREE.MeshPhysicalMaterial({ color: '#2f6bff', roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.08 });
-    const carbon = new THREE.MeshStandardMaterial({ color: '#17191d', roughness: 0.45, metalness: 0.3 });
-    const rubber = new THREE.MeshStandardMaterial({ color: '#1b1b1d', roughness: 0.9 });
-    const rim = new THREE.MeshStandardMaterial({ color: '#3a3f46', roughness: 0.35, metalness: 0.8 });
-    const add = (geo, mat, x = 0, y = 0, z = 0) => {
+    const NAVY = '#1c2646';
+    const RED = '#d22a33';
+    const YELLOW = '#f2c230';
+    const matte = (color) =>
+      new THREE.MeshPhysicalMaterial({ color, roughness: 0.5, metalness: 0.05, clearcoat: 0.3, clearcoatRoughness: 0.5 });
+    const navy = matte(NAVY);
+    const red = matte(RED);
+    const yellow = matte(YELLOW);
+    const carbonTex = (() => {
+      const [cv, g] = makeCanvas(64, 64);
+      g.fillStyle = '#121418';
+      g.fillRect(0, 0, 64, 64);
+      for (let y = 0; y < 64; y += 8) {
+        for (let x = 0; x < 64; x += 8) {
+          const flip = ((x + y) / 8) % 2;
+          g.fillStyle = flip ? '#1d2026' : '#0d0f12';
+          g.fillRect(x, y, flip ? 8 : 4, flip ? 4 : 8);
+        }
+      }
+      const tex = toTexture(cv);
+      tex.repeat.set(6, 6);
+      return tex;
+    })();
+    const carbon = new THREE.MeshPhysicalMaterial({
+      color: '#ffffff',
+      map: carbonTex,
+      roughness: 0.4,
+      metalness: 0.2,
+      clearcoat: 0.8,
+      clearcoatRoughness: 0.25
+    });
+    const rubber = new THREE.MeshStandardMaterial({ color: '#1a1b1d', roughness: 0.93 });
+    const black = new THREE.MeshStandardMaterial({ color: '#07080a', roughness: 0.75 });
+    const add = (geo, mat, x = 0, y = 0, z = 0, parent = car) => {
       const m = new THREE.Mesh(geo, mat);
       m.position.set(x, y, z);
       m.castShadow = true;
-      car.add(m);
+      m.receiveShadow = true;
+      parent.add(m);
       return m;
     };
-    /** A smooth body through rounded cross-sections: [z, half width, bottom, top]. */
-    const loft = (sections, x = 0) => {
-      const M = 20;
+    const rod = (a, b, r, mat = carbon) => {
+      const A = new THREE.Vector3(...a);
+      const B = new THREE.Vector3(...b);
+      const geo = new THREE.CylinderGeometry(r, r, A.distanceTo(B), 6);
+      geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, B.clone().sub(A).normalize()));
+      const m = add(geo, mat);
+      m.position.copy(A).add(B).multiplyScalar(0.5);
+      return m;
+    };
+    const catmull = (a, b, cc, d, t) =>
+      0.5 * (2 * b + (-a + cc) * t + (2 * a - 5 * b + 4 * cc - d) * t * t + (-a + 3 * b - 3 * cc + d) * t * t * t);
+    /** Smooth body through rounded cross-sections [z, half width, bottom, top], front to back, with a livery texture. */
+    const loft = (sections, { x = 0, e = 0.55, M = 28, livery = null } = {}) => {
+      const rows = [];
+      for (let s = 0; s < sections.length - 1; s++) {
+        const p0 = sections[Math.max(0, s - 1)];
+        const p1 = sections[s];
+        const p2 = sections[s + 1];
+        const p3 = sections[Math.min(sections.length - 1, s + 2)];
+        for (let k = 0; k < 3; k++) rows.push(p1.map((_, j) => catmull(p0[j], p1[j], p2[j], p3[j], k / 3)));
+      }
+      rows.push(sections[sections.length - 1]);
+      const zf = rows[0][0];
+      const zb = rows[rows.length - 1][0];
       const pos = [];
+      const uv = [];
       const idx = [];
-      sections.forEach(([z, w, b, t]) => {
+      rows.forEach(([z, w, b, t]) => {
         const mid = (b + t) / 2;
-        const hh = (t - b) / 2;
-        for (let k = 0; k < M; k++) {
-          const a = (k / M) * Math.PI * 2;
+        const hh = Math.max(0.005, (t - b) / 2);
+        for (let k = 0; k <= M; k++) {
+          // the seam is underneath (angle -90°), where nobody looks
+          const a = -Math.PI / 2 + (k / M) * Math.PI * 2;
           const cx = Math.cos(a);
           const cy = Math.sin(a);
-          const e = 0.55;
-          pos.push(x + Math.sign(cx) * Math.abs(cx) ** e * w, mid + Math.sign(cy) * Math.abs(cy) ** e * hh, z);
+          pos.push(x + Math.sign(cx) * Math.abs(cx) ** e * Math.max(0.005, w), mid + Math.sign(cy) * Math.abs(cy) ** e * hh, z);
+          uv.push((z - zb) / (zf - zb), k / M);
         }
       });
-      for (let r = 0; r < sections.length - 1; r++) {
+      const R = M + 1;
+      for (let r = 0; r < rows.length - 1; r++) {
         for (let k = 0; k < M; k++) {
-          const a = r * M + k;
-          const b = r * M + ((k + 1) % M);
-          idx.push(a, a + M, b, b, a + M, b + M);
+          const a = r * R + k;
+          const b = a + 1;
+          idx.push(a, a + R, b, b, a + R, b + R);
         }
       }
       const capA = pos.length / 3;
-      const s0 = sections[0];
-      pos.push(x, (s0[2] + s0[3]) / 2, s0[0]);
+      const r0 = rows[0];
+      pos.push(x, (r0[2] + r0[3]) / 2, r0[0]);
+      uv.push(1, 0.5);
       const capB = capA + 1;
-      const sl = sections[sections.length - 1];
-      pos.push(x, (sl[2] + sl[3]) / 2, sl[0]);
-      const last = (sections.length - 1) * M;
+      const rl = rows[rows.length - 1];
+      pos.push(x, (rl[2] + rl[3]) / 2, rl[0]);
+      uv.push(0, 0.5);
+      const last = (rows.length - 1) * R;
       for (let k = 0; k < M; k++) {
-        idx.push(capA, k, (k + 1) % M);
-        idx.push(capB, last + ((k + 1) % M), last + k);
+        idx.push(capA, k, k + 1);
+        idx.push(capB, last + k + 1, last + k);
       }
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       geo.setIndex(idx);
       geo.computeVertexNormals();
-      return geo;
+      if (!livery) return [geo, navy];
+      // livery canvas: x = along the part (0 back, 1 front), y = around it (0 bottom, .25 left, .5 top, .75 right)
+      const [cv, g] = makeCanvas(512, 256);
+      g.fillStyle = NAVY;
+      g.fillRect(0, 0, 512, 256);
+      livery(g, 512, 256);
+      const mat = matte('#ffffff');
+      mat.map = toTexture(cv, { repeat: false });
+      return [geo, mat];
     };
-    add(
-      loft([
-        [2.86, 0.08, 0.12, 0.2],
-        [2.4, 0.15, 0.11, 0.3],
-        [1.7, 0.23, 0.12, 0.43],
-        [1.0, 0.33, 0.12, 0.55],
-        [0.55, 0.41, 0.1, 0.61],
-        [0.0, 0.44, 0.1, 0.6],
-        [-0.45, 0.41, 0.1, 0.95],
-        [-0.9, 0.35, 0.1, 0.86],
-        [-1.5, 0.26, 0.12, 0.62],
-        [-2.05, 0.18, 0.15, 0.45],
-        [-2.36, 0.11, 0.2, 0.37]
-      ]),
-      paint
+    const body = (sections, opts) => {
+      const [geo, mat] = loft(sections, opts);
+      return add(geo, mat);
+    };
+
+    // monocoque, nose and engine cover
+    body(
+      [
+        [2.92, 0.05, 0.19, 0.25],
+        [2.7, 0.09, 0.16, 0.31],
+        [2.3, 0.14, 0.14, 0.39],
+        [1.85, 0.2, 0.13, 0.47],
+        [1.35, 0.26, 0.12, 0.56],
+        [0.85, 0.31, 0.1, 0.63],
+        [0.35, 0.35, 0.09, 0.66],
+        [-0.1, 0.36, 0.09, 0.66],
+        [-0.55, 0.33, 0.09, 0.67],
+        [-1.05, 0.27, 0.1, 0.61],
+        [-1.6, 0.19, 0.12, 0.5],
+        [-2.05, 0.12, 0.16, 0.4],
+        [-2.4, 0.07, 0.22, 0.33]
+      ],
+      {
+        livery: (g, W, H) => {
+          // yellow nose tip, then a red flash down each side of the cockpit and engine cover
+          g.fillStyle = YELLOW;
+          g.fillRect(W * 0.955, 0, W * 0.05, H);
+          g.fillStyle = RED;
+          for (const v of [0.25, 0.75]) {
+            g.beginPath();
+            g.moveTo(W * 0.15, H * (v - 0.015));
+            g.lineTo(W * 0.62, H * (v - 0.09));
+            g.lineTo(W * 0.66, H * (v - 0.04));
+            g.lineTo(W * 0.62, H * (v + 0.07));
+            g.lineTo(W * 0.15, H * (v + 0.03));
+            g.closePath();
+            g.fill();
+          }
+          g.fillStyle = YELLOW;
+          for (const v of [0.25, 0.75]) g.fillRect(W * 0.6, H * (v - 0.01), W * 0.08, H * 0.02);
+        }
+      }
     );
-    for (const x of [-0.6, 0.6]) {
-      add(
-        loft(
-          [
-            [0.6, 0.2, 0.14, 0.46],
-            [0.3, 0.33, 0.1, 0.55],
-            [-0.4, 0.31, 0.1, 0.5],
-            [-1.1, 0.19, 0.12, 0.37],
-            [-1.65, 0.08, 0.14, 0.26]
-          ],
-          x
-        ),
-        blue
+    // airbox above the driver's head, and its intake
+    body([
+      [-0.18, 0.12, 0.6, 0.93],
+      [-0.42, 0.15, 0.58, 0.99],
+      [-0.8, 0.14, 0.56, 0.9],
+      [-1.3, 0.1, 0.5, 0.72],
+      [-1.8, 0.05, 0.44, 0.52]
+    ]);
+    add(new THREE.CircleGeometry(1, 20).scale(0.075, 0.06, 1), black, 0, 0.86, -0.17);
+    add(new THREE.BoxGeometry(0.07, 0.045, 0.15), black, 0, 1.015, -0.44); // camera pod on top
+
+    // downwash sidepods with dark inlets
+    for (const x of [-0.56, 0.56]) {
+      body(
+        [
+          [0.8, 0.12, 0.27, 0.52],
+          [0.55, 0.24, 0.13, 0.6],
+          [0.05, 0.27, 0.11, 0.58],
+          [-0.55, 0.22, 0.1, 0.47],
+          [-1.05, 0.13, 0.1, 0.3],
+          [-1.35, 0.06, 0.1, 0.16]
+        ],
+        {
+          x,
+          livery: (g, W, H) => {
+            const grad = g.createLinearGradient(W * 0.25, 0, W, 0);
+            grad.addColorStop(0, 'rgba(210, 42, 51, 0)');
+            grad.addColorStop(0.45, RED);
+            grad.addColorStop(1, RED);
+            g.fillStyle = grad;
+            g.fillRect(0, H * 0.33, W, H * 0.34);
+            g.fillStyle = YELLOW;
+            g.fillRect(W * 0.9, H * 0.33, W * 0.1, H * 0.34);
+          }
+        }
       );
+      add(new THREE.CircleGeometry(1, 20).scale(0.11, 0.12, 1), black, x, 0.39, 0.812);
     }
-    add(new THREE.BoxGeometry(1.75, 0.04, 3.6), carbon, 0, 0.07, -0.25);
-    add(new THREE.BoxGeometry(1.95, 0.03, 0.42), carbon, 0, 0.1, 2.62);
-    add(new THREE.BoxGeometry(1.9, 0.02, 0.22), blue, 0, 0.17, 2.5).rotation.x = -0.35;
-    for (const x of [-0.975, 0.975]) add(new THREE.BoxGeometry(0.02, 0.24, 0.55), carbon, x, 0.17, 2.6);
-    add(new THREE.BoxGeometry(1.0, 0.03, 0.32), carbon, 0, 0.86, -2.42).rotation.x = 0.1;
-    add(new THREE.BoxGeometry(1.0, 0.02, 0.2), blue, 0, 0.98, -2.52).rotation.x = -0.4;
-    for (const x of [-0.5, 0.5]) add(new THREE.BoxGeometry(0.02, 0.62, 0.66), blue, x, 0.82, -2.44);
-    add(new THREE.BoxGeometry(0.9, 0.02, 0.18), carbon, 0, 0.45, -2.45);
-    add(new THREE.BoxGeometry(0.04, 0.4, 0.2), carbon, 0, 0.65, -2.3);
-    const halo = add(new THREE.TorusGeometry(0.36, 0.028, 8, 24, Math.PI), carbon, 0, 0.84, -0.12);
-    halo.rotation.x = Math.PI / 2;
-    add(new THREE.BoxGeometry(0.05, 0.3, 0.05), carbon, 0, 0.72, 0.3).rotation.x = 0.5;
-    add(new THREE.SphereGeometry(0.13, 16, 12), new THREE.MeshStandardMaterial({ color: '#f5c400', roughness: 0.3 }), 0, 0.73, -0.1);
-    add(new THREE.CircleGeometry(0.24, 20).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#0b0c0e', roughness: 0.8 }), 0, 0.612, 0.05);
-    for (const x of [-0.47, 0.47]) add(new THREE.BoxGeometry(0.12, 0.06, 0.08), carbon, x, 0.68, 0.36);
+
+    // shark fin with the race number on both sides
     {
-      const [cv, g] = makeCanvas(128, 64);
-      g.font = `800 52px ${FONT}`;
-      g.fillStyle = '#2f6bff';
+      const fin = new THREE.Shape([
+        new THREE.Vector2(1.0, 0.9),
+        new THREE.Vector2(2.25, 0.88),
+        new THREE.Vector2(2.25, 0.55),
+        new THREE.Vector2(1.2, 0.6)
+      ]);
+      // shape x is minus the car's z; turning it a quarter about y lays it along the car
+      const geo = new THREE.ExtrudeGeometry(fin, { depth: 0.01, bevelEnabled: false }).rotateY(Math.PI / 2);
+      add(geo, navy, -0.005, 0, 0);
+      const [cv, g] = makeCanvas(256, 128);
+      g.font = `italic 800 104px ${FONT}`;
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText('77', 64, 34);
-      const num = add(
-        new THREE.PlaneGeometry(0.36, 0.18),
-        new THREE.MeshStandardMaterial({ map: toTexture(cv, { repeat: false }), transparent: true, roughness: 0.4 }),
-        0,
-        0.37,
-        1.95
-      );
-      num.rotation.x = -Math.PI / 2 + 0.17;
-      num.rotation.z = Math.PI;
-      num.castShadow = false;
+      g.lineWidth = 8;
+      g.strokeStyle = RED;
+      g.strokeText('77', 128, 70);
+      g.fillStyle = '#ffffff';
+      g.fillText('77', 128, 70);
+      const numMat = new THREE.MeshStandardMaterial({ map: toTexture(cv, { repeat: false }), transparent: true, roughness: 0.5 });
+      for (const side of [-1, 1]) {
+        const num = add(new THREE.PlaneGeometry(0.42, 0.21), numMat, side * 0.011, 0.75, -1.65);
+        num.rotation.y = side * Math.PI / 2;
+        num.castShadow = false;
+      }
+      // and on the nose
+      const nose = add(new THREE.PlaneGeometry(0.26, 0.13), numMat, 0, 0.4, 2.2);
+      nose.rotation.set(-Math.PI / 2 + 0.2, 0, Math.PI);
+      nose.castShadow = false;
     }
+
+    // floor, plank and diffuser
+    {
+      const shape = new THREE.Shape(
+        [
+          [0.45, 1.35],
+          [0.98, 0.8],
+          [0.98, -1.3],
+          [0.56, -1.42],
+          [0.5, -2.0],
+          [-0.5, -2.0],
+          [-0.56, -1.42],
+          [-0.98, -1.3],
+          [-0.98, 0.8],
+          [-0.45, 1.35]
+        ].map(([x, z]) => new THREE.Vector2(x, z))
+      );
+      const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.03, bevelEnabled: false }).rotateX(Math.PI / 2);
+      add(geo, carbon, 0, 0.075, 0);
+      for (const x of [-0.97, 0.97]) add(new THREE.BoxGeometry(0.02, 0.07, 2.1), carbon, x, 0.1, -0.25);
+      add(new THREE.BoxGeometry(1.0, 0.02, 0.5), carbon, 0, 0.13, -2.15).rotation.x = -0.35;
+    }
+
+    // front wing: main plane, three flaps and endplates
+    add(new THREE.BoxGeometry(2.0, 0.025, 0.34), navy, 0, 0.085, 2.78);
+    [
+      [0.13, 2.6, 0.16, navy],
+      [0.18, 2.5, 0.14, navy],
+      [0.23, 2.42, 0.12, red]
+    ].forEach(([y, z, chord, mat], k) => {
+      for (const x of [-0.6, 0.6]) add(new THREE.BoxGeometry(0.78, 0.018, chord), mat, x, y, z).rotation.x = 0.35 + k * 0.15;
+    });
+    for (const x of [-1.0, 1.0]) {
+      add(new THREE.BoxGeometry(0.02, 0.24, 0.62), navy, x, 0.17, 2.66);
+      add(new THREE.BoxGeometry(0.022, 0.05, 0.3), yellow, x, 0.3, 2.62);
+    }
+
+    // rear wing, beam wing, rain light
+    {
+      const plate = new THREE.Shape();
+      plate.moveTo(2.05, 0.42);
+      plate.lineTo(2.62, 0.42);
+      plate.lineTo(2.62, 1.0);
+      plate.lineTo(2.38, 1.0);
+      plate.quadraticCurveTo(2.12, 0.98, 2.05, 0.74);
+      plate.closePath();
+      const geo = new THREE.ExtrudeGeometry(plate, { depth: 0.02, bevelEnabled: false }).rotateY(Math.PI / 2);
+      for (const x of [-0.54, 0.52]) add(geo, red, x, 0, 0);
+      add(new THREE.BoxGeometry(1.06, 0.03, 0.3), navy, 0, 0.86, -2.42).rotation.x = -0.08;
+      add(new THREE.BoxGeometry(1.06, 0.02, 0.18), navy, 0, 0.95, -2.5).rotation.x = 0.5;
+      add(new THREE.BoxGeometry(1.06, 0.012, 0.03), yellow, 0, 0.995, -2.56);
+      add(new THREE.BoxGeometry(0.9, 0.02, 0.14), carbon, 0, 0.42, -2.45).rotation.x = 0.2;
+      add(new THREE.BoxGeometry(0.03, 0.45, 0.12), carbon, 0, 0.62, -2.4);
+      const light = add(
+        new THREE.BoxGeometry(0.12, 0.05, 0.02),
+        new THREE.MeshStandardMaterial({ color: '#300', emissive: '#ff2a2a', emissiveIntensity: 2.5 }),
+        0,
+        0.33,
+        -2.42
+      );
+      light.castShadow = false;
+    }
+
+    // halo over the cockpit, painted
+    {
+      const loop = new THREE.CatmullRomCurve3(
+        [
+          [0.33, 0.67, -0.32],
+          [0.32, 0.8, -0.2],
+          [0.25, 0.85, 0.05],
+          [0, 0.865, 0.2],
+          [-0.25, 0.85, 0.05],
+          [-0.32, 0.8, -0.2],
+          [-0.33, 0.67, -0.32]
+        ].map((p) => new THREE.Vector3(...p))
+      );
+      add(new THREE.TubeGeometry(loop, 40, 0.028, 8), navy);
+      const pillar = new THREE.CatmullRomCurve3([[0, 0.865, 0.2], [0, 0.76, 0.33], [0, 0.63, 0.46]].map((p) => new THREE.Vector3(...p)));
+      add(new THREE.TubeGeometry(pillar, 12, 0.03, 8), navy);
+    }
+
+    // cockpit opening, driver, mirrors
+    add(new THREE.CircleGeometry(1, 24).scale(0.24, 0.34, 1).rotateX(-Math.PI / 2), black, 0, 0.664, 0.08);
+    add(new THREE.SphereGeometry(0.12, 20, 14), new THREE.MeshPhysicalMaterial({ color: '#eef0f4', roughness: 0.25, clearcoat: 1 }), 0, 0.74, -0.02);
+    add(
+      new THREE.SphereGeometry(0.122, 20, 8, Math.PI / 2 - 0.85, 1.7, 1.15, 0.42),
+      new THREE.MeshPhysicalMaterial({ color: '#0d0f14', roughness: 0.08, metalness: 0.5, clearcoat: 1 }),
+      0,
+      0.74,
+      -0.02
+    );
+    for (const x of [-1, 1]) {
+      add(new THREE.BoxGeometry(0.12, 0.018, 0.02), carbon, x * 0.36, 0.69, 0.5);
+      add(new THREE.BoxGeometry(0.11, 0.055, 0.035), navy, x * 0.44, 0.71, 0.5);
+    }
+
+    // wheels: rounded tyres, a yellow sidewall band (broken up when slow, a ring when fast), covers
+    const tyreProfile = (w) =>
+      [
+        [0.215, -w / 2],
+        [0.33, -w / 2],
+        [0.352, -w / 2 + 0.018],
+        [0.36, -w / 2 + 0.05],
+        [0.36, w / 2 - 0.05],
+        [0.352, w / 2 - 0.018],
+        [0.33, w / 2],
+        [0.215, w / 2]
+      ].map(([r, y]) => new THREE.Vector2(r, y));
+    const bandMat = new THREE.MeshStandardMaterial({ color: YELLOW, roughness: 0.6, side: THREE.DoubleSide });
+    const coverMat = new THREE.MeshPhysicalMaterial({ color: '#15171c', roughness: 0.35, metalness: 0.3, clearcoat: 0.6 });
     const wheelAt = (x, z, w, front) => {
       const pivot = new THREE.Group();
       pivot.position.set(x, 0.36, z);
       const spin = new THREE.Group();
-      const tyre = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, w, 28).rotateZ(Math.PI / 2), rubber);
-      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, w + 0.02, 20).rotateZ(Math.PI / 2), rim);
+      const tyre = add(new THREE.LatheGeometry(tyreProfile(w), 40).rotateZ(Math.PI / 2), rubber, 0, 0, 0, spin);
       tyre.castShadow = true;
-      spin.add(tyre, hub);
+      const out = Math.sign(x);
+      for (const face of [-1, 1]) {
+        const fx = (face * w) / 2 + face * 0.002;
+        const slow = new THREE.Group();
+        for (let k = 0; k < 4; k++) {
+          const arc = new THREE.Mesh(new THREE.RingGeometry(0.29, 0.316, 12, 1, k * (Math.PI / 2) + 0.18, Math.PI / 2 - 0.36), bandMat);
+          slow.add(arc);
+        }
+        slow.rotation.y = (face * Math.PI) / 2;
+        slow.position.x = fx;
+        const fast = new THREE.Mesh(new THREE.RingGeometry(0.29, 0.316, 48), bandMat);
+        fast.rotation.y = (face * Math.PI) / 2;
+        fast.position.x = fx;
+        fast.visible = false;
+        spin.add(slow, fast);
+        bandSlow.push(slow);
+        bandFast.push(fast);
+      }
+      const cover = add(new THREE.CircleGeometry(0.215, 28), coverMat, (out * w) / 2 - out * 0.01, 0, 0, spin);
+      cover.rotation.y = (out * Math.PI) / 2;
+      const back = add(new THREE.CircleGeometry(0.215, 20), black, (-out * w) / 2 + out * 0.01, 0, 0, spin);
+      back.rotation.y = (-out * Math.PI) / 2;
+      add(new THREE.CylinderGeometry(0.035, 0.035, 0.04, 10).rotateZ(Math.PI / 2), yellow, (out * w) / 2, 0, 0, spin);
       pivot.add(spin);
       car.add(pivot);
       wheels.push(spin);
       if (front) steer.push(pivot);
-      const arm = new THREE.BoxGeometry(Math.abs(x) - 0.3, 0.03, 0.06);
-      add(arm, carbon, x / 2 + Math.sign(x) * 0.12, 0.42, z + 0.08);
-      add(arm, carbon, x / 2 + Math.sign(x) * 0.12, 0.28, z - 0.08);
+      // wishbones and push rod to the body
+      const hx = x - out * (w / 2 + 0.02);
+      const inner = front ? 0.2 : 0.14;
+      const zf = front ? 0.2 : 0.18;
+      rod([hx, 0.47, z], [out * inner, 0.5, z - zf], 0.014);
+      rod([hx, 0.47, z], [out * inner, 0.5, z + zf], 0.014);
+      rod([hx, 0.25, z], [out * inner, 0.22, z - zf - 0.05], 0.014);
+      rod([hx, 0.25, z], [out * inner, 0.22, z + zf + 0.05], 0.014);
+      rod([hx, 0.3, z + 0.04], [out * inner, 0.58, z + 0.02], 0.012);
     };
-    wheelAt(-0.82, 1.72, 0.37, true);
-    wheelAt(0.82, 1.72, 0.37, true);
-    wheelAt(-0.8, -1.82, 0.44, false);
-    wheelAt(0.8, -1.82, 0.44, false);
+    wheelAt(0.8, 1.78, 0.3, true);
+    wheelAt(-0.8, 1.78, 0.3, true);
+    wheelAt(0.77, -1.8, 0.4, false);
+    wheelAt(-0.77, -1.8, 0.4, false);
+
+    // soft contact shadow, so the car sits on the track
+    {
+      const [cv, g] = makeCanvas(64, 128);
+      const grad = g.createRadialGradient(32, 64, 4, 32, 64, 64);
+      grad.addColorStop(0, 'rgba(0,0,0,0.75)');
+      grad.addColorStop(0.55, 'rgba(0,0,0,0.4)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 64, 128);
+      const blob = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.6, 6.4).rotateX(-Math.PI / 2),
+        offset(new THREE.MeshBasicMaterial({ map: toTexture(cv, { repeat: false }), transparent: true, depthWrite: false }), 7)
+      );
+      blob.position.set(0, 0.03, 0.05);
+      blob.renderOrder = 1;
+      car.add(blob);
+    }
     addHit(car, 'driver', 5, 4, 8, 0, 1, 0);
   }
   scene.add(car);
@@ -1713,8 +2316,15 @@ export function createCircuitEngine({
     const w = container.clientWidth || 1;
     const h = container.clientHeight || 1;
     renderer.setSize(w, h, false);
+    if (composer) {
+      const pr = renderer.getPixelRatio();
+      composer.setPixelRatio(pr);
+      composer.setSize(w, h);
+      lensPass.uniforms.uRes.value.set(w * pr, h * pr);
+    }
     camera.aspect = w / h;
-    camera.fov = w / h < 0.9 ? 50 : 40;
+    baseFov = w / h < 0.9 ? 50 : 40;
+    if (!driving) camera.fov = baseFov;
     // move the scene into the space the cards leave free: right on wide screens, up on tall ones
     const shiftX = w >= 1100 ? 0.1 : 0;
     const shiftY = w / h < 0.9 ? 0.08 : 0;
@@ -1756,7 +2366,6 @@ export function createCircuitEngine({
     tween = { fromPos: camera.position.clone(), fromTarget: controls.target.clone(), pose, start: performance.now(), duration, ease };
   };
 
-  let mode = 'orbit';
   let focused = null;
   let userMoved = false;
   let lastInteraction = performance.now();
@@ -1775,7 +2384,7 @@ export function createCircuitEngine({
 
   // Keep the whole circuit framed when the window changes shape, until the reader moves the camera
   const refit = () => {
-    if (focused || mode !== 'orbit' || userMoved || !raceOn) return;
+    if (focused || view !== 'map' || userMoved || !raceOn) return;
     if (tween) tween.pose = defaultPose();
     else flyTo(defaultPose(), 0);
   };
@@ -1852,6 +2461,217 @@ export function createCircuitEngine({
     return next ? `→ ${next}` : '';
   };
 
+  // ------------------------------------------------------------------ broadcast director and onboard camera
+  const relIdx = (cm, x) => ((((x - cm.i0) % N) + N + N / 2) % N) - N / 2;
+  const lapX = () => (((u % 1) + 1) % 1) * N;
+  const aim = new THREE.Vector3();
+  const aimVel = new THREE.Vector3();
+  const aimWant = new THREE.Vector3();
+  const carVel = new THREE.Vector3();
+  const heliWant = new THREE.Vector3();
+  const look = new THREE.Vector3();
+  let shotCount = 0;
+  const straightAhead = (seconds) => {
+    const steps = Math.round((speed * seconds) / ds);
+    for (let k = 0; k < steps; k += 10) if (Math.abs(kc[sampleAt(u + k / N).i]) > 1 / 500) return false;
+    return true;
+  };
+  const nextShot = () => {
+    shotCount += 1;
+    if (shotCount % 6 === 0 && straightAhead(5)) return { kind: 'heli', side: Math.random() < 0.5 ? -1 : 1, t: 0, max: 6.5 };
+    if (shotCount % 6 === 3) return { kind: 'onboard', t: 0, max: 5.5 };
+    const x = lapX();
+    const needAhead = (speed * 2.5) / ds + 10;
+    const options = [];
+    tvCams.forEach((cm) => {
+      if (cm === shot?.cam) return;
+      const d = relIdx(cm, x);
+      if (d < cm.back || cm.fwd - d < needAhead) return;
+      if (cm.pos.distanceTo(carPos) < 55) return; // too close to follow
+      const score = Math.min(cm.fwd - d, (speed * 7) / ds) + (d < 0 ? 25 : 0) + (cm.kind === 'bridge' ? 20 : 0) + Math.random() * 25;
+      options.push({ cm, score });
+    });
+    if (!options.length) return { kind: 'heli', side: 1, t: 0, max: 6 };
+    options.sort((a, b) => b.score - a.score);
+    return { kind: 'track', cam: options[0].cm, t: 0, max: 9, frac: 0.24 + Math.random() * 0.14 };
+  };
+  /** Vertical field of view that shows the car at `frac` of the screen width from `d` metres. */
+  const fovFor = (d, frac) => {
+    const share = camera.aspect < 0.9 ? Math.min(0.75, frac * 2.2) : frac;
+    const half = Math.atan(5.6 / share / 2 / Math.max(d, 1));
+    return clamp(THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(half) / camera.aspect)), 1.2, 45);
+  };
+  const aimFor = (out) => out.copy(carPos).addScaledVector(carTan, speed * (shot?.kind === 'heli' ? 0.35 : 0.05)).setY(0.55);
+  const heliFrame = (out) => {
+    const { i } = sampleAt(u);
+    return out.copy(carPos).addScaledVector(sides[i], shot.side * 150).addScaledVector(carTan, -45).setY(115);
+  };
+  const cutTo = (next) => {
+    shot = next;
+    blurReset = true;
+    if (shot.kind === 'onboard') return;
+    if (shot.kind === 'heli') camera.position.copy(heliFrame(heliWant));
+    else camera.position.copy(shot.cam.pos);
+    aimFor(aim);
+    aimVel.copy(carTan).multiplyScalar(speed);
+    if (!shot.fixedFov) camera.fov = fovFor(camera.position.distanceTo(carPos), shot.kind === 'heli' ? 0.06 : shot.frac);
+    camera.updateProjectionMatrix();
+  };
+
+  const tcam = new THREE.Vector3();
+  const tlook = new THREE.Vector3();
+  const onboardCamera = (dt) => {
+    // the camera on top of the airbox, looking over the halo
+    car.localToWorld(tcam.set(0, 1.12, -0.42));
+    car.localToWorld(tlook.set(0, 0.92, 14));
+    camera.position.copy(tcam);
+    camera.lookAt(tlook);
+    if (!reducedMotion) {
+      const { i } = sampleAt(u);
+      const kerb = Math.abs(kc[i]) > 1 / 330 ? smoothstep(Math.abs(track.o[i]), HALF_W - 2.4, HALF_W - 1.7) : 0;
+      const amp = (speed / 90) * (0.0011 + kerb * 0.005);
+      camera.rotateX((Math.sin(time * 47) + Math.sin(time * 71.3)) * amp);
+      camera.rotateZ((Math.sin(time * 39.7) + Math.sin(time * 63.1)) * amp * 0.6);
+    }
+    const want = camera.aspect < 0.9 ? 80 : 60;
+    camera.fov += (want - camera.fov) * Math.min(1, dt * 8);
+    camera.updateProjectionMatrix();
+    controls.target.copy(tlook);
+  };
+
+  const tvCamera = (dt) => {
+    if (!shot) cutTo(nextShot());
+    shot.t += dt;
+    if (shot.kind === 'track') {
+      const d = relIdx(shot.cam, lapX());
+      // cut before the car passes right by the camera: no operator can pan that fast
+      const close = shot.t > 0.8 && shot.cam.kind !== 'grid' && camera.position.distanceTo(carPos) < 38;
+      if (close || d > shot.cam.fwd - 4 || d < shot.cam.back - 20 || shot.t > shot.max) cutTo(nextShot());
+    } else if (shot.t > shot.max) cutTo(nextShot());
+    if (shot.kind === 'onboard') {
+      onboardCamera(dt);
+      return;
+    }
+    // the operator follows the car: a spring on the aim point that also matches the car's speed
+    aimFor(aimWant);
+    carVel.copy(carTan).multiplyScalar(speed);
+    const w = shot.kind === 'heli' ? 2.5 : 7;
+    tmp.subVectors(aimWant, aim).multiplyScalar(w * w);
+    tmp.addScaledVector(carVel.sub(aimVel), 2 * w);
+    aimVel.addScaledVector(tmp, dt);
+    aim.addScaledVector(aimVel, dt);
+    if (shot.kind === 'heli') camera.position.lerp(heliFrame(heliWant), 1 - Math.exp(-dt * 1.2));
+    else camera.position.copy(shot.cam.pos);
+    const dist = camera.position.distanceTo(aim);
+    const n = reducedMotion ? 0 : shot.kind === 'heli' ? 0.0016 : 0.00045;
+    look.copy(aim);
+    look.x += (Math.sin(time * 1.7) + Math.sin(time * 2.9 + 1)) * dist * n;
+    look.y += (Math.sin(time * 2.3 + 2) + Math.sin(time * 3.7)) * dist * n * 0.6;
+    camera.lookAt(look);
+    controls.target.copy(aim);
+    if (!shot.fixedFov) {
+      const want = fovFor(camera.position.distanceTo(carPos), shot.kind === 'heli' ? 0.06 : shot.frac);
+      camera.fov = Math.exp(Math.log(camera.fov) + (Math.log(want) - Math.log(camera.fov)) * Math.min(1, dt * 4));
+      camera.updateProjectionMatrix();
+    }
+  };
+
+  // sparks from the plank on fast straights
+  const SPARKS = 140;
+  const sparkPos = new Float32Array(SPARKS * 6).fill(-100);
+  const sparkGeo = new THREE.BufferGeometry();
+  sparkGeo.setAttribute('position', new THREE.BufferAttribute(sparkPos, 3).setUsage(THREE.DynamicDrawUsage));
+  const sparkLines = new THREE.LineSegments(
+    sparkGeo,
+    new THREE.LineBasicMaterial({ color: new THREE.Color(6, 2.8, 0.9), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })
+  );
+  sparkLines.frustumCulled = false;
+  scene.add(sparkLines);
+  const sparks = Array.from({ length: SPARKS }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), life: 0 }));
+  let sparkNext = 0;
+  const updateSparks = (dt) => {
+    const { i } = sampleAt(u);
+    if (raceOn && !reducedMotion && speed > 70 && Math.abs(kc[i]) < 1 / 700 && Math.random() < dt * 3) {
+      const n = 5 + Math.floor(Math.random() * 10);
+      for (let k = 0; k < n; k++) {
+        const s = sparks[sparkNext];
+        sparkNext = (sparkNext + 1) % SPARKS;
+        car.localToWorld(s.p.set((Math.random() - 0.5) * 0.4, 0.04, -0.4 - Math.random() * 0.9));
+        s.v.copy(carTan).multiplyScalar(speed * (0.55 + Math.random() * 0.25));
+        s.v.addScaledVector(sides[i], (Math.random() - 0.5) * 6);
+        s.v.y = 0.6 + Math.random() * 2.8;
+        s.life = 0.12 + Math.random() * 0.22;
+      }
+    }
+    for (let k = 0; k < SPARKS; k++) {
+      const s = sparks[k];
+      const o = k * 6;
+      if (s.life <= 0) {
+        if (sparkPos[o + 1] !== -100) sparkPos.fill(-100, o, o + 6);
+        continue;
+      }
+      s.life -= dt;
+      s.v.y -= 9.8 * dt;
+      s.v.multiplyScalar(Math.exp(-dt * 1.8));
+      s.p.addScaledVector(s.v, dt);
+      if (s.p.y < 0.02) {
+        s.p.y = 0.02;
+        s.v.y = Math.abs(s.v.y) * 0.35;
+      }
+      sparkPos[o] = s.p.x;
+      sparkPos[o + 1] = s.p.y;
+      sparkPos[o + 2] = s.p.z;
+      sparkPos[o + 3] = s.p.x - s.v.x * 0.014;
+      sparkPos[o + 4] = s.p.y - s.v.y * 0.014;
+      sparkPos[o + 5] = s.p.z - s.v.z * 0.014;
+    }
+    sparkGeo.attributes.position.needsUpdate = true;
+  };
+
+  // per-frame settings for the panning blur (the car stays sharp) and the lens
+  const fwdNow = new THREE.Vector3();
+  const fwdPrev = new THREE.Vector3(0, 0, -1);
+  const p0 = new THREE.Vector3();
+  const p1 = new THREE.Vector3();
+  const updatePost = (dt) => {
+    if (!composer) return;
+    camera.getWorldDirection(fwdNow);
+    const bu = blurPass.uniforms;
+    bu.uBlur.value.set(0, 0);
+    bu.uRadial.value = 0;
+    const carView = !focused && raceOn && view !== 'map' && !reducedMotion;
+    if (carView && !blurReset && dt > 0) {
+      if (view === 'onboard' || shot?.kind === 'onboard') {
+        p0.copy(camera.position).addScaledVector(fwdNow, 1000).project(camera);
+        bu.uFocus.value.set(p0.x * 0.5 + 0.5, p0.y * 0.5 + 0.5);
+        bu.uCenter.value.copy(bu.uFocus.value);
+        bu.uRadius.value.set(0.2, 0.2);
+        bu.uRadial.value = clamp(speed / 90, 0, 1) * 0.045;
+      } else {
+        // a far point that sat where the camera pointed last frame: how far the view swept
+        p0.copy(camera.position).addScaledVector(fwdNow, 1000).project(camera);
+        p1.copy(camera.position).addScaledVector(fwdPrev, 1000).project(camera);
+        const mx = (p1.x - p0.x) * 0.5;
+        const my = (p1.y - p0.y) * 0.5;
+        if (Math.hypot(mx, my) < 0.15) {
+          const k = 1 / 125 / dt; // shutter 1/125 s
+          const len = Math.hypot(mx, my) * k;
+          const s = len > 0.035 ? 0.035 / len : 1;
+          bu.uBlur.value.set(mx * k * s, my * k * s);
+        }
+        p0.copy(carPos).setY(0.5).project(camera);
+        const d = Math.max(1, camera.position.distanceTo(carPos));
+        const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+        bu.uCenter.value.set(p0.x * 0.5 + 0.5, p0.y * 0.5 + 0.5);
+        if (p0.z < 1) bu.uRadius.value.set(3.6 / (2 * d * tanH * camera.aspect), 1.8 / (2 * d * tanH));
+        else bu.uRadius.value.set(0, 0);
+      }
+    }
+    fwdPrev.copy(fwdNow);
+    blurReset = false;
+    lensPass.uniforms.uTime.value = time;
+  };
+
   // ------------------------------------------------------------------ DOM bindings
   const labels = new Map();
   const anchors = new Map();
@@ -1902,6 +2722,20 @@ export function createCircuitEngine({
     setNdc(e);
     callbacks.onSelect?.(pick());
   };
+  const takeover = () => {
+    if (view !== 'tv' || focused || !raceOn) return;
+    view = 'map';
+    shot = null;
+    userMoved = true;
+    blurReset = true;
+    lastInteraction = performance.now();
+    callbacks.onViewChange?.('map');
+  };
+  const onDrag = (e) => {
+    if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) takeover();
+  };
+  dom.addEventListener('pointermove', onDrag);
+  dom.addEventListener('wheel', takeover, { passive: true });
   dom.addEventListener('pointermove', onMove);
   dom.addEventListener('pointerleave', onLeave);
   dom.addEventListener('pointerdown', onDown);
@@ -1924,7 +2758,13 @@ export function createCircuitEngine({
     });
     if (introT >= LIGHTS_OUT) {
       raceOn = true;
-      if (!userMoved && !focused && mode === 'orbit') flyTo(defaultPose(), 3400, easeInOut);
+      if (!userMoved && !focused && view === 'map') flyTo(defaultPose(), 3400, easeInOut);
+      else if (!focused && view === 'tv') {
+        // the first shot: the camera behind the grid follows the start, then the director takes over
+        shot = { kind: 'track', cam: { pos: camera.position.clone(), i0: sampleAt(u).i, back: -40, fwd: 160, kind: 'grid' }, t: 0, max: 3.4, frac: 0.3, fixedFov: true };
+        aimFor(aim);
+        aimVel.set(0, 0, 0);
+      }
     }
   };
 
@@ -1970,6 +2810,12 @@ export function createCircuitEngine({
     wheels.forEach((w) => (w.rotation.x = wheelSpin));
     const steerAngle = clamp(Math.atan(3.6 * kc[sampleAt(u + 4 / length).i]) * 2.2, -0.4, 0.4);
     steer.forEach((p) => (p.rotation.y = -steerAngle));
+    car.updateMatrixWorld();
+    const blurred = speed > 14;
+    if (bandFast[0] && bandFast[0].visible !== blurred) {
+      bandFast.forEach((m) => (m.visible = blurred));
+      bandSlow.forEach((m) => (m.visible = !blurred));
+    }
     driverAnchor.copy(carPos).addScaledVector(UP, 3.2);
     overlayUniforms.uCarU.value = ((u % 1) + 1) % 1;
 
@@ -2007,8 +2853,15 @@ export function createCircuitEngine({
   const lightUp = new THREE.Vector3();
   let shadowExtent = 0;
   const updateShadow = (dist) => {
-    focusPoint.copy(mode === 'onboard' ? carPos : controls.target);
-    const want = clamp(dist * 0.9, 50, 1700);
+    const carView = !focused && view !== 'map';
+    focusPoint.copy(carView ? carPos : controls.target);
+    let want = clamp(dist * 0.9, 50, 1700);
+    if (carView) {
+      const onboard = view === 'onboard' || shot?.kind === 'onboard';
+      const d = camera.position.distanceTo(carPos);
+      const halfW = d * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * camera.aspect;
+      want = onboard ? 260 : clamp(halfW * 3 + 60, 60, 900);
+    }
     const extent = Math.pow(1.25, Math.ceil(Math.log(want) / Math.log(1.25)));
     if (extent !== shadowExtent) {
       shadowExtent = extent;
@@ -2032,36 +2885,48 @@ export function createCircuitEngine({
     sun.target.updateMatrixWorld();
   };
 
-  const updateCamera = (dt, now) => {
-    if (mode === 'onboard') {
-      const desired = tmp.copy(carPos).addScaledVector(carTan, -8.5).addScaledVector(UP, 2.6);
-      const k = 1 - Math.exp(-dt * 8);
-      camera.position.lerp(desired, k);
-      const look = carPos.clone().addScaledVector(carTan, 14).addScaledVector(UP, 0.9);
-      controls.target.lerp(look, k);
-      camera.lookAt(controls.target);
-    } else {
-      if (tween) {
-        const tt = clamp((now - tween.start) / tween.duration, 0, 1);
-        const e = tween.ease(tt);
-        camera.position.lerpVectors(tween.fromPos, tween.pose.pos, e);
-        controls.target.lerpVectors(tween.fromTarget, tween.pose.target, e);
-        if (tt >= 1) tween = null;
-      }
-      // When nobody touches it, the camera sways slowly around where it is, so the circuit stays framed
-      const idle = raceOn && !reducedMotion && !focused && !tween && now - lastInteraction > 6000;
-      if (idle) {
-        if (sway === null) sway = { base: controls.getAzimuthalAngle(), t0: now };
-        const want = sway.base + 0.2 * Math.sin(((now - sway.t0) / 1000) * 0.12);
-        tmp.copy(camera.position).sub(controls.target).applyAxisAngle(UP, want - controls.getAzimuthalAngle());
-        camera.position.copy(controls.target).add(tmp);
-      } else {
-        sway = null;
-      }
-      controls.update(dt);
+  const orbitCamera = (dt, now) => {
+    if (tween) {
+      const tt = clamp((now - tween.start) / tween.duration, 0, 1);
+      const e = tween.ease(tt);
+      camera.position.lerpVectors(tween.fromPos, tween.pose.pos, e);
+      controls.target.lerpVectors(tween.fromTarget, tween.pose.target, e);
+      if (tt >= 1) tween = null;
     }
+    // back from a telephoto or onboard view: widen to the normal lens, moving in so the subject keeps its size
+    if (Math.abs(camera.fov - baseFov) > 0.05) {
+      const f1 = camera.fov + (baseFov - camera.fov) * Math.min(1, dt * 5);
+      if (!tween) {
+        const ratio = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) / Math.tan(THREE.MathUtils.degToRad(f1) / 2);
+        tmp.copy(camera.position).sub(controls.target).multiplyScalar(ratio);
+        if (tmp.length() > controls.minDistance) camera.position.copy(controls.target).add(tmp);
+      }
+      camera.fov = f1;
+      camera.updateProjectionMatrix();
+    }
+    // When nobody touches it, the camera sways slowly around where it is, so the circuit stays framed
+    const idle = raceOn && !reducedMotion && !focused && !tween && now - lastInteraction > 6000;
+    if (idle) {
+      if (sway === null) sway = { base: controls.getAzimuthalAngle(), t0: now };
+      const want = sway.base + 0.2 * Math.sin(((now - sway.t0) / 1000) * 0.12);
+      tmp.copy(camera.position).sub(controls.target).applyAxisAngle(UP, want - controls.getAzimuthalAngle());
+      camera.position.copy(controls.target).add(tmp);
+    } else {
+      sway = null;
+    }
+    controls.update(dt);
+  };
+
+  const updateCamera = (dt, now) => {
+    const onboardNow = !focused && view === 'onboard';
+    const tvNow = !focused && view === 'tv' && raceOn;
+    driving = onboardNow || tvNow;
+    if (onboardNow) onboardCamera(dt);
+    else if (tvNow) tvCamera(dt);
+    else orbitCamera(dt, now);
+    const inCar = onboardNow || (tvNow && shot?.kind === 'onboard');
     const dist = camera.position.distanceTo(controls.target);
-    const near = clamp(dist * 0.012, 0.15, 30);
+    const near = inCar ? 0.05 : clamp(dist * 0.012, 0.15, 30);
     if (Math.abs(near - camera.near) / camera.near > 0.2) {
       camera.near = near;
       camera.updateProjectionMatrix();
@@ -2069,7 +2934,7 @@ export function createCircuitEngine({
     fog.density = 1 / (2.8 * Math.max(dist, 900));
     sky.position.copy(camera.position);
     // the racing line is a 2 m stripe up close; from far away it widens until it colours the whole track
-    overlayUniforms.uWidth.value = mode === 'onboard' ? 0.12 : clamp(0.08 + dist / 1800, 0.12, 0.95);
+    overlayUniforms.uWidth.value = inCar ? 0.12 : clamp(0.08 + dist / 1800, 0.12, 0.95);
     updateShadow(dist);
   };
 
@@ -2078,6 +2943,7 @@ export function createCircuitEngine({
   const sizes = new Map();
   let measureClock = Infinity;
   const updateLabels = (dt) => {
+    if (view !== 'map' && !focused) return; // hidden during the broadcast and onboard views
     const w = container.clientWidth;
     const h = container.clientHeight;
     measureClock += dt;
@@ -2170,13 +3036,15 @@ export function createCircuitEngine({
     time += dt;
     updateIntro(dt);
     updateCar(dt);
+    updateSparks(dt);
     updateScenery(dt);
     updateCamera(dt, now);
+    updatePost(dt);
     if (pointerDirty) {
       pointerDirty = false;
       setHover(pick());
     }
-    renderer.render(scene, camera);
+    render();
     updateLabels(dt);
     updateHud(dt);
   };
@@ -2204,7 +3072,7 @@ export function createCircuitEngine({
   const ro = new ResizeObserver(() => {
     resize();
     refit();
-    if (!running) renderer.render(scene, camera);
+    if (!running) render();
   });
   ro.observe(container);
 
@@ -2284,27 +3152,35 @@ export function createCircuitEngine({
     },
     /** Fly to a project bridge or a building; null flies back to the whole circuit. */
     focus(id, { instant = false } = {}) {
-      if (mode === 'onboard') return;
       focused = id;
-      if (!id) userMoved = false;
       lastInteraction = performance.now();
+      controls.enabled = !(view === 'onboard' && !focused);
+      blurReset = true;
+      if (!id) {
+        userMoved = false;
+        if (view === 'map') flyTo(defaultPose(), instant ? 0 : 1300);
+        else {
+          tween = null;
+          shot = null; // back to the broadcast or the onboard at once, like a cut
+        }
+        return;
+      }
       const gate = gates.find((g) => g.id === id);
       const st = stations.get(id);
       const pose = gate ? gatePose(gate) : st ? stationPose(st) : defaultPose();
       flyTo(pose, instant ? 0 : 1300);
     },
+    /** 'tv' (broadcast), 'onboard' or 'map'. */
     setMode(next) {
-      if (next === mode) return;
-      mode = next;
-      if (mode === 'onboard') {
-        tween = null;
-        controls.enabled = false;
-      } else {
-        controls.enabled = true;
-        focused = null;
-        userMoved = false;
-        flyTo(defaultPose(), 1300);
-      }
+      if (next === view) return;
+      view = next;
+      focused = null;
+      shot = null;
+      tween = null;
+      userMoved = false;
+      blurReset = true;
+      controls.enabled = view !== 'onboard';
+      if (view === 'map') flyTo(defaultPose(), 1300);
     },
     /** Stops drawing while something covers the whole circuit (the Pit Wall console). */
     setPaused(value) {
@@ -2328,13 +3204,16 @@ export function createCircuitEngine({
       u = 0.02;
       speed = vLimit[sampleAt(u).i];
       startLights.forEach((m) => (m.emissiveIntensity = 0));
-      flyTo(defaultPose(), 0);
+      shot = null;
+      if (view === 'map') flyTo(defaultPose(), 0);
     },
     dispose() {
       stop();
       document.removeEventListener('visibilitychange', onVisibility);
       ro.disconnect();
       dom.removeEventListener('pointermove', onMove);
+      dom.removeEventListener('pointermove', onDrag);
+      dom.removeEventListener('wheel', takeover);
       dom.removeEventListener('pointerleave', onLeave);
       dom.removeEventListener('pointerdown', onDown);
       dom.removeEventListener('pointerup', onUp);
@@ -2349,6 +3228,7 @@ export function createCircuitEngine({
       });
       disposables.forEach((d) => d.dispose());
       hitMat.dispose();
+      composer?.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       dom.remove();

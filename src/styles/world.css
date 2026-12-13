@@ -330,6 +330,134 @@ html.is-world body {
     gap: 8px;
 }
 
+/* the three camera views, as one segmented switch */
+.cw-seg {
+    display: inline-flex;
+    gap: 2px;
+    padding: 3px;
+    border: 1px solid var(--cw-line);
+    border-radius: 999px;
+    background: var(--cw-glass);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+}
+
+.cw-seg-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 32px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--cw-ink-2);
+    font: 600 13px/1 var(--font-sans);
+    cursor: pointer;
+    transition: background-color 160ms ease-out, color 160ms ease-out, transform 160ms var(--cw-ease);
+}
+
+.cw-seg-btn.is-on {
+    background: var(--cw-blue-strong);
+    color: #fff;
+}
+
+.cw-seg-btn:active {
+    transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .cw-seg-btn:not(.is-on):hover {
+        color: #fff;
+        background: rgba(255, 255, 255, 0.08);
+    }
+}
+
+/* --------------------------------------------------------------------------
+   Broadcast caption (lower third)
+   -------------------------------------------------------------------------- */
+.cw-caption {
+    position: absolute;
+    z-index: 2;
+    left: 50%;
+    bottom: calc(var(--cw-gap) + 8px);
+    display: flex;
+    align-items: stretch;
+    max-width: 440px;
+    overflow: hidden;
+    border-radius: 10px;
+    background: rgba(8, 12, 24, 0.86);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    opacity: 0;
+    transform: translate(-50%, 12px);
+    pointer-events: none;
+    transition: opacity 160ms ease-in, transform 160ms ease-in;
+}
+
+.cw-caption.is-on {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    pointer-events: auto;
+    transition: opacity 220ms var(--cw-ease), transform 220ms var(--cw-ease);
+}
+
+.cw-caption-rank {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    flex: none;
+    background: #d22a33;
+    color: #fff;
+    font: 800 22px/1 var(--font-sans);
+    font-style: italic;
+}
+
+.cw-caption-text {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+    padding: 10px 14px;
+    border-left: 3px solid #f2c230;
+}
+
+.cw-caption-eyebrow {
+    color: var(--cw-dim);
+    font: 700 11px/1 var(--font-sans);
+    letter-spacing: 0.08em;
+}
+
+.cw-caption-text strong {
+    overflow: hidden;
+    color: var(--cw-ink);
+    font: 700 15px/1.25 var(--font-sans);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cw-caption-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    padding: 0 14px;
+    border: 0;
+    border-left: 1px solid rgba(255, 255, 255, 0.08);
+    background: transparent;
+    color: var(--cw-ink-2);
+    font: 600 13px/1 var(--font-sans);
+    cursor: pointer;
+    transition: background-color 160ms ease-out, color 160ms ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .cw-caption-btn:hover {
+        background: rgba(255, 255, 255, 0.08);
+        color: #fff;
+    }
+}
+
 /* --------------------------------------------------------------------------
    Project card
    -------------------------------------------------------------------------- */
@@ -703,6 +831,17 @@ html.is-world body {
 
 .is-ready .cw-labels {
     opacity: 1;
+}
+
+/* the broadcast and onboard views show the race, not the map pins (until a project is picked) */
+.is-ready.is-tv:not(.has-selection) .cw-labels,
+.is-ready.is-onboard:not(.has-selection) .cw-labels {
+    opacity: 0;
+}
+
+.is-tv:not(.has-selection) .cw-labels *,
+.is-onboard:not(.has-selection) .cw-labels * {
+    pointer-events: none !important;
 }
 
 .cw-pin {
@@ -1106,6 +1245,20 @@ html.is-world body {
 }
 
 @media (max-width: 1180px) {
+    .cw-caption {
+        display: none;
+    }
+
+    .cw-seg-btn span {
+        display: none;
+    }
+
+    .cw-seg-btn {
+        width: 34px;
+        padding: 0;
+        justify-content: center;
+    }
+
     .cw-driver {
         width: 310px;
     }

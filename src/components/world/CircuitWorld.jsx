@@ -17,6 +17,12 @@ const SECTORS = PROJECT_CARDS.map((p, i) => ({
 const SECTOR_IDS = new Set(SECTORS.map((s) => s.id));
 const PANEL_KINDS = new Set(['profile', 'career', 'certs', 'principles', 'paddock']);
 
+const VIEWS = [
+  { id: 'tv', icon: 'fas fa-tv', ko: '중계', en: 'Broadcast', title: ['중계 화면: 트랙 카메라와 헬기', 'Broadcast: track-side cameras and the helicopter'] },
+  { id: 'onboard', icon: 'fas fa-video', ko: '온보드', en: 'Onboard', title: ['온보드 카메라', 'Onboard camera'] },
+  { id: 'map', icon: 'fas fa-map', ko: '지도', en: 'Map', title: ['자유 시점 지도', 'Free map view'] }
+];
+
 /** True when the browser can draw WebGL (checked once, before the 3D page is chosen). */
 export function canUseWebGL() {
   try {
@@ -28,7 +34,7 @@ export function canUseWebGL() {
 }
 
 /**
- * The overview as one 3D space: Silverstone, with a bridge over the track per project and
+ * The overview as one 3D space: Shanghai International Circuit, with a bridge over the track per project and
  * buildings by the pits for the rest of the portfolio. The old card pages open as panels.
  */
 export default function CircuitWorld({ onOpenProject, onOpenList, onOpenPitWall, focusProjectId, paused = false }) {
@@ -44,17 +50,18 @@ export default function CircuitWorld({ onOpenProject, onOpenList, onOpenPitWall,
   const [selectedId, setSelectedId] = useState(focusProjectId && SECTOR_IDS.has(focusProjectId) ? focusProjectId : null);
   const [panel, setPanel] = useState(null);
   const [panelClosing, setPanelClosing] = useState(false);
-  const [mode, setMode] = useState('orbit');
-  const [dataLayer, setDataLayer] = useState(false);
-  const [sectorIdx, setSectorIdx] = useState(0);
-  const [map, setMap] = useState(null);
-  const closeTimer = useRef(null);
-
   const touch = useMemo(() => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches, []);
   const reducedMotion = useMemo(
     () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
     []
   );
+  // 'tv' (the broadcast), 'onboard' or 'map'; with reduced motion the camera stays still on the map
+  const [mode, setMode] = useState(reducedMotion ? 'map' : 'tv');
+  const [dataLayer, setDataLayer] = useState(false);
+  const [sectorIdx, setSectorIdx] = useState(0);
+  const [map, setMap] = useState(null);
+  const [caption, setCaption] = useState({ idx: 0, on: false });
+  const closeTimer = useRef(null);
 
   // The world fills the window and does not scroll
   useEffect(() => {
@@ -81,21 +88,10 @@ export default function CircuitWorld({ onOpenProject, onOpenList, onOpenPitWall,
   useEffect(() => () => clearTimeout(closeTimer.current), []);
 
   // ---------------------------------------------------------------- selection
-  const leaveOnboard = useCallback(() => {
-    if (mode === 'onboard') {
-      engineRef.current?.setMode('orbit');
-      setMode('orbit');
-    }
-  }, [mode]);
-
-  const selectProject = useCallback(
-    (id) => {
-      leaveOnboard();
-      setSelectedId(id);
-      engineRef.current?.focus(id);
-    },
-    [leaveOnboard]
-  );
+  const selectProject = useCallback((id) => {
+    setSelectedId(id);
+    engineRef.current?.focus(id);
+  }, []);
 
   const clearProject = useCallback(() => {
     setSelectedId(null);
@@ -139,7 +135,9 @@ export default function CircuitWorld({ onOpenProject, onOpenList, onOpenPitWall,
           callbacks: {
             onHover: setHoverId,
             onSelect: (id) => activateRef.current(id),
-            onSectorChange: setSectorIdx
+            onSectorChange: setSectorIdx,
+            // a drag during the broadcast hands the camera to the reader
+            onViewChange: setMode
           }
         });
         engineRef.current = engine;
@@ -199,12 +197,28 @@ export default function CircuitWorld({ onOpenProject, onOpenList, onOpenPitWall,
     hud.current[key] = el;
   };
 
-  const toggleMode = () => {
-    const next = mode === 'orbit' ? 'onboard' : 'orbit';
-    if (next === 'onboard') setSelectedId(null);
+  const changeView = (next) => {
+    if (next === mode) return;
+    setSelectedId(null);
     engineRef.current?.setMode(next);
     setMode(next);
   };
+
+  // Broadcast caption: when #77 passes under a project's bridge, name that project for a few seconds
+  const lastSector = useRef(sectorIdx);
+  useEffect(() => {
+    const passed = sectorIdx === (lastSector.current + 1) % PROJECT_CARDS.length; // not the first report on the grid
+    lastSector.current = sectorIdx;
+    if (!passed || mode !== 'tv' || selectedId || status !== 'ready') return undefined;
+    setCaption({ idx: sectorIdx, on: true });
+    const timer = setTimeout(() => setCaption((c) => ({ ...c, on: false })), 5200);
+    return () => clearTimeout(timer);
+    // only a new sector shows the caption
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sectorIdx]);
+  useEffect(() => {
+    if (mode !== 'tv' || selectedId) setCaption((c) => (c.on ? { ...c, on: false } : c));
+  }, [mode, selectedId]);
 
   // ---------------------------------------------------------------- keyboard
   const selectedIndex = PROJECT_CARDS.findIndex((p) => p.id === selectedId);
@@ -223,7 +237,7 @@ export default function CircuitWorld({ onOpenProject, onOpenList, onOpenPitWall,
       if (e.key === 'Escape') {
         if (panel) closePanel();
         else if (selectedId) clearProject();
-        else if (mode === 'onboard') toggleMode();
+        else if (mode === 'onboard') changeView('tv');
         return;
       }
       if (panel) return;
@@ -244,7 +258,7 @@ export default function CircuitWorld({ onOpenProject, onOpenList, onOpenPitWall,
 
   return (
     <div
-      className={`cw-root${status === 'ready' ? ' is-ready' : ''}${mode === 'onboard' ? ' is-onboard' : ''}${selected ? ' has-selection' : ''}`}
+      className={`cw-root${status === 'ready' ? ' is-ready' : ''} is-${mode}${selected ? ' has-selection' : ''}`}
     >
       <div className="cw-canvas" ref={hostRef} aria-hidden="true" />
       <div className="cw-vignette" aria-hidden="true" />
@@ -357,17 +371,22 @@ export default function CircuitWorld({ onOpenProject, onOpenList, onOpenPitWall,
 
       {/* View controls */}
       <div className="cw-controls">
-        <button
-          type="button"
-          className={`cw-chip${mode === 'onboard' ? ' is-on' : ''}`}
-          onClick={toggleMode}
-          aria-pressed={mode === 'onboard'}
-          aria-label={t('온보드 카메라', 'Onboard camera')}
-          title={t('온보드 카메라', 'Onboard camera')}
-        >
-          <i className={mode === 'onboard' ? 'fas fa-expand' : 'fas fa-video'} aria-hidden="true"></i>
-          <span>{mode === 'onboard' ? t('전체 보기', 'Full View') : t('온보드 카메라', 'Onboard Camera')}</span>
-        </button>
+        <div className="cw-seg" role="group" aria-label={t('시점', 'View')}>
+          {VIEWS.map((v) => (
+            <button
+              key={v.id}
+              type="button"
+              className={`cw-seg-btn${mode === v.id ? ' is-on' : ''}`}
+              onClick={() => changeView(v.id)}
+              aria-pressed={mode === v.id}
+              aria-label={t(v.ko, v.en)}
+              title={t(v.title[0], v.title[1])}
+            >
+              <i className={v.icon} aria-hidden="true"></i>
+              <span>{t(v.ko, v.en)}</span>
+            </button>
+          ))}
+        </div>
         <button
           type="button"
           className={`cw-chip${dataLayer ? ' is-on' : ''}`}
@@ -390,6 +409,26 @@ export default function CircuitWorld({ onOpenProject, onOpenList, onOpenPitWall,
           <span>{t('목록으로 보기', 'List View')}</span>
         </button>
       </div>
+      </div>
+
+      {/* Broadcast caption for the project the car just passed */}
+      <div className={`cw-caption${caption.on ? ' is-on' : ''}`} aria-hidden={!caption.on}>
+        <span className="cw-caption-rank">{PROJECT_CARDS[caption.idx].rank}</span>
+        <div className="cw-caption-text">
+          <span className="cw-caption-eyebrow">
+            SECTOR {PROJECT_CARDS[caption.idx].rank} · {t('프로젝트', 'PROJECT')}
+          </span>
+          <strong>{title(PROJECT_CARDS[caption.idx])}</strong>
+        </div>
+        <button
+          type="button"
+          className="cw-caption-btn"
+          tabIndex={caption.on ? 0 : -1}
+          onClick={() => selectProject(PROJECT_CARDS[caption.idx].id)}
+        >
+          {t('보기', 'View')}
+          <i className="fas fa-arrow-right" aria-hidden="true"></i>
+        </button>
       </div>
 
       <div className="cw-bottom">
@@ -452,14 +491,23 @@ export default function CircuitWorld({ onOpenProject, onOpenList, onOpenPitWall,
           </div>
         ) : (
           <p className="cw-hint">
-            {t(
-              '실버스톤 위 다리 6개가 제 프로젝트입니다. 다리나 번호를 눌러 둘러보세요.',
-              'The six bridges over Silverstone are my projects. Click a bridge or a number to look around.'
-            )}
+            {mode === 'map'
+              ? t(
+                  '상하이 서킷 위 다리 6개가 제 프로젝트입니다. 다리나 번호를 눌러 둘러보세요.',
+                  'The six bridges over the Shanghai circuit are my projects. Click a bridge or a number to look around.'
+                )
+              : t(
+                  '상하이 인터내셔널 서킷을 달리는 #77의 중계 화면입니다. 번호를 누르면 프로젝트 다리로 이동합니다.',
+                  "A live feed of #77 lapping the Shanghai International Circuit. Pick a number to fly to that project's bridge."
+                )}
             <span className="cw-dim">
-              {touch
-                ? t('한 손가락 회전 · 두 손가락 확대·이동', 'One finger to rotate · two to zoom and move')
-                : t('드래그 회전 · 휠 확대 · 오른쪽 드래그 이동', 'Drag to rotate · scroll to zoom · right-drag to move')}
+              {mode === 'tv'
+                ? t('화면을 드래그하면 자유 시점으로 바뀝니다', 'Drag the view to look around freely')
+                : mode === 'onboard'
+                  ? t('위의 중계 · 지도 버튼으로 시점을 바꿀 수 있습니다', 'Switch back with the Broadcast or Map buttons above')
+                  : touch
+                    ? t('한 손가락 회전 · 두 손가락 확대·이동', 'One finger to rotate · two to zoom and move')
+                    : t('드래그 회전 · 휠 확대 · 오른쪽 드래그 이동', 'Drag to rotate · scroll to zoom · right-drag to move')}
             </span>
           </p>
         )}
