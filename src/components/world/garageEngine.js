@@ -54,11 +54,11 @@ function rng(seed) {
   };
 }
 
-function makeCanvas(w, h) {
+function makeCanvas(w, h, options) {
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
-  return [canvas, canvas.getContext('2d')];
+  return [canvas, canvas.getContext('2d', options)];
 }
 
 /** Lines of text that fit a width, at most `max` lines (the last one cut with an ellipsis). */
@@ -1118,7 +1118,11 @@ export function createGarageEngine({
   const projectScreens = [];
   const SCREEN_W = 1.62;
   const SCREEN_H = 0.91;
-  const SCREEN_PX = lite ? [768, 432] : [1024, 576];
+  // Sending a screen's picture to the graphics card costs time in proportion to its pixels, so the screens
+  // are only as sharp as they look from the wall. Kept in main memory ('willReadFrequently'), the browser
+  // copies the picture straight up instead of first reading it back from the graphics card: half the cost.
+  const SCREEN_PX = lite ? [640, 360] : [768, 432];
+  const SCREEN_CANVAS = { willReadFrequently: true };
   const WALL = { z: -GD + 0.12, cy: 2.79, w: 5.8, h: 2.3 };
   const screenOpts = (e) => ({ lang: language, font: FONT, index: e.index, total: projects.length });
   {
@@ -1135,7 +1139,7 @@ export function createGarageEngine({
       group.add(g);
       const bezelMat = std('#0b0c0e', 0.35, 0.3);
       g.add(mesh(B(SCREEN_W + 0.04, SCREEN_H + 0.04, 0.05), bezelMat));
-      const [cv, ctx2] = makeCanvas(SCREEN_PX[0], SCREEN_PX[1]);
+      const [cv, ctx2] = makeCanvas(SCREEN_PX[0], SCREEN_PX[1], SCREEN_CANVAS);
       const tex = toTexture(cv, { repeat: false });
       const screenMat = new THREE.MeshPhysicalMaterial({
         color: '#050608',
@@ -2042,6 +2046,7 @@ export function createGarageEngine({
 
   const frustum = new THREE.Frustum();
   const viewProj = new THREE.Matrix4();
+  const screensDue = [];
   const updateScreens = (dt) => {
     const wallHover = stations.get('projects')?.hover;
     screenMats.forEach((s, k) => {
@@ -2062,16 +2067,33 @@ export function createGarageEngine({
     const near = focused === 'projects';
     viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     frustum.setFromProjectionMatrix(viewProj);
-    const now = performance.now() / 1000;
+    const due = screensDue;
+    due.length = 0;
     projectScreens.forEach((e) => {
       e.clock += dt;
-      const fps = e.p.id === diving ? 30 : near ? (lite ? 15 : 24) : lite ? 5 : 8;
-      if (e.clock < 1 / fps) return;
+      const fps = e.p.id === diving ? 30 : near ? (lite ? 12 : 20) : lite ? 5 : 8;
+      // how late it is: 1 = exactly on time
+      e.late = e.clock * fps;
+      if (e.late < 1) return;
+      if (!frustum.intersectsSphere(e.sphere)) {
+        e.clock = 0;
+        return;
+      }
+      due.push(e);
+    });
+    if (!due.length) return;
+    // A screen costs a few milliseconds to send to the graphics card: all six in one frame made that frame
+    // three to four times longer, several times a second. So at most one or two a frame, the latest first
+    // (the one being dived into before the rest).
+    due.sort((a, b) => (b.p.id === diving) - (a.p.id === diving) || b.late - a.late);
+    const now = performance.now() / 1000;
+    const count = Math.min(due.length, near && !lite ? 2 : 1);
+    for (let k = 0; k < count; k++) {
+      const e = due[k];
       e.clock = 0;
-      if (!frustum.intersectsSphere(e.sphere)) return;
       paintScreenScene(e.g2d, e.canvas.width, e.canvas.height, e.p, now, screenOpts(e));
       e.tex.needsUpdate = true;
-    });
+    }
   };
 
   const updateStations = (dt) => {
