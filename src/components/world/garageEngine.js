@@ -1,12 +1,14 @@
 // The team garage for the overview page.
 //
-// One garage in the pit building at Shanghai, seen from the pit lane: car #77 on its wheels with the
-// next tyre sets warming, the engineers' data wall with one screen per project, and the things that open
-// the rest of the portfolio (helmet, run-plan board, trophy cabinet, radio headset, sim rig, and the
-// pit wall stand across the lane). Each of them moves when it is clicked. Reflections and fill light
-// come from a CC0 HDRI (Poly Haven "autoshop_01"); the epoxy floor mirrors the room and uses CC0
-// roughness and normal maps (Poly Haven "smooth_concrete_floor"). React owns the overlay; this module
-// owns the WebGL scene and writes label positions and the HUD straight into the DOM nodes it is given.
+// One garage in the pit building during a night session, seen from the floodlit pit lane: car #77 on
+// its wheels with the next tyre sets warming, the engineers' data wall with one screen per project, and
+// the things that open the rest of the portfolio (helmet, run-plan board, trophy cabinet, radio headset,
+// sim rig, and the pit wall stand across the lane). Each of them moves when it is clicked. The garage
+// glows against the dark lane: its light panels bloom, and the lamps under the canopy and the floodlights
+// over the track throw beams through the haze. Reflections and fill light come from a CC0 HDRI
+// (Poly Haven "autoshop_01"); the epoxy floor mirrors the room and uses CC0 roughness and normal maps
+// (Poly Haven "smooth_concrete_floor"). React owns the overlay; this module owns the WebGL scene and
+// writes label positions and the HUD straight into the DOM nodes it is given.
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
@@ -29,8 +31,9 @@ const NAVY = '#1c2646';
 const RED = '#d22a33';
 const YELLOW = '#f2c230';
 const FONT = '"Pretendard Variable", Pretendard, system-ui, -apple-system, "Segoe UI", sans-serif';
-const SUN_DIR = new THREE.Vector3(0.42, 0.62, 0.66).normalize(); // afternoon sun over the grandstand
-const HAZE = '#d3d9de';
+// the floodlight pylons across the track light the pit lane from high up on the grandstand side
+const FLOOD_DIR = new THREE.Vector3(-0.16, 0.72, 0.68).normalize();
+const HAZE = '#0b0f17'; // night air, lit a little by the floodlights
 const GW = 7.5; // half the garage's width (m)
 const GD = 16; // its depth
 const GH = 5.2; // its ceiling
@@ -108,13 +111,13 @@ const LENS = {
       vec2 off = d * dot(d, d) * 0.007;
       vec3 col = vec3(texture2D(tDiffuse, vUv - off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv + off).b);
       col = mix(col, col * col * (3.0 - 2.0 * col), 0.12);
-      col *= 1.0 - 0.24 * smoothstep(0.35, 0.9, length(d * vec2(1.0, 0.8)));
+      col *= 1.0 - 0.3 * smoothstep(0.35, 0.9, length(d * vec2(1.0, 0.8)));
       col += (hash(vUv * uRes + fract(uTime * 7.31) * 113.0) - 0.5) * 0.02;
       gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
     }`
 };
 
-/** Sky seen through the garage door: hazy blue with a few clouds. */
+/** Night sky over the circuit: dark overhead, lit low down by the floodlights, clouds lit from below. */
 const SKY_VERT = /* glsl */ `
   varying vec3 vDir;
   void main() {
@@ -123,7 +126,7 @@ const SKY_VERT = /* glsl */ `
     gl_Position = p.xyww;
   }`;
 const SKY_FRAG = /* glsl */ `
-  uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uSun; uniform vec3 uSunDir; uniform float uTime;
+  uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uGlow; uniform float uTime;
   varying vec3 vDir;
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
   float noise(vec2 p) {
@@ -134,20 +137,46 @@ const SKY_FRAG = /* glsl */ `
   void main() {
     vec3 d = normalize(vDir);
     float h = d.y;
-    vec3 col = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.5));
-    float sd = max(dot(d, uSunDir), 0.0);
-    col += uSun * (pow(sd, 1600.0) * 24.0 + pow(sd, 60.0) * 0.3 + pow(sd, 6.0) * 0.1);
+    vec3 col = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.4));
+    // the floodlights and the city around the circuit light the haze low over the horizon
+    col += uGlow * exp(-max(h, 0.0) * 9.0);
     if (h > 0.0) {
       vec2 p = d.xz / (h + 0.08) * 0.85 + vec2(uTime * 0.004, uTime * 0.0016);
       float n = fbm(p);
-      float n2 = fbm(p + uSunDir.xz * 0.12);
-      float cov = smoothstep(0.47, 0.74, n) * smoothstep(0.0, 0.16, h);
-      float lit = clamp(0.55 + (n - n2) * 4.0, 0.0, 1.0);
-      vec3 cloud = mix(vec3(0.6, 0.64, 0.7), vec3(1.04, 1.02, 0.98), lit);
-      cloud = mix(cloud, uHorizon, exp(-h * 9.0) * 0.55);
-      col = mix(col, cloud, cov * 0.9);
+      float cov = smoothstep(0.5, 0.78, n) * smoothstep(0.0, 0.2, h);
+      vec3 cloud = uHorizon * 1.3 + uGlow * (0.35 + 0.9 * exp(-h * 4.0)) * (0.7 + 0.6 * n);
+      col = mix(col, cloud, cov * 0.75);
     }
     gl_FragColor = vec4(col, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+  }`;
+
+/**
+ * A beam of light in hazy air: an open cone from the lamp (y = 0) to its far end (y = -1), added on top
+ * of what is behind it. It is brightest where the eye looks through the most of it, fades in just below
+ * the lamp and fades out before it reaches the ground, so it never shows a hard edge where it meets the floor.
+ */
+const BEAM_VERT = /* glsl */ `
+  varying float vT;
+  varying vec3 vN;
+  varying vec3 vV;
+  void main() {
+    vT = -position.y;
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vN = normalize(normalMatrix * normal);
+    vV = normalize(-mv.xyz);
+    gl_Position = projectionMatrix * mv;
+  }`;
+const BEAM_FRAG = /* glsl */ `
+  uniform vec3 uColor; uniform float uLevel;
+  varying float vT;
+  varying vec3 vN;
+  varying vec3 vV;
+  void main() {
+    float face = pow(abs(dot(normalize(vN), normalize(vV))), 1.5);
+    float along = smoothstep(0.0, 0.08, vT) * pow(1.0 - clamp(vT, 0.0, 1.0), 1.7);
+    gl_FragColor = vec4(uColor * (face * along * uLevel), 1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }`;
@@ -181,8 +210,9 @@ export function createGarageEngine({
   const renderer = new THREE.WebGLRenderer({ antialias: !post && window.devicePixelRatio < 2, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, post ? 1.5 : 1.75));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.toneMappingExposure = 0.92;
+  // filmic contrast: lights roll off into white and the dark lane stays dark
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.setClearColor(HAZE, 1);
@@ -191,7 +221,7 @@ export function createGarageEngine({
   const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(HAZE, 0.0045);
+  scene.fog = new THREE.FogExp2(HAZE, 0.012);
   const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 2000);
   let composer = null;
   let lensPass = null;
@@ -200,7 +230,10 @@ export function createGarageEngine({
     const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
     composer = new EffectComposer(renderer, target);
     composer.addPass(new RenderPass(scene, camera));
-    bloomPass = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.14, 0.3, 2.6);
+    // Only lamps glow: lit walls stay under about 1 and the light panels, lamps and floodlights are 5 and
+    // more. The wide blur levels are turned down so the glow hugs each lamp instead of hazing the picture.
+    bloomPass = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.3, 0, 2.5);
+    bloomPass.compositeMaterial.uniforms.bloomFactors.value = [1.0, 0.55, 0.2, 0.05, 0.0];
     composer.addPass(bloomPass);
     composer.addPass(new OutputPass());
     lensPass = new ShaderPass(LENS);
@@ -218,12 +251,11 @@ export function createGarageEngine({
   };
   const ctx = { makeCanvas, toTexture, font: FONT };
 
-  // ------------------------------------------------------------------ sky, sun and the garage's own lights
+  // ------------------------------------------------------------------ sky, floodlights and the garage's own lights
   const skyUniforms = {
-    uZenith: { value: new THREE.Color('#6a91c2') },
-    uHorizon: { value: new THREE.Color(HAZE) },
-    uSun: { value: new THREE.Color('#fff2da') },
-    uSunDir: { value: SUN_DIR },
+    uZenith: { value: new THREE.Color('#020409') },
+    uHorizon: { value: new THREE.Color('#0d121c') },
+    uGlow: { value: new THREE.Color('#2e2c2b') },
     uTime: { value: 0 }
   };
   const sky = new THREE.Mesh(
@@ -234,14 +266,15 @@ export function createGarageEngine({
   sky.frustumCulled = false;
   scene.add(sky);
 
-  const sun = new THREE.DirectionalLight('#fff1dc', 3.1);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(lite ? 1024 : 2048, lite ? 1024 : 2048);
-  sun.shadow.bias = -0.0005;
-  sun.shadow.normalBias = 0.03;
-  sun.shadow.radius = 3;
+  // the floodlights over the track: cold, even light from high up, with crisp shadows on the lane
+  const flood = new THREE.DirectionalLight('#dde6ff', 1.2);
+  flood.castShadow = true;
+  flood.shadow.mapSize.set(lite ? 1024 : 2048, lite ? 1024 : 2048);
+  flood.shadow.bias = -0.0005;
+  flood.shadow.normalBias = 0.03;
+  flood.shadow.radius = 3;
   {
-    const cam = sun.shadow.camera;
+    const cam = flood.shadow.camera;
     cam.left = -24;
     cam.right = 24;
     cam.top = 24;
@@ -249,13 +282,14 @@ export function createGarageEngine({
     cam.near = 1;
     cam.far = 120;
   }
-  sun.position.copy(SUN_DIR).multiplyScalar(60).add(new THREE.Vector3(0, 0, 4));
-  sun.target.position.set(0, 0, 4);
-  scene.add(sun, sun.target);
+  flood.position.copy(FLOOD_DIR).multiplyScalar(60).add(new THREE.Vector3(0, 0, 4));
+  flood.target.position.set(0, 0, 4);
+  scene.add(flood, flood.target);
 
-  // the white ceiling and walls bounce a lot of light: a strong, even fill from above
-  const HEMI_FULL = lite ? 1.25 : 0.75;
-  const hemi = new THREE.HemisphereLight('#f4f7fb', '#7d838b', HEMI_FULL);
+  // the white ceiling and walls bounce the panels' light around the garage; kept low so corners and
+  // the backs of things fall into shade
+  const HEMI_FULL = lite ? 0.7 : 0.38;
+  const hemi = new THREE.HemisphereLight('#dfe6f2', '#3c414a', HEMI_FULL);
   scene.add(hemi);
 
   // light panels in the white ceiling, four rows of four from the front of the garage to the back.
@@ -275,7 +309,7 @@ export function createGarageEngine({
     rectLights.push(l);
   });
   const RECT_FULL = lite ? 30 : 17;
-  const LED_ON = 2.4;
+  const LED_ON = 5.5; // bright enough to glow (see the bloom above)
   // the light box hung low over the car: the shadow under it, and the sheen along the bodywork
   const carSpot = new THREE.SpotLight('#fff8f0', 0, 0, 1.05, 1, 2);
   carSpot.position.set(0, 2.84, CAR_Z + 0.3);
@@ -290,8 +324,11 @@ export function createGarageEngine({
   scene.add(carSpot, carSpot.target);
   const SPOT_FULL = 16;
 
-  // image-based light: a real workshop, so paint and glass reflect something believable
+  // image-based light: a real workshop, so paint and glass reflect something believable. Out in the
+  // night it would light the lane and the buildings like a room, so outdoor surfaces get only a trace of it.
   let envTexture = null;
+  const outdoorMats = [];
+  const OUTDOOR_ENV = 0.1;
   {
     const pmrem = new THREE.PMREMGenerator(renderer);
     new HDRLoader().load(
@@ -306,8 +343,14 @@ export function createGarageEngine({
         envTexture = pmrem.fromEquirectangular(hdr).texture;
         disposables.push(envTexture);
         scene.environment = envTexture;
-        scene.environmentIntensity = 0.55;
+        scene.environmentIntensity = 0.4;
         scene.environmentRotation.set(0, 1.2, 0);
+        outdoorMats.forEach((m) => {
+          m.envMap = envTexture;
+          m.envMapIntensity = OUTDOOR_ENV;
+          m.envMapRotation.set(0, 1.2, 0);
+          m.needsUpdate = true;
+        });
         hdr.dispose();
         pmrem.dispose();
         envReady = true;
@@ -393,7 +436,6 @@ export function createGarageEngine({
     yellow: std(YELLOW, 0.5),
     white: std('#eef0f3', 0.45),
     facade: std('#c8cdd2', 0.65, 0.05),
-    glassDark: std('#1f2830', 0.08, 0.6),
     asphalt: std('#45484c', 0.92, 0, { map: noiseTex }),
     concrete: std('#bfc2c5', 0.85, 0, { map: noiseTex }),
     line: std('#e8e8e4', 0.75),
@@ -402,6 +444,7 @@ export function createGarageEngine({
     chair: std('#22252b', 0.7),
     fabric: std('#2b2f37', 0.95)
   };
+  outdoorMats.push(mats.facade, mats.asphalt, mats.concrete, mats.line, mats.grass);
   const glass = new THREE.MeshPhysicalMaterial({
     color: '#dfe8ee',
     roughness: 0.04,
@@ -458,6 +501,36 @@ export function createGarageEngine({
     const m = new THREE.Mesh(geo, mat);
     m.castShadow = cast;
     m.receiveShadow = receive;
+    return m;
+  };
+
+  // ------------------------------------------------------------------ lamps, and the beams they throw through the haze
+  /** A lamp's face: a plain colour bright enough to glow. */
+  const lampMat = (hex, k, extra = {}) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), ...extra });
+  const beamGeo = new THREE.CylinderGeometry(0.08, 1, 1, 32, 1, true).translate(0, -0.5, 0);
+  disposables.push(beamGeo);
+  const beamMat = (hex, level) =>
+    new THREE.ShaderMaterial({
+      uniforms: { uColor: { value: new THREE.Color(hex) }, uLevel: { value: level } },
+      vertexShader: BEAM_VERT,
+      fragmentShader: BEAM_FRAG,
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      side: THREE.DoubleSide,
+      fog: false
+    });
+  const DOWN = new THREE.Vector3(0, -1, 0);
+  /** A beam from a lamp at `from` towards `to`, `radius` wide at its far end. */
+  const beam = (mat, from, to, radius) => {
+    const a = new THREE.Vector3(...from);
+    const dir = new THREE.Vector3(...to).sub(a);
+    const m = new THREE.Mesh(beamGeo, mat);
+    m.position.copy(a);
+    m.quaternion.setFromUnitVectors(DOWN, dir.clone().normalize());
+    m.scale.set(radius, dir.length(), radius);
+    m.renderOrder = 2;
+    scene.add(m);
     return m;
   };
 
@@ -820,11 +893,21 @@ export function createGarageEngine({
       scene.add(m);
     });
   });
+  // the light box hangs at eye height, so its underside glows less than the panels up in the ceiling
+  // (it would otherwise haze over the data wall behind it); it comes on with row 2
+  const boxLed = led.clone();
+  boxLed.emissive.multiplyScalar(0.55);
+  disposables.push(boxLed);
   {
-    const m = mesh(B(1.44, 0.02, 5.4), ledRows[2], { cast: false, receive: false });
+    const m = mesh(B(1.44, 0.02, 5.4), boxLed, { cast: false, receive: false });
     m.position.set(0, 2.845, CAR_Z + 0.1);
     scene.add(m);
   }
+  // faint shafts of light under the panels: the garage air is never quite clear (they come up with the lights)
+  const PANEL_BEAM = 0.008;
+  const panelBeams = beamMat('#eef3ff', 0);
+  disposables.push(panelBeams);
+  PANEL_Z.forEach((z) => PANEL_X.forEach((x) => beam(panelBeams, [x, GH - 0.1, z], [x, 0, z], 1.5)));
 
   // ------------------------------------------------------------------ outside: pit lane, pit wall, main straight, grandstand
   {
@@ -840,6 +923,7 @@ export function createGarageEngine({
     line(200, 0.2, 0, 29.2);
     // this team's pit box: the outline, the four wheel marks and the jack marks
     const boxMat = std('#3b4256', 0.85);
+    outdoorMats.push(boxMat);
     S(new THREE.PlaneGeometry(5.6, 5.4).rotateX(-Math.PI / 2), boxMat, 0, -0.012, 4.0, { cast: false });
     for (const [x, z] of [[-0.8, 5.8], [0.8, 5.8], [-0.77, 2.2], [0.77, 2.2]]) {
       line(0.6, 0.08, x * 1.35, z);
@@ -866,11 +950,9 @@ export function createGarageEngine({
       tex.repeat.set(120, 2);
       return tex;
     })();
-    const fence = mesh(
-      new THREE.PlaneGeometry(200, 3.2),
-      new THREE.MeshStandardMaterial({ map: fenceTex, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.5 }),
-      { cast: true }
-    );
+    const fenceMat = new THREE.MeshStandardMaterial({ map: fenceTex, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.5 });
+    outdoorMats.push(fenceMat);
+    const fence = mesh(new THREE.PlaneGeometry(200, 3.2), fenceMat, { cast: true });
     fence.position.set(0, 2.7, 14.0);
     scene.add(fence);
     for (let x = -100; x <= 100; x += 3) box(0.08, 3.4, 0.08, mats.steel, x, 1.1, 14.0, { cast: false });
@@ -901,7 +983,10 @@ export function createGarageEngine({
       tex.repeat.set(3, 1);
       return tex;
     })();
-    const stand = mesh(new THREE.PlaneGeometry(240, 40), std('#ffffff', 0.9, 0, { map: seatTex }), { cast: false });
+    // (darkened: at night the stand only gets what the floodlights spill on it)
+    const standMat = std('#6a6f77', 0.9, 0, { map: seatTex });
+    outdoorMats.push(standMat);
+    const stand = mesh(new THREE.PlaneGeometry(240, 40), standMat, { cast: false });
     // facing the pits, rising away from them at about 35°
     stand.position.set(0, 14.5, 52);
     stand.rotation.x = -2.18;
@@ -910,21 +995,120 @@ export function createGarageEngine({
     box(240, 1.2, 26, mats.facade, 0, 30, 52);
     box(240, 2.2, 0.6, std(NAVY, 0.5), 0, 28.8, 39.2);
     for (let x = -110; x <= 110; x += 22) box(0.8, 28.8, 0.8, mats.facade, x, 0, 62);
+    // a line of lights under the grandstand roof
+    box(240, 0.2, 0.12, lampMat('#e9efff', 6), 0, 28.6, 38.85, { cast: false, receive: false });
+
+    // floodlight pylons between the track and the grandstand, each a bank of lamps aimed at the lane
+    const bankTex = (() => {
+      const [cv, g] = makeCanvas(256, 128);
+      g.fillStyle = '#000';
+      g.fillRect(0, 0, 256, 128);
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 6; c++) {
+          const grad = g.createRadialGradient(22 + c * 42, 22 + r * 42, 2, 22 + c * 42, 22 + r * 42, 17);
+          grad.addColorStop(0, '#ffffff');
+          grad.addColorStop(0.7, '#dfe6f5');
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = grad;
+          g.fillRect(c * 42 + 2, r * 42 + 2, 40, 40);
+        }
+      }
+      return toTexture(cv, { repeat: false });
+    })();
+    const bankMat = lampMat('#ffffff', 9, { map: bankTex });
+    const floodBeams = beamMat('#dfe7ff', 0.05);
+    disposables.push(floodBeams);
+    for (const x of [-75, -45, -15, 15, 45, 75]) {
+      S(C(0.2, 0.32, 20.4, 10), mats.darkSteel, x, 10.2, 32.5);
+      const head = mesh(new THREE.PlaneGeometry(4.4, 2.2), bankMat, { cast: false, receive: false });
+      head.position.set(x, 21, 32.3);
+      head.lookAt(x * 0.92, 0, 9);
+      scene.add(head);
+      const back = mesh(B(4.6, 2.4, 0.3), mats.darkSteel, { cast: false, receive: false });
+      back.position.copy(head.position);
+      back.quaternion.copy(head.quaternion);
+      back.translateZ(-0.17);
+      scene.add(back);
+      beam(floodBeams, [x, 21, 32.3], [x * 0.92, 0, 9], 7);
+    }
   }
 
   // ------------------------------------------------------------------ pit building around this garage
   {
-    // upper floors with a glass band, and the canopy over the garage fronts
+    // upper floors with a glass band, and the canopy over the garage fronts. Behind the glass, the
+    // hospitality suites are lit, some more than others, one window per 3.2 m bay.
     box(200, 7.4, 1.0, mats.facade, 0, GH + 0.8, -0.3);
-    S(B(200, 2.6, 0.06), mats.glassDark, 0, GH + 3.3, 0.22, { cast: false });
+    const windowTex = (() => {
+      const BAYS = 20;
+      const [cv, g] = makeCanvas(1024, 128);
+      const r2 = rng(31);
+      const bw = 1024 / BAYS;
+      g.fillStyle = '#000';
+      g.fillRect(0, 0, 1024, 128);
+      for (let k = 0; k < BAYS; k++) {
+        if (r2() < 0.3) continue; // an empty suite, lights off
+        const x = k * bw;
+        const tone = r2() < 0.6 ? '255, 226, 186' : '222, 232, 255';
+        const level = 0.45 + r2() * 0.55;
+        // a room lit from its ceiling: a bright line of lights at the top, falling off towards the floor
+        const grad = g.createLinearGradient(0, 0, 0, 128);
+        grad.addColorStop(0, `rgba(${tone}, ${0.55 * level})`);
+        grad.addColorStop(0.5, `rgba(${tone}, ${0.22 * level})`);
+        grad.addColorStop(1, `rgba(${tone}, ${0.1 * level})`);
+        g.fillStyle = grad;
+        g.fillRect(x + 2, 0, bw - 4, 128);
+        g.fillStyle = `rgba(${tone}, ${level})`;
+        g.fillRect(x + 6, 6, bw - 12, 3);
+        // tables and chairs against the glass, dark against the light behind them
+        g.fillStyle = 'rgba(0, 0, 0, 0.7)';
+        g.fillRect(x + 4 + r2() * 10, 92, 18 + r2() * 10, 36);
+        if (r2() < 0.5) g.fillRect(x + 28 + r2() * 8, 100, 10, 28);
+        // blinds part-way down in some of them
+        if (r2() < 0.35) {
+          g.fillStyle = 'rgba(0, 0, 0, 0.6)';
+          const down = 30 + r2() * 50;
+          for (let y = 0; y < down; y += 5) g.fillRect(x, y, bw, 3);
+        }
+      }
+      const tex = toTexture(cv);
+      tex.repeat.set(200 / (BAYS * 3.2), 1);
+      return tex;
+    })();
+    const windowMat = std('#0f141b', 0.08, 0.6, { emissive: '#ffffff', emissiveMap: windowTex, emissiveIntensity: 1.1 });
+    outdoorMats.push(windowMat);
+    S(B(200, 2.6, 0.06), windowMat, 0, GH + 3.3, 0.22, { cast: false });
     for (let x = -100; x <= 100; x += 3.2) box(0.12, 2.8, 0.14, mats.alu, x, GH + 2.0, 0.24, { cast: false });
     box(200, 0.35, 4.2, mats.facade, 0, GH + 1.35, 1.9);
     box(200, 0.45, 0.12, std(NAVY, 0.5), 0, GH + 1.25, 4.0);
-    // neighbouring garages: openings with darker interiors and the shutters half down
+    // neighbouring garages: openings with the shutters half down, and lit inside (they are working late too)
     const SPAN = GW * 2 + 1.4;
-    const nBack = std('#2c3038', 0.7);
-    const nSide = std('#3a3f47', 0.7);
-    const nFloor = std('#4c5157', 0.4);
+    const nBack = std('#2c3038', 0.7, 0, { emissive: '#b4bfd0', emissiveIntensity: 0.1 });
+    const nSide = std('#3a3f47', 0.7, 0, { emissive: '#b4bfd0', emissiveIntensity: 0.12 });
+    const nFloor = std('#4c5157', 0.35, 0, { emissive: '#cdd5e0', emissiveIntensity: 0.2 });
+    const nCeil = (() => {
+      const [cv, g] = makeCanvas(256, 160);
+      g.fillStyle = '#000';
+      g.fillRect(0, 0, 256, 160);
+      g.fillStyle = '#fff';
+      for (let c = 0; c < 4; c++) for (let r = 0; r < 3; r++) g.fillRect(12 + c * 62, 14 + r * 50, 46, 24);
+      return std('#d8dce0', 0.85, 0, { emissive: '#f4f7ff', emissiveMap: toTexture(cv, { repeat: false }), emissiveIntensity: 5 });
+    })();
+    // lamps under the canopy in front of every garage, each throwing a cone of light onto the lane
+    const canopyLamp = lampMat('#fff1de', 7);
+    const canopyBeams = beamMat('#fff0dc', 0.05);
+    disposables.push(canopyBeams);
+    for (let k = -3; k <= 3; k++) {
+      for (const s of [-1, 1]) {
+        const x = k * SPAN + s * 3.6;
+        box(1.1, 0.04, 0.32, canopyLamp, x, GH + 1.31, 2.6, { cast: false, receive: false });
+        beam(canopyBeams, [x, GH + 1.3, 2.6], [x + s * 0.4, 0, 3.6], 1.7);
+      }
+    }
+    // the canopy lamps over this team's pit box light the lane for real
+    const laneLamp = new THREE.SpotLight('#fff1de', 70, 0, 1.0, 0.85, 2);
+    laneLamp.position.set(0, GH + 1.25, 2.6);
+    laneLamp.target.position.set(0, 0, 4.4);
+    scene.add(laneLamp, laneLamp.target);
     const doorTex = (() => {
       const [cv, g] = makeCanvas(64, 64);
       g.fillStyle = '#9aa0a8';
@@ -936,6 +1120,7 @@ export function createGarageEngine({
       return tex;
     })();
     const nDoor = std('#ffffff', 0.5, 0.4, { map: doorTex });
+    outdoorMats.push(nDoor);
     for (const k of [-3, -2, -1, 1, 2, 3]) {
       const cx = k * SPAN;
       // the pillar between two garages; next to this garage, only the half its own pillar does not cover
@@ -946,7 +1131,7 @@ export function createGarageEngine({
       box(GW * 2, GH, 0.3, nBack, cx, 0, -9.5);
       for (const s of [-1, 1]) box(0.3, GH, 9.5, nSide, cx + s * GW, 0, -4.75);
       S(new THREE.PlaneGeometry(GW * 2, 9.5).rotateX(-Math.PI / 2), nFloor, cx, 0.0, -4.75, { cast: false });
-      box(GW * 2, 0.2, 9.5, mats.ceiling, cx, GH, -4.75);
+      box(GW * 2, 0.2, 9.5, nCeil, cx, GH, -4.75);
       const shut = 1.8 + (((k * 7 + 30) % 4) * 0.5);
       S(B(GW * 2, GH - shut, 0.06), nDoor, cx, shut + (GH - shut) / 2, -0.45);
     }
@@ -2029,8 +2214,10 @@ export function createGarageEngine({
       const k = introT - t0;
       m.emissiveIntensity = k < 0 ? 0 : k < 0.14 ? (Math.sin(k * 160) > 0 ? LED_ON : 0.2) : LED_ON;
     });
+    boxLed.emissiveIntensity = ledRows[2].emissiveIntensity;
     const lit = smoothstep(introT, 0.4, 1.4);
     rectLights.forEach((l) => (l.intensity = RECT_FULL * lit));
+    panelBeams.uniforms.uLevel.value = PANEL_BEAM * lit;
     carSpot.intensity = SPOT_FULL * smoothstep(introT, 0.9, 1.6);
     hemi.intensity = HEMI_FULL * (0.4 + 0.6 * lit);
     if (introT > 1.7 && !introLit) introLit = true;
@@ -2047,7 +2234,9 @@ export function createGarageEngine({
     introT = 99;
     introLit = true;
     ledRows.forEach((m) => (m.emissiveIntensity = LED_ON));
+    boxLed.emissiveIntensity = LED_ON;
     rectLights.forEach((l) => (l.intensity = RECT_FULL));
+    panelBeams.uniforms.uLevel.value = PANEL_BEAM;
     carSpot.intensity = SPOT_FULL;
     hemi.intensity = HEMI_FULL;
   };
@@ -2417,6 +2606,11 @@ export function createGarageEngine({
       if (!import.meta.env.DEV) return;
       lastInteraction = performance.now() + 1e9;
       flyTo(pose(px, py, pz, tx, ty, tz), 0);
+    },
+    /** Development only: the renderer and the lights, for tuning the look in the browser. */
+    get dbg() {
+      if (!import.meta.env.DEV) return undefined;
+      return { THREE, renderer, scene, camera, bloomPass, lensPass, hemi, flood, carSpot, rectLights, mats, panelBeams };
     },
     advance(seconds = 1) {
       let now = performance.now();
