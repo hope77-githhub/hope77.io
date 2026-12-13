@@ -635,11 +635,16 @@ export function createGarageEngine({
   // ------------------------------------------------------------------ the garage: walls, ceiling, lights, gantry
   let timingTex = null;
   {
-    const sideTex = panelWall(GD, GH);
+    // The side walls and the ceiling stop where the front pillars and the lintel begin (FRONT_D behind the
+    // opening). Running them on to the front put two faces in the same plane there, and the graphics card
+    // drew one or the other from pixel to pixel: a strip that flickered as the camera moved.
+    const FRONT_D = 0.45;
+    const sideLen = GD - FRONT_D;
+    const sideTex = panelWall(sideLen, GH);
     const sideMat = std('#ffffff', 0.42, 0, { map: sideTex });
     for (const s of [-1, 1]) {
-      const wall = new THREE.Mesh(B(0.3, GH, GD), [sideMat, sideMat, mats.white, mats.white, mats.white, mats.white]);
-      wall.position.set(s * (GW + 0.15), GH / 2, -GD / 2);
+      const wall = new THREE.Mesh(B(0.3, GH, sideLen), [sideMat, sideMat, mats.white, mats.white, mats.white, mats.white]);
+      wall.position.set(s * (GW + 0.15), GH / 2, -GD + sideLen / 2);
       wall.castShadow = true;
       wall.receiveShadow = true;
       scene.add(wall);
@@ -698,13 +703,13 @@ export function createGarageEngine({
       return tex;
     })();
     mats.ceiling.map = ceilTex;
-    S(B(GW * 2 + 0.6, 0.3, GD), mats.ceiling, 0, GH + 0.15, -GD / 2, { cast: true });
+    S(B(GW * 2 + 0.6, 0.3, sideLen), mats.ceiling, 0, GH + 0.15, -GD + sideLen / 2, { cast: true });
 
     // frames of the ceiling light panels (the diffusers themselves light up in rows during the intro)
     PANEL_X.forEach((x) => PANEL_Z.forEach((z) => box(2.7, 0.05, 1.1, mats.alu, x, GH - 0.05, z, { cast: false })));
 
-    // front: pillars, the lintel and the rolled-up shutter
-    for (const s of [-1, 1]) box(0.7, GH + 0.6, 0.7, mats.facade, s * (GW + 0.35), 0, -0.1);
+    // front: pillars, the lintel and the rolled-up shutter (their back faces are FRONT_D behind the opening)
+    for (const s of [-1, 1]) box(0.7, GH + 0.6, 0.7, mats.facade, s * (GW + 0.35), 0, 0.35 - FRONT_D);
     box(GW * 2 + 1.4, 0.8, 0.7, mats.facade, 0, GH, -0.1);
     S(C(0.26, 0.26, GW * 2, 24), mats.darkSteel, 0, GH - 0.22, -0.55, { rz: Math.PI / 2 });
     for (const s of [-1, 1]) box(0.06, 0.02, 0.06, mats.yellow, s * (GW - 0.1), 0, -0.2); // door guide stops
@@ -933,7 +938,11 @@ export function createGarageEngine({
     const nDoor = std('#ffffff', 0.5, 0.4, { map: doorTex });
     for (const k of [-3, -2, -1, 1, 2, 3]) {
       const cx = k * SPAN;
-      box(1.4, GH + 0.6, 0.7, mats.facade, cx + (k < 0 ? GW + 0.7 : -GW - 0.7), 0, -0.1);
+      // the pillar between two garages; next to this garage, only the half its own pillar does not cover
+      // (two pillars filling the same space would flicker the same way)
+      const pw = Math.abs(k) === 1 ? 0.7 : 1.4;
+      const side = k < 0 ? 1 : -1;
+      box(pw, GH + 0.6, 0.7, mats.facade, cx + side * (GW + 0.7) - side * (1.4 - pw) / 2, 0, -0.1);
       box(GW * 2, GH, 0.3, nBack, cx, 0, -9.5);
       for (const s of [-1, 1]) box(0.3, GH, 9.5, nSide, cx + s * GW, 0, -4.75);
       S(new THREE.PlaneGeometry(GW * 2, 9.5).rotateX(-Math.PI / 2), nFloor, cx, 0.0, -4.75, { cast: false });
