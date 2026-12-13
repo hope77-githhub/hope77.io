@@ -2,7 +2,7 @@ import React from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import avatar from '../assets/images/profile/jahoon-jang-avatar.jpeg';
 
-export default function TopAppBar({ onOpenTerminal, currentPage = 'overview', onNavigate, variant = 'default' }) {
+export default function TopAppBar({ onOpenTerminal, currentPage = 'overview', onNavigate, variant = 'default', viewMode = null, onSwitchView }) {
   const { lang, setLang, t } = useLanguage();
 
   const pages = [
@@ -42,6 +42,26 @@ export default function TopAppBar({ onOpenTerminal, currentPage = 'overview', on
         </nav>
 
         <div className="ui-topbar-right">
+          {viewMode && onSwitchView && (
+            <div className="ui-seg ui-seg--sm ui-view-seg" role="group" aria-label={t('화면 방식', 'View')}>
+              {[
+                { mode: '2d', title: t('가벼운 2D 화면 (3D가 버벅일 때)', 'Light 2D view (if the 3D stutters)') },
+                { mode: '3d', title: t('3D 개러지', '3D garage') }
+              ].map(({ mode, title }) => (
+                <button
+                  key={mode}
+                  type="button"
+                  className={`ui-seg-btn ${viewMode === mode ? 'is-active' : ''}`}
+                  aria-pressed={viewMode === mode}
+                  title={title}
+                  onClick={() => viewMode !== mode && onSwitchView(mode)}
+                >
+                  {mode.toUpperCase()}
+                </button>
+              ))}
+            </div>
+          )}
+
           {onOpenTerminal && (
             <button
               type="button"

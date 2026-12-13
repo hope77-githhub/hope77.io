@@ -20,12 +20,15 @@ function OverviewPage({ children }) {
   return <div className={`ui-wrap ui-page${enter}`}>{children}</div>;
 }
 
-/** List view: shown above the card overview when the 3D garage is available. */
-function BackToGarage({ onClick }) {
+/** 2D view: shown above the card overview when the 3D garage is available. */
+function BackToGarage({ onClick, remembered }) {
   const { t } = useLanguage();
   return (
     <div className="cw-list-back">
-      <span>{t('이 화면은 3D 개러지의 목록 보기입니다.', 'This is the list version of the 3D garage.')}</span>
+      <span>
+        {t('가벼운 2D 화면으로 보고 있습니다.', 'You are on the light 2D view.')}
+        {remembered && <span className="cw-list-note">{t(' 다음에 와도 2D로 열립니다.', ' It will open in 2D next time too.')}</span>}
+      </span>
       <button type="button" className="cw-btn cw-btn--primary" onClick={onClick}>
         <i className="fas fa-cube" aria-hidden="true"></i>
         {t('3D 개러지로 보기', 'Open the 3D Garage')}
@@ -34,7 +37,8 @@ function BackToGarage({ onClick }) {
   );
 }
 
-// '#/overview' = 3D garage, '#/list' = card overview, '#/projects?id=<project id>'
+// '#/overview' = 3D garage (or the 2D overview when that was chosen), '#/list' = 2D overview,
+// '#/projects?id=<project id>'
 const readHash = () => {
   const hash = typeof window !== 'undefined' ? window.location.hash : '';
   const [path, query] = hash.split('?');
@@ -45,9 +49,20 @@ const readHash = () => {
 
 const HASH_OF = { overview: '#/overview', list: '#/list' };
 
+// 2D or 3D for the overview, kept for the next visit: the 3D garage is heavy on slower computers and phones
+const VIEW_KEY = 'hope77.view';
+const readViewPref = () => {
+  try {
+    return window.localStorage.getItem(VIEW_KEY) === '2d' ? '2d' : '3d';
+  } catch {
+    return '3d';
+  }
+};
+
 export default function App() {
   const [isTerminalOpen, setIsTerminalOpen] = useState(false);
   const [hasWebGL] = useState(() => canUseWebGL());
+  const [viewPref, setViewPref] = useState(readViewPref);
 
   const [currentPage, setCurrentPage] = useState(() => readHash().page);
   const [selectedProjectId, setSelectedProjectId] = useState(() => readHash().id || DEFAULT_PROJECT_ID);
@@ -89,14 +104,26 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
+  const switchView = (mode) => {
+    setViewPref(mode);
+    try {
+      window.localStorage.setItem(VIEW_KEY, mode);
+    } catch {
+      // private mode: the choice lasts for this visit only
+    }
+    navigateTo(mode === '2d' ? 'list' : 'overview');
+  };
+
   // No explicit behavior: the CSS decides (smooth, or instant under reduced motion).
   const scrollToSection = (id) => {
     const el = document.getElementById(id);
     if (el) el.scrollIntoView({ block: 'start' });
   };
 
-  const showGarage = currentPage === 'overview' && hasWebGL;
-  const showList = currentPage === 'list' || (currentPage === 'overview' && !hasWebGL);
+  const showGarage = currentPage === 'overview' && hasWebGL && viewPref === '3d';
+  const showList = currentPage === 'list' || (currentPage === 'overview' && !showGarage);
+  // the 2D / 3D switch: on the overview, when this browser can show the 3D garage at all
+  const viewMode = hasWebGL && currentPage !== 'projects' ? (showGarage ? '3d' : '2d') : null;
 
   return (
     <LanguageProvider>
@@ -108,6 +135,8 @@ export default function App() {
         currentPage={currentPage === 'list' ? 'overview' : currentPage}
         onNavigate={navigateTo}
         variant={showGarage ? 'world' : 'default'}
+        viewMode={viewMode}
+        onSwitchView={switchView}
       />
 
       <main className="app-container">
@@ -117,7 +146,7 @@ export default function App() {
             focusProjectId={garageFocus}
             paused={isTerminalOpen}
             onOpenProject={(projectId) => navigateTo('projects', projectId)}
-            onOpenList={() => navigateTo('list')}
+            onOpenList={() => switchView('2d')}
             onOpenPitWall={() => setIsTerminalOpen(true)}
           />
         )}
@@ -125,7 +154,7 @@ export default function App() {
         {showList && (
           <>
             <OverviewPage>
-              {hasWebGL && <BackToGarage onClick={() => navigateTo('overview')} />}
+              {hasWebGL && <BackToGarage onClick={() => switchView('3d')} remembered={viewPref === '2d'} />}
 
               {/* 1. Who I am */}
               <ProfileSection

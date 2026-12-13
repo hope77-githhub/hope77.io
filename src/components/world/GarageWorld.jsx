@@ -16,6 +16,9 @@ const CAREER = (HISTORY_DATA.career || []).map(({ orgKo, orgEn, period }) => ({ 
 // how long the clicked thing moves before its panel opens over it
 const REACT_MS = 720;
 const pad2 = (n) => String(n).padStart(2, '0');
+// how long the frame rate is watched, and where a dismissed suggestion is remembered for the visit
+const SLOW_SAMPLE_MS = 4000;
+const SLOW_KEY = 'hope77.slowHint';
 
 const VIEWS = [
   { id: 'pitlane', icon: 'fas fa-road', ko: '피트레인', en: 'Pit lane', title: ['피트레인에서 본 개러지', 'The garage from the pit lane'] },
@@ -61,6 +64,8 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
   const [diveId, setDiveId] = useState(null);
   const [diveLeaving, setDiveLeaving] = useState(false);
   const diveTimers = useRef([]);
+  // the computer draws the garage too slowly: suggest the 2D view (once a visit)
+  const [slow, setSlow] = useState(false);
   const [panel, setPanel] = useState(null);
   const [panelClosing, setPanelClosing] = useState(false);
   const [view, setView] = useState('pitlane');
@@ -261,6 +266,57 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
     engineRef.current?.setPaused(paused || covered);
   }, [paused, covered, status]);
 
+  // A few seconds after the garage is up, count how fast the browser can draw it. If most frames are slow,
+  // the 2D view is offered. Hidden tabs draw nothing, so the count stops when the tab is hidden.
+  useEffect(() => {
+    if (status !== 'ready' || paused || slow) return undefined;
+    try {
+      if (window.sessionStorage.getItem(SLOW_KEY)) return undefined;
+    } catch {
+      // no storage: ask at most once while the page is open
+    }
+    let raf = 0;
+    let prev = 0;
+    let started = 0;
+    const gaps = [];
+    const stopCount = () => cancelAnimationFrame(raf);
+    const onHide = () => {
+      if (document.visibilityState !== 'visible') stopCount();
+    };
+    const count = (now) => {
+      if (prev) gaps.push(now - prev);
+      prev = now;
+      if (now - started < SLOW_SAMPLE_MS) {
+        raf = requestAnimationFrame(count);
+        return;
+      }
+      gaps.sort((a, b) => a - b);
+      const median = gaps[gaps.length >> 1] || 0;
+      const janky = gaps.filter((g) => g > 50).length / Math.max(1, gaps.length);
+      if (median > 40 || janky > 0.25) setSlow(true);
+    };
+    const wait = setTimeout(() => {
+      if (document.visibilityState !== 'visible') return;
+      started = performance.now();
+      raf = requestAnimationFrame(count);
+    }, 2500);
+    document.addEventListener('visibilitychange', onHide);
+    return () => {
+      clearTimeout(wait);
+      stopCount();
+      document.removeEventListener('visibilitychange', onHide);
+    };
+  }, [status, paused, slow]);
+
+  const dismissSlow = () => {
+    setSlow(false);
+    try {
+      window.sessionStorage.setItem(SLOW_KEY, '1');
+    } catch {
+      // nothing to remember it in
+    }
+  };
+
   // nothing behind the project view can be reached with the keyboard while it is open
   useEffect(() => {
     if (rootRef.current) rootRef.current.inert = Boolean(diveId);
@@ -454,15 +510,17 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
               </button>
             ))}
           </div>
+          {/* phones: the top bar has no room for the 2D / 3D switch, so it sits here */}
           <button
             type="button"
-            className="cw-chip"
+            className="cw-chip cw-2d-chip"
             onClick={onOpenList}
-            aria-label={t('목록으로 보기', 'List view')}
-            title={t('목록으로 보기', 'List view')}
+            aria-label={t('가벼운 2D 화면으로 보기', 'Switch to the light 2D view')}
+            title={t('가벼운 2D 화면으로 보기', 'Switch to the light 2D view')}
           >
-            <i className="fas fa-list" aria-hidden="true"></i>
-            <span>{t('목록으로 보기', 'List View')}</span>
+            <b className="cw-2d-mark" aria-hidden="true">
+              2D
+            </b>
           </button>
         </div>
       </div>
@@ -603,7 +661,7 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
             <div className="cw-loading-box">
               <p>{t('이 브라우저에서는 3D 화면을 열 수 없습니다.', 'This browser could not open the 3D view.')}</p>
               <button type="button" className="cw-btn cw-btn--primary" onClick={onOpenList}>
-                {t('목록으로 보기', 'List View')}
+                {t('2D 화면으로 보기', 'Open the 2D view')}
               </button>
             </div>
           ) : (
@@ -612,6 +670,9 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
                 <i /> <i /> <i /> <i /> <i />
               </span>
               <p>{t('개러지 불을 켜는 중', 'Switching on the garage lights')}</p>
+              <button type="button" className="cw-loading-2d" onClick={onOpenList}>
+                {t('가벼운 2D 화면으로 보기', 'Use the light 2D view instead')}
+              </button>
             </div>
           )}
         </div>
@@ -631,6 +692,22 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
             else openProjects();
           }}
         />
+      )}
+
+      {slow && (
+        <div className="cw-glass cw-slow" role="status">
+          <i className="fas fa-gauge-high" aria-hidden="true"></i>
+          <p>
+            {t('화면이 끊겨 보이나요?', 'Is the 3D view stuttering?')}
+            <span className="cw-dim"> {t('가벼운 2D 화면으로 같은 내용을 볼 수 있습니다.', 'The light 2D view has the same content.')}</span>
+          </p>
+          <button type="button" className="cw-btn cw-btn--primary" onClick={onOpenList}>
+            {t('2D로 보기', 'Use 2D')}
+          </button>
+          <button type="button" className="cw-icon-btn" onClick={dismissSlow} aria-label={t('닫기', 'Close')}>
+            <i className="fas fa-xmark" aria-hidden="true"></i>
+          </button>
+        </div>
       )}
 
       {/* while the camera flies into a screen, nothing else takes a click */}

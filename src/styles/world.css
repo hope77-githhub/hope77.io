@@ -1932,3 +1932,135 @@ html.is-world body {
         animation: none;
     }
 }
+
+/* --------------------------------------------------------------------------
+   2D / 3D: the light 2D overview for computers that struggle with the garage
+   -------------------------------------------------------------------------- */
+.ui-view-seg .ui-seg-btn {
+    min-width: 40px;
+    font-family: var(--font-mono);
+    letter-spacing: 0.02em;
+}
+
+.cw-2d-mark {
+    font: 700 13px/1 var(--font-mono);
+    letter-spacing: 0.02em;
+}
+
+/* the top bar has the switch on wider screens; the garage keeps its own 2D button for phones */
+@media (min-width: 761px) {
+    .cw-2d-chip {
+        display: none;
+    }
+}
+
+@media (max-width: 760px) {
+    .ui-view-seg {
+        display: none;
+    }
+
+    .cw-2d-chip {
+        width: 40px;
+        padding: 0;
+        justify-content: center;
+    }
+}
+
+.cw-loading-2d {
+    margin-top: 6px;
+    padding: 8px 12px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--cw-ink-2);
+    font: 600 13px/1.2 var(--font-sans);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: rgba(185, 195, 214, 0.4);
+    cursor: pointer;
+    transition: color 160ms ease-out, background-color 160ms ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .cw-loading-2d:hover {
+        color: #fff;
+        background: rgba(255, 255, 255, 0.06);
+    }
+}
+
+.cw-slow {
+    position: absolute;
+    z-index: 4;
+    top: calc(var(--ui-topbar-h) + 16px);
+    left: 50%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: max-content;
+    max-width: min(740px, calc(100% - 2 * var(--cw-gap)));
+    padding: 10px 10px 10px 16px;
+    border-radius: 16px;
+    transform: translateX(-50%);
+    animation: cw-slow-in 260ms var(--cw-ease);
+}
+
+.cw-slow > i {
+    flex: none;
+    color: var(--cw-amber);
+}
+
+.cw-slow p {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.45;
+    color: var(--cw-ink);
+    word-break: keep-all;
+}
+
+.cw-slow .cw-dim {
+    font-weight: 500;
+}
+
+.cw-slow .cw-btn {
+    flex: none;
+    min-height: 36px;
+}
+
+@keyframes cw-slow-in {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -6px);
+    }
+}
+
+.cw-list-note {
+    color: #9aa4b6;
+}
+
+@media (max-width: 760px) {
+    .cw-slow {
+        top: calc(var(--ui-topbar-h) + 8px);
+        gap: 10px;
+        padding: 10px 8px 10px 12px;
+    }
+
+    .cw-slow p {
+        font-size: 13px;
+    }
+
+    .cw-slow .cw-dim {
+        display: none;
+    }
+
+    .cw-list-back {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cw-slow {
+        animation: none;
+    }
+}
