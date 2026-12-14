@@ -18,6 +18,8 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { AXLE_Z, buildCar, warmerGeometry, warmerMaterial } from './garageCar';
@@ -94,7 +96,11 @@ const FULLSCREEN_VERT = /* glsl */ `
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }`;
 
-/** A camera lens: a touch of colour fringing at the edges, a soft vignette and fine grain. */
+/**
+ * A camera lens: a touch of colour fringing at the edges, a soft vignette and fine grain. A photo's
+ * blacks are black and its colours full, where a raw render sits grey and hazy: the darkest tones are
+ * pulled down to black, the mid-tones get a firmer S-curve and colour a little more saturation.
+ */
 const LENS = {
   uniforms: {
     tDiffuse: { value: null },
@@ -110,10 +116,64 @@ const LENS = {
       vec2 d = vUv - 0.5;
       vec2 off = d * dot(d, d) * 0.007;
       vec3 col = vec3(texture2D(tDiffuse, vUv - off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv + off).b);
-      col = mix(col, col * col * (3.0 - 2.0 * col), 0.12);
+      col = max(col - 0.02, 0.0) / 0.98;
+      col = mix(col, col * col * (3.0 - 2.0 * col), 0.45);
+      col = mix(vec3(dot(col, vec3(0.2126, 0.7152, 0.0722))), col, 1.12);
       col *= 1.0 - 0.3 * smoothstep(0.35, 0.9, length(d * vec2(1.0, 0.8)));
-      col += (hash(vUv * uRes + fract(uTime * 7.31) * 113.0) - 0.5) * 0.02;
+      // sensor noise at a night shoot's ISO: plainest in the shadows, nearly gone in the highlights
+      float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+      float n = hash(vUv * uRes + fract(uTime * 7.31) * 113.0) - 0.5;
+      col += n * mix(0.034, 0.01, smoothstep(0.05, 0.7, lum));
       gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+    }`
+};
+
+/**
+ * Depth of field, as a camera lens has it: what the camera is looking at is sharp, and things nearer
+ * and further away blur by the thin-lens amount for the camera's field of view. So a wide shot of the
+ * garage stays sharp nearly throughout, and a close-up lets the room behind fall soft. Each pixel
+ * gathers a disc of its neighbours; a neighbour counts if its own blur reaches this far, and one
+ * behind a sharp pixel is held to that pixel's size, so the background never smears over the subject.
+ */
+const DOF = {
+  uniforms: {
+    tDiffuse: { value: null },
+    tDepth: { value: null },
+    uRes: { value: new THREE.Vector2(1, 1) },
+    uNear: { value: 0.05 },
+    uFar: { value: 2000 },
+    uFocus: { value: 10 },
+    uK: { value: 0 },
+    uMax: { value: 10 }
+  },
+  vertexShader: FULLSCREEN_VERT,
+  fragmentShader: /* glsl */ `
+    #include <packing>
+    uniform sampler2D tDiffuse; uniform sampler2D tDepth;
+    uniform vec2 uRes; uniform float uNear; uniform float uFar; uniform float uFocus; uniform float uK; uniform float uMax;
+    varying vec2 vUv;
+    float dist(vec2 uv) { return -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, uNear, uFar); }
+    float coc(float z) { return min(uMax, uK * abs(z - uFocus) / (z * uFocus)); }
+    void main() {
+      vec4 base = texture2D(tDiffuse, vUv);
+      float zc = dist(vUv);
+      float rc = coc(zc);
+      vec3 col = base.rgb;
+      float tot = 1.0;
+      float spin = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831853;
+      for (int i = 0; i < 28; i++) {
+        float fi = float(i) + 0.5;
+        float r = uMax * sqrt(fi / 28.0);
+        float a = fi * 2.39996323 + spin;
+        vec2 uv = vUv + vec2(cos(a), sin(a)) * r / uRes;
+        float sz = dist(uv);
+        float sr = coc(sz);
+        if (sz > zc) sr = min(sr, rc * 2.0);
+        float m = smoothstep(r - 0.5, r + 0.5, sr);
+        col += mix(col / tot, texture2D(tDiffuse, uv).rgb, m);
+        tot += 1.0;
+      }
+      gl_FragColor = vec4(col / tot, base.a);
     }`
 };
 
@@ -210,8 +270,9 @@ export function createGarageEngine({
   const renderer = new THREE.WebGLRenderer({ antialias: !post && window.devicePixelRatio < 2, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, post ? 1.5 : 1.75));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  // filmic contrast: lights roll off into white and the dark lane stays dark
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  // A camera's response: bright lights roll off into white without the colours around them going garish,
+  // and the dark lane stays dark (AgX, as photographic renderers use, over the punchier ACES)
+  renderer.toneMapping = THREE.AgXToneMapping;
   renderer.toneMappingExposure = 0.92;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -226,10 +287,42 @@ export function createGarageEngine({
   let composer = null;
   let lensPass = null;
   let bloomPass = null;
+  let aoPass = null;
+  let dofPass = null;
+  // Wider open than a real 35 mm lens goes: photos of a garage are mostly taken on longer lenses from
+  // further back, which blur the room behind a subject this much at the same framing.
+  const DOF_FSTOP = 0.5;
   if (post) {
     const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
     composer = new EffectComposer(renderer, target);
     composer.addPass(new RenderPass(scene, camera));
+    // Contact shadows. Where things meet (a cabinet and the floor, two walls, a tyre and the ground) less of
+    // the room's light reaches in, and a real room is darkest there; lights alone leave every corner as
+    // bright as open floor, the clearest sign of a computer picture.
+    aoPass = new GTAOPass(scene, camera, 1, 1);
+    aoPass.updateGtaoMaterial({ radius: 1, distanceExponent: 1.4, thickness: 4, scale: 2, distanceFallOff: 0.3, samples: 16 });
+    aoPass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 8, rings: 2, samples: 16 });
+    aoPass.blendIntensity = 0.9;
+    // worked out at half the screen's resolution: the shadows are soft, and it costs a quarter as much
+    const aoSize = aoPass.setSize.bind(aoPass);
+    aoPass.setSize = (w, h) => aoSize(Math.max(1, Math.round(w / 2)), Math.max(1, Math.round(h / 2)));
+    // See-through things (glass, printed decals) leave the shadows behind them alone. GTAOPass only hides
+    // points and lines itself; this replaces that step (three 0.187).
+    aoPass._overrideVisibility = function () {
+      scene.traverse((o) => {
+        const clear = o.isMesh && !Array.isArray(o.material) && o.material.depthWrite === false;
+        if ((o.isPoints || o.isLine || o.isLine2 || clear) && o.visible) {
+          o.visible = false;
+          this._visibilityCache.push(o);
+        }
+      });
+    };
+    composer.addPass(aoPass);
+    dofPass = new ShaderPass(DOF);
+    dofPass.uniforms.tDepth.value = aoPass.depthTexture;
+    dofPass.uniforms.uNear.value = camera.near;
+    dofPass.uniforms.uFar.value = camera.far;
+    composer.addPass(dofPass);
     // Only lamps glow: lit walls stay under about 1 and the light panels, lamps and floodlights are 3 and
     // more. The glow is faint and the wide blur levels are turned down, so it hugs each lamp instead of
     // hazing the picture or dazzling.
@@ -290,6 +383,8 @@ export function createGarageEngine({
   // the white ceiling and walls bounce the panels' light around the garage; kept low so corners and
   // the backs of things fall into shade
   const HEMI_FULL = lite ? 0.55 : 0.3;
+  // once the room's own light is captured (below) it does most of this job, and the flat fill drops
+  let hemiFull = HEMI_FULL;
   const hemi = new THREE.HemisphereLight('#dfe6f2', '#3c414a', HEMI_FULL);
   scene.add(hemi);
 
@@ -325,6 +420,14 @@ export function createGarageEngine({
   carSpot.shadow.camera.far = 12;
   scene.add(carSpot, carSpot.target);
   const SPOT_FULL = 11;
+  // A lit garage at night floods the lane in front of it: the pool of light on the concrete, fading
+  // out towards the pit wall, that every night-race photo of a garage shows. One wide spot at the top
+  // of the opening, aimed out, stands for all the panels inside.
+  const spill = new THREE.SpotLight('#f2f5ff', 0, 0, 1.0, 1, 2);
+  spill.position.set(0, GH - 0.3, -0.4);
+  spill.target.position.set(0, 0, 5);
+  scene.add(spill, spill.target);
+  const SPILL_FULL = lite ? 200 : 140;
 
   // image-based light: a real workshop, so paint and glass reflect something believable. Out in the
   // night it would light the lane and the buildings like a room, so outdoor surfaces get only a trace of it.
@@ -424,6 +527,57 @@ export function createGarageEngine({
   // ------------------------------------------------------------------ materials
   const std = (color, roughness = 0.6, metalness = 0, extra = {}) =>
     new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
+
+  // Wear. Nothing in a working garage is one even colour: paint is a shade darker along the foot of every
+  // wall and cabinet where boots and trolleys pass, and the sheen changes in broad patches where hands and
+  // cloths have been. It is worked out from where each point is in the room, so it needs no texture.
+  const WEAR_GLSL = /* glsl */ `
+    varying vec3 vWearPos;
+    uniform float uWear;
+    float wearHash(vec3 p) {
+      p = fract(p * 0.3183099 + 0.1);
+      p *= 17.0;
+      return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+    }
+    float wearNoise(vec3 x) {
+      vec3 i = floor(x);
+      vec3 f = fract(x);
+      f = f * f * (3.0 - 2.0 * f);
+      return mix(
+        mix(mix(wearHash(i), wearHash(i + vec3(1, 0, 0)), f.x), mix(wearHash(i + vec3(0, 1, 0)), wearHash(i + vec3(1, 1, 0)), f.x), f.y),
+        mix(mix(wearHash(i + vec3(0, 0, 1)), wearHash(i + vec3(1, 0, 1)), f.x), mix(wearHash(i + vec3(0, 1, 1)), wearHash(i + vec3(1, 1, 1)), f.x), f.y),
+        f.z);
+    }`;
+  const wear = (mat, k) => {
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uWear = { value: k };
+      shader.vertexShader = `varying vec3 vWearPos;\n${shader.vertexShader}`.replace(
+        '#include <worldpos_vertex>',
+        `#include <worldpos_vertex>
+        vec4 wearP = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          wearP = instanceMatrix * wearP;
+        #endif
+        vWearPos = (modelMatrix * wearP).xyz;`
+      );
+      shader.fragmentShader = `${WEAR_GLSL}\n${shader.fragmentShader}`
+        .replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+          float wearBig = wearNoise(vWearPos * 0.8);
+          float wearFine = wearNoise(vWearPos * 7.0);
+          float kick = 1.0 - smoothstep(0.02, 0.5, vWearPos.y);
+          diffuseColor.rgb *= 1.0 - uWear * (0.07 * wearBig + 0.03 * wearFine + 0.2 * kick * (0.6 + 0.4 * wearBig));`
+        )
+        .replace(
+          '#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>
+          roughnessFactor = clamp(roughnessFactor + uWear * ((wearBig - 0.5) * 0.22 + (wearFine - 0.5) * 0.08), 0.05, 1.0);`
+        );
+    };
+    mat.customProgramCacheKey = () => 'wear';
+    return mat;
+  };
   const mats = {
     ceiling: std('#ffffff', 0.88),
     steel: std('#8d949c', 0.42, 0.75),
@@ -446,6 +600,10 @@ export function createGarageEngine({
     chair: std('#22252b', 0.7),
     fabric: std('#2b2f37', 0.95)
   };
+  for (const [name, k] of [
+    ['ceiling', 0.5], ['steel', 0.7], ['darkSteel', 1], ['alu', 0.6], ['black', 1], ['cabinet', 1],
+    ['worktop', 0.8], ['red', 1], ['navy', 1], ['white', 1], ['chair', 0.8]
+  ]) wear(mats[name], k);
   outdoorMats.push(mats.facade, mats.asphalt, mats.concrete, mats.line, mats.grass);
   const glass = new THREE.MeshPhysicalMaterial({
     color: '#dfe8ee',
@@ -492,10 +650,35 @@ export function createGarageEngine({
     fn();
     frame = prev;
   };
-  const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+  // Nothing made is cut to a knife edge: every box has its edges rounded by up to a centimetre (less on
+  // thin parts), and the light catches along them the way it does on real cabinets and panels.
+  const B = (w, h, d) => {
+    const r = Math.min(0.01, Math.min(w, h, d) * 0.3);
+    return r < 0.002 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, lite ? 1 : 2, r);
+  };
+  /** Upholstery and moulded plastic: soft, well-rounded edges. */
+  const P = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, lite ? 1 : 2, Math.min(r, Math.min(w, h, d) * 0.49));
   const C = (rt, rb, h, seg = 16) => new THREE.CylinderGeometry(rt, rb, h, seg);
   /** A box standing on y (bottom at y). */
   const box = (w, h, d, mat, x, y, z, opts) => S(B(w, h, d), mat, x, y + h / 2, z, opts);
+  /** An office chair in the current frame, facing +z: padded seat and back, armrests, gas lift and
+   * a five-star base on castors. */
+  const officeChair = (back = 0.55) => {
+    S(P(0.48, 0.08, 0.46, 0.035), mats.chair, 0, 0.5, 0);
+    S(P(0.44, back, 0.07, 0.03), mats.chair, 0, 0.58 + back / 2, -0.23, { rx: -0.12 });
+    S(B(0.06, 0.14, 0.05), mats.black, 0, 0.6, -0.2);
+    for (const sx of [-1, 1]) {
+      S(B(0.03, 0.18, 0.03), mats.black, sx * 0.25, 0.6, -0.02);
+      S(P(0.06, 0.03, 0.24, 0.012), mats.black, sx * 0.25, 0.7, 0.0);
+    }
+    S(C(0.03, 0.03, 0.2, 10), mats.black, 0, 0.36, 0);
+    S(C(0.022, 0.022, 0.12, 10), mats.steel, 0, 0.21, 0);
+    for (let a = 0; a < 5; a++) {
+      const ang = (a / 5) * Math.PI * 2 + 0.3;
+      S(P(0.3, 0.035, 0.045, 0.012), mats.black, Math.cos(ang) * 0.15, 0.09, Math.sin(ang) * 0.15, { ry: -ang });
+      S(C(0.025, 0.025, 0.03, 10), mats.black, Math.cos(ang) * 0.29, 0.025, Math.sin(ang) * 0.29, { rx: Math.PI / 2, ry: -ang });
+    }
+  };
   const tube = (points, r, mat, seg = 32, opts) =>
     S(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p))), seg, r, 8), mat, 0, 0, 0, opts);
 
@@ -641,6 +824,49 @@ export function createGarageEngine({
       g.fillStyle = 'rgba(24, 33, 61, 0.85)';
       g.fillText('77', 0, 0);
       g.restore();
+      // A floor in use, cleaned every night but never new: faint rubber where the car is pushed out to the
+      // lane, the curved scuffs of trolley and jack wheels, and soft patches where it is mopped round things
+      {
+        const wr = rng(1977);
+        g.save();
+        g.lineCap = 'round';
+        g.strokeStyle = '#1b1c20';
+        for (const x of [-0.75, 0.75]) {
+          for (let k = 0; k < 6; k++) {
+            const j = (wr() - 0.5) * 0.12;
+            g.globalAlpha = 0.02 + wr() * 0.03;
+            g.lineWidth = (0.12 + wr() * 0.12) * ppm;
+            g.beginPath();
+            g.moveTo(X(x + j), Y(CAR_Z - AXLE_Z + wr() * 0.6));
+            g.bezierCurveTo(X(x + j * 2), Y(CAR_Z), X(x + j * 3 + (wr() - 0.5) * 0.3), Y(-2), X(x + j * 4 + (wr() - 0.5) * 0.5), Y(0));
+            g.stroke();
+          }
+        }
+        g.strokeStyle = '#202227';
+        for (let k = 0; k < 46; k++) {
+          const cx = X((wr() * 2 - 1) * (GW - 1.3));
+          const cz = Y(-0.6 - wr() * (GD - 3.6));
+          const r = (0.3 + wr() * 1.4) * ppm;
+          const a0 = wr() * Math.PI * 2;
+          g.globalAlpha = 0.035 + wr() * 0.05;
+          g.lineWidth = (0.012 + wr() * 0.025) * ppm;
+          g.beginPath();
+          g.arc(cx, cz, r, a0, a0 + 0.25 + wr() * 0.8);
+          g.stroke();
+        }
+        for (let k = 0; k < 14; k++) {
+          const cx = X((wr() * 2 - 1) * (GW - 1.3));
+          const cz = Y(-0.6 - wr() * (GD - 3.6));
+          const r = (0.3 + wr() * 0.7) * ppm;
+          const grad = g.createRadialGradient(cx, cz, 0, cx, cz, r);
+          grad.addColorStop(0, 'rgba(40, 42, 48, 0.07)');
+          grad.addColorStop(1, 'rgba(40, 42, 48, 0)');
+          g.globalAlpha = 1;
+          g.fillStyle = grad;
+          g.fillRect(cx - r, cz - r, r * 2, r * 2);
+        }
+        g.restore();
+      }
       // a yellow and black edge where the garage meets the pit lane
       for (let x = 0; x < W; x += 0.3 * ppm) {
         g.fillStyle = (x / (0.3 * ppm)) % 2 < 1 ? '#e8b923' : '#16181c';
@@ -651,11 +877,14 @@ export function createGarageEngine({
     const floorMat = new THREE.MeshStandardMaterial({
       color: '#ffffff',
       map: floorTex,
-      roughness: 0.3,
+      // a sealed, glossy floor: the light box, the car and the cabinets show in it
+      roughness: 0.16,
       roughnessMap: load('smooth_concrete_floor_rough_1k.jpg', false),
       normalMap: load('smooth_concrete_floor_nor_gl_1k.jpg', false),
-      normalScale: new THREE.Vector2(0.22, 0.22),
-      envMapIntensity: 0.35
+      normalScale: new THREE.Vector2(0.14, 0.14),
+      // where the floor has its mirror (below) that is its reflection, and the room's light adds only a
+      // trace; counted twice, the navy walls would tint the floor along them blue
+      envMapIntensity: post ? 0.12 : 0.35
     });
     const geo = new THREE.PlaneGeometry(GW * 2, GD);
     if (post) {
@@ -913,7 +1142,113 @@ export function createGarageEngine({
 
   // ------------------------------------------------------------------ outside: pit lane, pit wall, main straight, grandstand
   {
-    S(new THREE.PlaneGeometry(200, 16).rotateX(-Math.PI / 2), mats.asphalt, 0, -0.02, 6.5, { cast: false });
+    // The pit lane is not an even grey: a concrete slab with saw-cut joints every five metres, blotched
+    // and patched, rubbered dark along the fast lane where the cars run, with tyre marks curving into
+    // this team's box and out again, and oil spots where the car stops. 40 m of it, repeated along the lane.
+    const laneTex = (() => {
+      const ppm = lite ? 24 : 48;
+      const LW = 40;
+      const LD = 16;
+      const W = LW * ppm;
+      const H = LD * ppm;
+      const [cv, g] = makeCanvas(W, H);
+      const r = rng(7707);
+      const img = g.createImageData(W, H);
+      for (let k = 0; k < W * H; k++) {
+        const v = 214 + r() * 30;
+        img.data[k * 4] = v;
+        img.data[k * 4 + 1] = v;
+        img.data[k * 4 + 2] = v;
+        img.data[k * 4 + 3] = 255;
+      }
+      g.putImageData(img, 0, 0);
+      // canvas x: lane x, with x = 0 in the middle; canvas y: from the garage (z = -1.5) out to the track
+      const X = (x) => (x + LW / 2) * ppm;
+      const Y = (z) => (z + 1.5) * ppm;
+      const blot = (x, y, rad, rgb, a) => {
+        const gr = g.createRadialGradient(x, y, 0, x, y, rad);
+        gr.addColorStop(0, `rgba(${rgb},${a})`);
+        gr.addColorStop(1, `rgba(${rgb},0)`);
+        g.fillStyle = gr;
+        g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+      };
+      // drawn three times over, shifted by the tile's width, so nothing stops at its seam
+      const wrapped = (fn) => [-W, 0, W].forEach((dx) => { g.save(); g.translate(dx, 0); fn(); g.restore(); });
+      const blots = [];
+      for (let k = 0; k < 260; k++) blots.push([r() * W, r() * H, (0.4 + r() * 2.6) * ppm, r() < 0.55 ? '20,20,22' : '255,255,255', 0.03 + r() * 0.06]);
+      wrapped(() => blots.forEach((b) => blot(...b)));
+      // patched slabs: a few panels a shade darker or lighter than their neighbours
+      for (let k = 0; k < 6; k++) {
+        const x0 = Math.floor(r() * 8) * 5;
+        const z0 = [-1.5, 3.5, 8.5][Math.floor(r() * 3)];
+        g.fillStyle = r() < 0.6 ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.05)';
+        g.fillRect(X(x0 - LW / 2), Y(z0), 5 * ppm, 5 * ppm);
+      }
+      // the fast lane rubbered in where the wheels run
+      const rub = g.createLinearGradient(0, Y(8.6), 0, Y(13.2));
+      rub.addColorStop(0, 'rgba(10,10,12,0)');
+      rub.addColorStop(0.3, 'rgba(10,10,12,0.12)');
+      rub.addColorStop(0.7, 'rgba(10,10,12,0.12)');
+      rub.addColorStop(1, 'rgba(10,10,12,0)');
+      g.fillStyle = rub;
+      g.fillRect(0, Y(8.6), W, Y(13.2) - Y(8.6));
+      g.lineCap = 'round';
+      for (let k = 0; k < 70; k++) {
+        const z = 9.3 + r() * 3.2;
+        const wob = (r() - 0.5) * 0.4;
+        g.strokeStyle = `rgba(12,12,14,${0.025 + r() * 0.05})`;
+        g.lineWidth = (0.12 + r() * 0.2) * ppm;
+        g.beginPath();
+        g.moveTo(-ppm, Y(z));
+        g.bezierCurveTo(W * 0.33, Y(z + wob), W * 0.66, Y(z - wob), W + ppm, Y(z));
+        g.stroke();
+      }
+      // into the box from upstream and back out downstream, a pair of wheel tracks each time
+      wrapped(() => {
+        for (let k = 0; k < 9; k++) {
+          const j = (r() - 0.5) * 0.5;
+          g.lineWidth = (0.24 + r() * 0.1) * ppm;
+          for (const w of [-0.8, 0.8]) {
+            g.strokeStyle = `rgba(12,12,14,${0.03 + r() * 0.04})`;
+            g.beginPath();
+            g.moveTo(X(-17), Y(10.8 + j + w));
+            g.bezierCurveTo(X(-8), Y(10.6 + j + w), X(-5), Y(4 + w), X(-1.5), Y(4 + w * 0.95));
+            g.stroke();
+            g.beginPath();
+            g.moveTo(X(1.5), Y(4 + w * 0.95));
+            g.bezierCurveTo(X(5), Y(4 + w), X(8), Y(10.6 - j + w), X(17), Y(10.8 - j + w));
+            g.stroke();
+          }
+        }
+      });
+      // oil and coolant spots where the car stands in its box, and a few scattered down the lane
+      for (let k = 0; k < 16; k++) blot(X((r() - 0.5) * 3), Y(4 + (r() - 0.5) * 3), (0.08 + r() * 0.35) * ppm, '14,12,10', 0.12 + r() * 0.18);
+      wrapped(() => {
+        for (let k = 0; k < 22; k++) blot(r() * W, Y(1 + r() * 12), (0.05 + r() * 0.2) * ppm, '14,12,10', 0.08 + r() * 0.15);
+      });
+      // saw-cut joints: across the lane every 5 m, and along it between the slabs
+      g.strokeStyle = 'rgba(25,25,28,0.45)';
+      g.lineWidth = Math.max(1, 0.012 * ppm);
+      for (let x = 0; x <= LW; x += 5) {
+        g.beginPath();
+        g.moveTo(x * ppm + 0.5, 0);
+        g.lineTo(x * ppm + 0.5, H);
+        g.stroke();
+      }
+      for (const z of [3.5, 8.5]) {
+        g.beginPath();
+        g.moveTo(0, Y(z));
+        g.lineTo(W, Y(z));
+        g.stroke();
+      }
+      const tex = toTexture(cv);
+      tex.wrapT = THREE.ClampToEdgeWrapping;
+      tex.repeat.set(200 / LW, 1);
+      return tex;
+    })();
+    const laneMat = std('#4b4e52', 0.9, 0, { map: laneTex });
+    outdoorMats.push(laneMat);
+    S(new THREE.PlaneGeometry(200, 16).rotateX(-Math.PI / 2), laneMat, 0, -0.02, 6.5, { cast: false });
     S(new THREE.PlaneGeometry(200, 15).rotateX(-Math.PI / 2), mats.asphalt, 0, -0.03, 22.5, { cast: false });
     S(new THREE.PlaneGeometry(200, 40).rotateX(-Math.PI / 2), mats.grass, 0, -0.05, 50, { cast: false });
     // the strip between this garage and the next ones, under the canopy
@@ -924,7 +1259,29 @@ export function createGarageEngine({
     line(200, 0.2, 0, 15.6); // track edge
     line(200, 0.2, 0, 29.2);
     // this team's pit box: the outline, the four wheel marks and the jack marks
-    const boxMat = std('#3b4256', 0.85);
+    const boxTex = (() => {
+      const ppm = 48;
+      const [cv, g] = makeCanvas(Math.round(5.6 * ppm), Math.round(5.4 * ppm));
+      const r = rng(5656);
+      g.fillStyle = '#ececec';
+      g.fillRect(0, 0, cv.width, cv.height);
+      // worn through to the concrete in flecks, most where the wheels stand and the car rolls in
+      for (let k = 0; k < 1400; k++) {
+        const x = r() * cv.width;
+        const y = r() * cv.height;
+        g.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '40,40,44'},${0.05 + r() * 0.12})`;
+        g.fillRect(x, y, 1 + r() * 3, 1 + r() * 2);
+      }
+      for (const [u, v] of [[0.37, 0.13], [0.63, 0.13], [0.37, 0.8], [0.63, 0.8]]) {
+        const gr = g.createRadialGradient(u * cv.width, v * cv.height, 0, u * cv.width, v * cv.height, 0.5 * ppm);
+        gr.addColorStop(0, 'rgba(20,20,22,0.22)');
+        gr.addColorStop(1, 'rgba(20,20,22,0)');
+        g.fillStyle = gr;
+        g.fillRect(0, 0, cv.width, cv.height);
+      }
+      return toTexture(cv, { repeat: false });
+    })();
+    const boxMat = std('#3e4559', 0.8, 0, { map: boxTex });
     outdoorMats.push(boxMat);
     S(new THREE.PlaneGeometry(5.6, 5.4).rotateX(-Math.PI / 2), boxMat, 0, -0.012, 4.0, { cast: false });
     for (const [x, z] of [[-0.8, 5.8], [0.8, 5.8], [-0.77, 2.2], [0.77, 2.2]]) {
@@ -1160,6 +1517,8 @@ export function createGarageEngine({
         for (let d = 0; d < 5; d++) {
           box(1.14, 0.012, 0.01, mats.black, 0, 0.22 + d * 0.16, 0.315, { cast: false });
           box(0.5, 0.025, 0.03, mats.red, 0, 0.27 + d * 0.16, 0.33, { cast: false });
+          // the drawer's contents written on a label beside its handle
+          box(0.1, 0.035, 0.004, mats.white, -0.42, 0.265 + d * 0.16, 0.317, { cast: false });
         }
         for (const s of [-1, 1]) for (const f of [-1, 1]) S(C(0.04, 0.04, 0.035, 10), mats.rubber, s * 0.5, 0.04, f * 0.22, { rx: Math.PI / 2 });
       });
@@ -1167,7 +1526,16 @@ export function createGarageEngine({
     // laptop and a small toolbox on the cabinets
     box(0.34, 0.015, 0.24, mats.darkSteel, -GW + 0.45, 1.04, -3.4);
     box(0.34, 0.22, 0.01, mats.darkSteel, -GW + 0.33, 1.05, -3.4, { ry: Math.PI / 2 - 0.3 });
-    box(0.45, 0.18, 0.25, mats.red, -GW + 0.4, 1.04, -7.3);
+    // a small toolbox, a torque wrench, a radio, a roll of tape and someone's coffee on the worktops
+    box(0.25, 0.18, 0.45, mats.red, -GW + 0.4, 1.04, -6.75);
+    box(0.04, 0.1, 0.14, mats.black, -GW + 0.4, 1.22, -6.75);
+    box(0.05, 0.03, 0.55, mats.darkSteel, -GW + 0.62, 1.04, -6.2, { ry: 0.25 });
+    box(0.05, 0.05, 0.12, mats.red, -GW + 0.64, 1.04, -5.95, { ry: 0.25 });
+    box(0.07, 0.16, 0.05, mats.black, -GW + 0.55, 1.04, -4.15, { ry: 0.4 });
+    S(C(0.006, 0.006, 0.12, 5), mats.black, -GW + 0.56, 1.26, -4.16);
+    S(new THREE.TorusGeometry(0.05, 0.022, 8, 20), std('#d9d4c6', 0.8), -GW + 0.6, 1.062, -2.25, { rx: Math.PI / 2 });
+    S(C(0.04, 0.034, 0.1, 16), mats.white, -GW + 0.66, 1.09, -2.6);
+    S(new THREE.TorusGeometry(0.025, 0.007, 6, 12), mats.white, -GW + 0.66, 1.1, -2.555, { ry: Math.PI / 2 });
 
     // tyre sets in their warmers, stacked four high on trolleys along the right wall
     const r3 = rng(33);
@@ -1201,36 +1569,139 @@ export function createGarageEngine({
     for (let k = 0; k < 6; k++) box(0.02, 0.04, 0.12, greenLed, GW - 0.6, 0.3 + k * 0.18, -7.6, { cast: false });
 
     // engineers' bench along the back wall, facing the data wall, with their chairs
+    // Not every screen shows the same page: engineers watch timing, telemetry traces, the track map
+    // and the tyres. A wall of identical screens is one of the surest signs of a computer picture.
+    const screenPage = (draw) => {
+      const [cv, g] = makeCanvas(512, 288);
+      g.fillStyle = '#05070b';
+      g.fillRect(0, 0, 512, 288);
+      draw(g);
+      const mat = new THREE.MeshStandardMaterial({ color: '#000', emissive: '#ffffff', emissiveMap: toTexture(cv, { repeat: false }), emissiveIntensity: 0, roughness: 0.25 });
+      screenMats.push({ mat, level: 0.7 });
+      return mat;
+    };
+    const header = (g, text) => {
+      g.fillStyle = '#9fb0c8';
+      g.font = `600 20px ${FONT}`;
+      g.fillText(text, 18, 32);
+      g.fillStyle = '#2b3446';
+      g.fillRect(18, 42, 476, 2);
+    };
     const benchScreen = new THREE.MeshStandardMaterial({ color: '#000', emissive: '#ffffff', emissiveMap: timingTex, emissiveIntensity: 0, roughness: 0.25 });
     screenMats.push({ mat: benchScreen, level: 0.7 });
+    const teleScreen = screenPage((g) => {
+      header(g, 'TELEMETRY · LAP 14 · #77');
+      const r = rng(1414);
+      // one lap: straights at full throttle, braking zones, corners at lower speed
+      const N = 120;
+      const speed = [];
+      let v = 0.5;
+      const corners = [0.12, 0.27, 0.36, 0.55, 0.63, 0.8, 0.9];
+      for (let i = 0; i < N; i++) {
+        const t = i / N;
+        let want = 0.95;
+        for (const c of corners) want = Math.min(want, 0.35 + 0.6 * Math.min(1, Math.abs(t - c) * 14));
+        v += (want - v) * (want < v ? 0.55 : 0.16) + (r() - 0.5) * 0.01;
+        speed.push(v);
+      }
+      const strip = (y0, h, label, color, values) => {
+        g.fillStyle = '#121722';
+        g.fillRect(18, y0, 476, h);
+        g.fillStyle = '#56627a';
+        g.font = `600 13px ${FONT}`;
+        g.fillText(label, 24, y0 + 15);
+        g.strokeStyle = color;
+        g.lineWidth = 2;
+        g.beginPath();
+        values.forEach((val, i) => {
+          const x = 18 + (i / (N - 1)) * 476;
+          const y = y0 + h - 4 - val * (h - 10);
+          if (i) g.lineTo(x, y);
+          else g.moveTo(x, y);
+        });
+        g.stroke();
+      };
+      strip(54, 96, 'SPEED', '#e9eef6', speed);
+      strip(158, 56, 'THROTTLE', '#4cd964', speed.map((s2, i) => (i && s2 >= speed[i - 1] - 0.002 ? 1 : 0.08)));
+      strip(222, 56, 'BRAKE', '#ff4b4b', speed.map((s2, i) => (i && s2 < speed[i - 1] - 0.01 ? 0.9 : 0)));
+      g.fillStyle = 'rgba(242,194,48,0.8)';
+      g.fillRect(18 + 0.62 * 476, 54, 2, 224);
+    });
+    const mapScreen = screenPage((g) => {
+      header(g, 'TRACK MAP · SECTORS');
+      const r = rng(2026);
+      const a = [0, 1, 2, 3].map(() => [0.08 + r() * 0.14, r() * 6.28]);
+      const pt = (t) => {
+        let rad = 1;
+        a.forEach(([amp, ph], k) => (rad += amp * Math.sin((k + 2) * t + ph)));
+        return [256 + Math.cos(t) * rad * 150, 168 + Math.sin(t) * rad * 92];
+      };
+      const sector = ['#b04bff', '#4cd964', '#f2c230'];
+      for (let sct = 0; sct < 3; sct++) {
+        g.strokeStyle = sector[sct];
+        g.lineWidth = 6;
+        g.lineJoin = 'round';
+        g.beginPath();
+        for (let i = 0; i <= 60; i++) {
+          const [x, y] = pt(((sct + i / 60) / 3) * Math.PI * 2);
+          if (i) g.lineTo(x, y);
+          else g.moveTo(x, y);
+        }
+        g.stroke();
+      }
+      for (const [t, c] of [[1.1, '#ffffff'], [2.9, '#3671c6'], [4.4, '#ff8000'], [5.6, '#e8002d']]) {
+        const [x, y] = pt(t);
+        g.fillStyle = c;
+        g.beginPath();
+        g.arc(x, y, 7, 0, Math.PI * 2);
+        g.fill();
+      }
+    });
+    const tyreScreen = screenPage((g) => {
+      header(g, 'TYRES · MEDIUM · 9 LAPS');
+      const cells = [['FL', 96, 23.4], ['FR', 101, 23.6], ['RL', 92, 21.2], ['RR', 94, 21.3]];
+      cells.forEach(([k, temp, pr], i) => {
+        const x = 40 + (i % 2) * 240;
+        const y = 60 + Math.floor(i / 2) * 112;
+        const hot = (temp - 85) / 20;
+        g.fillStyle = `rgb(${Math.round(60 + 180 * hot)},${Math.round(170 - 60 * hot)},${Math.round(90 - 40 * hot)})`;
+        g.beginPath();
+        g.roundRect(x, y, 70, 96, 14);
+        g.fill();
+        g.fillStyle = '#6f7d93';
+        g.font = `600 18px ${FONT}`;
+        g.fillText(k, x + 88, y + 26);
+        g.fillStyle = '#ffffff';
+        g.font = `700 30px ${FONT}`;
+        g.fillText(`${temp}°`, x + 88, y + 62);
+        g.fillStyle = '#9fb0c8';
+        g.font = `600 18px ${FONT}`;
+        g.fillText(`${pr.toFixed(1)} psi`, x + 88, y + 88);
+      });
+    });
     // monitors above the worktops on both walls, and the driver's monitor under the light box
-    const monitor = (x, y, z, ry, w = 0.9, h = 0.52) =>
+    const monitor = (x, y, z, ry, w = 0.9, h = 0.52, page = benchScreen) =>
       at(x, y, z, ry, () => {
         box(w + 0.04, h + 0.04, 0.05, mats.black, 0, -(h + 0.04) / 2, 0);
-        S(new THREE.PlaneGeometry(w, h), benchScreen, 0, 0, 0.027, { cast: false });
+        S(new THREE.PlaneGeometry(w, h), page, 0, 0, 0.027, { cast: false });
       });
-    for (const z of [-3.25, -5.85]) monitor(-GW + 0.04, 1.85, z, Math.PI / 2);
-    for (const z of [-3.1, -5.0]) monitor(GW - 0.04, 2.35, z, -Math.PI / 2);
+    monitor(-GW + 0.04, 1.85, -3.25, Math.PI / 2, 0.9, 0.52, teleScreen);
+    monitor(-GW + 0.04, 1.85, -5.85, Math.PI / 2);
+    monitor(GW - 0.04, 2.35, -3.1, -Math.PI / 2, 0.9, 0.52, mapScreen);
+    monitor(GW - 0.04, 2.35, -5.0, -Math.PI / 2);
     monitor(0, 2.55, CAR_Z + 2.86, Math.PI, 0.62, 0.36);
+    const benchPages = [benchScreen, teleScreen, mapScreen, tyreScreen, teleScreen, benchScreen];
     S(C(0.012, 0.012, 0.12, 6), mats.steel, 0, 2.79, CAR_Z + 2.86);
     box(7.4, 0.04, 0.9, mats.worktop, 0, 0.74, -GD + 1.05);
     for (const x of [-3.6, -1.2, 1.2, 3.6]) box(0.06, 0.74, 0.8, mats.darkSteel, x, 0, -GD + 1.05);
     for (let k = 0; k < 6; k++) {
       const x = -3.0 + k * 1.2;
       box(0.56, 0.34, 0.03, mats.black, x, 0.9, -GD + 0.75, { rx: 0.08 });
-      S(new THREE.PlaneGeometry(0.52, 0.3), benchScreen, x, 1.07, -GD + 0.768, { rx: 0.08, cast: false });
+      S(new THREE.PlaneGeometry(0.52, 0.3), benchPages[k], x, 1.07, -GD + 0.768, { rx: 0.08, cast: false });
       box(0.1, 0.16, 0.1, mats.darkSteel, x, 0.76, -GD + 0.72);
       box(0.42, 0.015, 0.14, mats.darkSteel, x, 0.76, -GD + 1.25);
-      // chair
-      at(x, 0, -GD + 1.95, Math.PI + (k % 2 ? 0.12 : -0.1), () => {
-        box(0.46, 0.07, 0.44, mats.chair, 0, 0.46, 0);
-        box(0.44, 0.52, 0.06, mats.chair, 0, 0.56, -0.22, { rx: -0.12 });
-        S(C(0.025, 0.025, 0.38, 8), mats.steel, 0, 0.27, 0);
-        for (let a = 0; a < 5; a++) {
-          const ang = (a / 5) * Math.PI * 2;
-          S(B(0.3, 0.03, 0.04), mats.black, Math.cos(ang) * 0.15, 0.06, Math.sin(ang) * 0.15, { ry: -ang });
-        }
-      });
+      // chair, each left a little differently
+      at(x + (k % 3 - 1) * 0.08, 0, -GD + 1.95 + (k % 2) * 0.12, Math.PI + (k % 2 ? 0.12 : -0.1) + (k === 4 ? 0.5 : 0), () => officeChair());
     }
 
     // data wall frame (the screens themselves are clickable, below)
@@ -1265,6 +1736,279 @@ export function createGarageEngine({
     // cable protectors across the floor
     box(0.32, 0.03, 4.6, mats.black, -3.4, 0, -9.8, { cast: false });
     box(5.2, 0.03, 0.3, mats.black, -2.3, 0, -12.2, { cast: false });
+
+    // ---- the working kit round the car: what a real garage is full of during a session
+    const castors = (w, d) => {
+      for (const s of [-1, 1]) for (const f of [-1, 1]) S(C(0.035, 0.035, 0.03, 10), mats.rubber, s * w, 0.035, f * d, { rx: Math.PI / 2 });
+    };
+    // a wheel gun on the end of each air line, hanging over its wheel with the socket turned outward
+    for (const [x, z] of [[-0.66, CAR_Z + AXLE_Z], [0.66, CAR_Z + AXLE_Z], [-0.66, CAR_Z - AXLE_Z], [0.66, CAR_Z - AXLE_Z]]) {
+      at(x, 0, z, x < 0 ? -Math.PI / 2 : Math.PI / 2, () => {
+        box(0.1, 0.12, 0.3, mats.darkSteel, 0, 1.66, 0);
+        S(C(0.045, 0.045, 0.1, 14), mats.alu, 0, 1.72, 0.19, { rx: Math.PI / 2 });
+        box(0.045, 0.16, 0.05, mats.black, 0, 1.5, -0.08);
+        box(0.05, 0.03, 0.08, mats.yellow, 0, 1.78, -0.1);
+      });
+    }
+    // cooling fans on stands while the car stands: one into the left sidepod inlet, one on the right
+    // sidepod from beside it (kept out of the way of the view onto the car from the front right)
+    for (const [fx, fz, ax, az] of [[-1.55, CAR_Z + 1.5, -0.7, CAR_Z + 0.73], [2.05, CAR_Z - 0.55, 0.75, CAR_Z - 0.15]]) {
+      at(fx, 0, fz, Math.atan2(ax - fx, az - fz), () => {
+        box(0.5, 0.04, 0.5, mats.darkSteel, 0, 0.04, 0);
+        castors(0.2, 0.2);
+        S(C(0.022, 0.022, 0.46, 8), mats.steel, 0, 0.31, -0.02);
+        S(C(0.22, 0.22, 0.14, 28), mats.darkSteel, 0, 0.66, 0, { rx: Math.PI / 2 });
+        S(new THREE.CircleGeometry(0.205, 28), mats.black, 0, 0.66, 0.072, { cast: false });
+        for (const r of [0.07, 0.13, 0.19]) S(new THREE.TorusGeometry(r, 0.004, 4, 28), mats.steel, 0, 0.66, 0.075, { cast: false });
+        S(C(0.035, 0.035, 0.02, 12), mats.steel, 0, 0.66, 0.08, { rx: Math.PI / 2, cast: false });
+      });
+    }
+    // the start-up cart behind the car on the right: coolant and power to the car through its umbilicals,
+    // and a cable back to the engineers' bench
+    at(3.1, 0, CAR_Z - 1.9, -0.25, () => {
+      box(0.82, 0.68, 0.6, mats.cabinet, 0, 0.1, 0);
+      castors(0.34, 0.24);
+      box(0.86, 0.03, 0.64, mats.worktop, 0, 0.78, 0);
+      for (let d = 0; d < 3; d++) box(0.74, 0.01, 0.01, mats.black, 0, 0.3 + d * 0.16, 0.302, { cast: false });
+      for (let k = 0; k < 4; k++) box(0.02, 0.03, 0.06, greenLed, -0.3 + k * 0.05, 0.66, 0.31, { cast: false });
+      box(0.46, 0.3, 0.03, mats.black, 0.08, 0.86, -0.12, { rx: -0.35 });
+      S(new THREE.PlaneGeometry(0.42, 0.26), tyreScreen, 0.08, 1.0, -0.1, { rx: -0.35, cast: false });
+      S(C(0.016, 0.016, 0.7, 8), mats.steel, 0, 0.98, 0.33, { rz: Math.PI / 2 });
+      for (const s of [-1, 1]) S(C(0.014, 0.014, 0.2, 6), mats.steel, s * 0.34, 0.88, 0.33);
+    });
+    for (const [dy, dz] of [[0, 0], [0.07, -0.12]]) {
+      tube([[2.68, 0.5 + dy, CAR_Z - 1.75 + dz], [2.3, 0.18, CAR_Z - 1.6 + dz], [1.5, 0.04, CAR_Z - 1.25 + dz], [0.9, 0.14, CAR_Z - 1.05 + dz], [0.5, 0.36 + dy, CAR_Z - 1.0 + dz]], 0.022, mats.hose, 32, { cast: false });
+    }
+    tube([[3.2, 0.12, CAR_Z - 2.25], [3.05, 0.012, CAR_Z - 3.0], [2.6, 0.012, -11.4], [1.4, 0.012, -13.4], [0.6, 0.012, -14.3], [0.4, 0.5, -14.85]], 0.012, mats.black, 48, { cast: false });
+    // the mechanics' tool trolley beside the car
+    at(-2.7, 0, CAR_Z + 1.9, 0.2, () => {
+      box(0.8, 0.7, 0.48, mats.red, 0, 0.1, 0);
+      castors(0.33, 0.18);
+      for (let d = 0; d < 4; d++) {
+        box(0.72, 0.008, 0.01, mats.black, 0, 0.25 + d * 0.14, 0.242, { cast: false });
+        box(0.24, 0.018, 0.02, mats.alu, 0, 0.29 + d * 0.14, 0.25, { cast: false });
+      }
+      box(0.84, 0.04, 0.52, mats.darkSteel, 0, 0.8, 0);
+      S(C(0.014, 0.014, 0.78, 8), mats.steel, 0, 0.95, -0.3, { rz: Math.PI / 2 });
+      for (const s of [-1, 1]) S(C(0.012, 0.012, 0.14, 6), mats.steel, s * 0.38, 0.88, -0.3);
+      // tools laid out on the top: spanners, a torque wrench, a socket tray
+      for (let k = 0; k < 5; k++) box(0.022, 0.008, 0.2 + k * 0.025, mats.alu, -0.32 + k * 0.05, 0.84, 0.02, { ry: 0.05 * k });
+      box(0.05, 0.03, 0.5, mats.black, 0.1, 0.84, 0, { ry: -0.3 });
+      box(0.2, 0.03, 0.14, mats.red, 0.3, 0.84, -0.1);
+      for (let k = 0; k < 6; k++) S(C(0.012, 0.012, 0.03, 8), mats.alu, 0.23 + (k % 3) * 0.07, 0.885, -0.13 + Math.floor(k / 3) * 0.06);
+    });
+    // a mechanic's stool next to it
+    at(-2.0, 0, CAR_Z + 2.3, 0, () => {
+      S(C(0.17, 0.17, 0.06, 20), mats.chair, 0, 0.5, 0);
+      S(C(0.022, 0.022, 0.42, 8), mats.steel, 0, 0.26, 0);
+      for (let a = 0; a < 5; a++) {
+        const ang = (a / 5) * Math.PI * 2;
+        S(B(0.26, 0.025, 0.035), mats.black, Math.cos(ang) * 0.13, 0.05, Math.sin(ang) * 0.13, { ry: -ang });
+      }
+    });
+    // the next set of tyres in their warmers, two wheels to a trolley, ready by the wall stacks
+    {
+      const setMat = warmerMaterial(ctx, '#e8453c');
+      const tx = 4.7;
+      for (const z of [-3.4, -4.45]) {
+        box(0.92, 0.05, 0.5, mats.darkSteel, tx, 0.06, z);
+        at(tx, 0, z, 0, () => castors(0.4, 0.2));
+        for (const dx of [-0.21, 0.21]) {
+          const w = 0.36;
+          S(warmerGeometry(w, 40), setMat, tx + dx, 0.11 + 0.381, z);
+          for (const s of [-1, 1]) S(new THREE.CircleGeometry(0.235, 28), mats.black, tx + dx + s * (w / 2 + 0.015), 0.11 + 0.381, z, { ry: (s * Math.PI) / 2, cast: false });
+        }
+        box(0.03, 0.75, 0.03, mats.steel, tx, 0.11, z - 0.22);
+      }
+    }
+    // a spare front wing on its trolley, stood on edge along the left wall
+    at(-6.15, 0, -9.0, 0, () => {
+      box(0.5, 0.05, 2.0, mats.darkSteel, 0, 0.08, 0);
+      castors(0.2, 0.85);
+      for (const z of [-0.7, 0.7]) {
+        box(0.04, 0.8, 0.04, mats.steel, -0.2, 0.13, z);
+        box(0.04, 0.8, 0.04, mats.steel, 0.2, 0.13, z);
+        box(0.44, 0.06, 0.1, mats.black, 0, 0.16, z);
+      }
+    });
+    // (the wing itself, a copy of the car's, is stood on it once the car is built)
+    // parts shelving along the left wall: crates, boxed spares and bodywork
+    {
+      const x = -GW + 0.3;
+      const z0 = -7.45;
+      const z1 = -10.05;
+      const zc = (z0 + z1) / 2;
+      const len = z0 - z1;
+      for (const z of [z0 - 0.03, zc, z1 + 0.03]) for (const dx of [-0.22, 0.22]) box(0.04, 2.0, 0.04, mats.steel, x + dx, 0, z);
+      const crate = std('#5b6470', 0.7);
+      const crateBlue = std('#24346b', 0.6);
+      const shelf = rng(55);
+      for (const y of [0.12, 0.66, 1.2, 1.74]) {
+        box(0.5, 0.03, len, mats.darkSteel, x, y, zc);
+        let z = z0 - 0.08;
+        while (z > z1 + 0.35) {
+          const w = 0.3 + shelf() * 0.3;
+          const h = 0.16 + shelf() * 0.24;
+          const pick = shelf();
+          const mat = pick < 0.4 ? crate : pick < 0.7 ? crateBlue : pick < 0.85 ? mats.black : mats.white;
+          box(0.42, Math.min(h, y > 1.5 ? 0.24 : 0.48), w, mat, x + (shelf() - 0.5) * 0.04, y + 0.03, z - w / 2);
+          z -= w + 0.04 + shelf() * 0.1;
+        }
+      }
+    }
+
+    // ---- the services: a real garage is hung with cable. Trays run the length of the ceiling, and from
+    // them power and data drop in loose, sagging runs to the light box, the bench and the walls.
+    /** A cable hanging between two points, sagging by `sag` metres in the middle. */
+    const hang = (a, b, sag, r, mat = mats.hose, seg = 24) => {
+      const pts = [];
+      for (let k = 0; k <= 8; k++) {
+        const t = k / 8;
+        pts.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]);
+      }
+      tube(pts, r, mat, seg, { cast: false });
+    };
+    const TRAY_Y = GH - 0.32;
+    for (const x of [-1.5, 1.5]) {
+      // perforated steel tray on drop rods, with the bundle lying in it
+      box(0.3, 0.008, 14.6, mats.steel, x, TRAY_Y, -8.2, { cast: false });
+      for (const s of [-1, 1]) box(0.006, 0.07, 14.6, mats.steel, x + s * 0.15, TRAY_Y, -8.2, { cast: false });
+      for (let z = -1.4; z > -15.2; z -= 1.8) {
+        S(C(0.006, 0.006, GH - TRAY_Y, 5), mats.steel, x - 0.16, (GH + TRAY_Y) / 2, z, { cast: false });
+        S(C(0.006, 0.006, GH - TRAY_Y, 5), mats.steel, x + 0.16, (GH + TRAY_Y) / 2, z, { cast: false });
+      }
+      for (const dx of [-0.09, -0.04, 0.02, 0.08]) box(0.035, 0.03, 14.4, mats.hose, x + dx, TRAY_Y + 0.008, -8.2, { cast: false });
+    }
+    // power down to the light box over the car, and its data line
+    for (const [x, z, sag] of [[-1.5, CAR_Z - 1.8, 0.35], [1.5, CAR_Z + 1.4, 0.3], [1.5, CAR_Z - 2.2, 0.42]]) {
+      hang([x, TRAY_Y, z], [Math.sign(x) * 0.6, 3.21, z + 0.2], sag, 0.014);
+    }
+    // the car's umbilical: down from the light box in a loose loop and plugged into the top of the
+    // right sidepod, a connector block at its end
+    tube([[0.55, 2.86, CAR_Z - 0.9], [0.8, 2.1, CAR_Z - 0.85], [0.9, 1.35, CAR_Z - 0.6], [0.72, 0.86, CAR_Z - 0.35], [0.5, 0.7, CAR_Z - 0.28]], 0.026, mats.hose, 32, { cast: false });
+    box(0.09, 0.06, 0.12, mats.darkSteel, 0.47, 0.64, CAR_Z - 0.28, { cast: false });
+    box(0.03, 0.02, 0.06, mats.yellow, 0.47, 0.7, CAR_Z - 0.28, { cast: false });
+    // data and power drops to the two ends of the engineers' bench, clear of the data wall's screens
+    for (const sx of [-1, 1]) {
+      const x = sx * 3.3;
+      hang([sx * 1.5, TRAY_Y, -14.6], [x, 2.6, -GD + 0.3], 0.3, 0.012);
+      tube([[x, 2.6, -GD + 0.3], [x + sx * 0.02, 1.7, -GD + 0.28], [x, 0.8, -GD + 0.4]], 0.012, mats.hose, 12, { cast: false });
+    }
+    // cable trays along both side walls above head height, with conduits down to socket boxes
+    for (const sx of [-1, 1]) {
+      const x = sx * (GW - 0.12);
+      box(0.2, 0.06, 13.6, mats.steel, x, 3.05, -8.4, { cast: false });
+      for (let z = -2.0; z > -15; z -= 1.6) box(0.2, 0.03, 0.03, mats.darkSteel, x, 3.02, z, { cast: false });
+    }
+    const socketBox = (x, z, ry) =>
+      at(x, 0, z, ry, () => {
+        box(0.32, 0.22, 0.1, mats.white, 0, 1.28, 0.05);
+        // industrial sockets: two blue for the tools, one red for three-phase
+        for (const [dx, mat] of [[-0.09, mats.navy], [0, mats.navy], [0.09, mats.red]]) {
+          S(C(0.032, 0.032, 0.05, 12), mat, dx, 1.39, 0.12, { rx: Math.PI / 2 });
+        }
+        S(C(0.012, 0.012, 3.05 - 1.5, 6), mats.steel, 0.12, (3.05 + 1.5) / 2, 0.03);
+      });
+    socketBox(-GW + 0.02, -4.55, Math.PI / 2);
+    socketBox(-GW + 0.02, -6.75, Math.PI / 2);
+    socketBox(GW - 0.02, -7.2, -Math.PI / 2);
+    // an extension lead from the sockets over the worktop edge and across the floor to the tool trolley
+    tube([[-GW + 0.15, 1.3, -4.55], [-GW + 0.5, 1.07, -4.5], [-GW + 0.72, 1.03, -4.45], [-GW + 0.75, 0.8, -4.42], [-GW + 0.82, 0.3, -4.4], [-GW + 0.95, 0.012, -4.4], [-4.2, 0.012, -4.5], [-3.0, 0.012, -4.6], [-2.85, 0.3, -4.62]], 0.01, mats.hose, 40, { cast: false });
+    // the sim corner: a rubber mat under the rig, and the sim engineer's desk along the wall beside it,
+    // two screens and a keyboard, with the setup sheet pinned up over it
+    at(-GW + 2.1, 0, -12.25, 0.18, () => box(1.2, 0.012, 2.5, std('#1c1e22', 0.95), 0, 0, 0, { cast: false }));
+    at(-GW + 0.42, 0, -14.0, Math.PI / 2, () => {
+      box(1.7, 0.04, 0.7, mats.worktop, 0, 0.72, 0);
+      for (const s of [-1, 1]) box(0.05, 0.72, 0.62, mats.darkSteel, s * 0.8, 0, 0);
+      box(1.6, 0.3, 0.03, mats.darkSteel, 0, 0.3, -0.3);
+      for (const [dx, ry, page] of [[-0.36, 0.12, teleScreen], [0.36, -0.12, mapScreen]]) {
+        at(dx, 0, -0.12, ry, () => {
+          box(0.62, 0.38, 0.035, mats.black, 0, 0.98, 0);
+          S(new THREE.PlaneGeometry(0.58, 0.34), page, 0, 1.17, 0.019, { cast: false });
+          box(0.05, 0.22, 0.05, mats.darkSteel, 0, 0.76, -0.03);
+          box(0.22, 0.012, 0.16, mats.darkSteel, 0, 0.76, -0.02);
+        });
+      }
+      box(0.44, 0.018, 0.14, mats.black, 0, 0.76, 0.16);
+      box(0.06, 0.02, 0.1, mats.black, 0.32, 0.76, 0.17);
+    });
+    at(-GW + 1.25, 0, -13.85, -Math.PI / 2 + 0.5, () => officeChair(0.5));
+    {
+      const [cv, g] = makeCanvas(420, 594);
+      g.fillStyle = '#f4f4f1';
+      g.fillRect(0, 0, 420, 594);
+      g.fillStyle = '#1b2a4a';
+      g.fillRect(0, 0, 420, 70);
+      g.fillStyle = '#ffffff';
+      g.font = `800 34px ${FONT}`;
+      g.fillText('SIM SETUP', 24, 48);
+      g.fillStyle = '#20242b';
+      g.font = `600 22px ${FONT}`;
+      const rows = [['BRAKE BIAS', '56.5 %'], ['DIFF ENTRY', '6'], ['DIFF MID', '4'], ['DIFF EXIT', '7'], ['ENGINE BRAKE', '3'], ['FRONT WING', '+2'], ['TYRE PRESS F', '23.5'], ['TYRE PRESS R', '21.0'], ['FUEL LOAD', '45 KG']];
+      rows.forEach(([k, v], i) => {
+        const y = 120 + i * 48;
+        g.fillText(k, 24, y);
+        g.textAlign = 'right';
+        g.fillText(v, 396, y);
+        g.textAlign = 'left';
+        g.fillStyle = 'rgba(0,0,0,0.12)';
+        g.fillRect(24, y + 14, 372, 2);
+        g.fillStyle = '#20242b';
+      });
+      g.strokeStyle = '#c3242c';
+      g.lineWidth = 4;
+      g.beginPath();
+      g.ellipse(340, 115, 56, 24, -0.08, 0, Math.PI * 2);
+      g.stroke();
+      const sheetMat = std('#ffffff', 0.8, 0, { map: toTexture(cv, { repeat: false }) });
+      S(new THREE.PlaneGeometry(0.42, 0.594), sheetMat, -GW + 0.012, 1.55, -14.35, { ry: Math.PI / 2, rz: 0.03, cast: false });
+      box(0.03, 0.03, 0.01, mats.red, -GW + 0.018, 1.82, -14.35, { ry: Math.PI / 2, cast: false });
+    }
+
+    // emergency exit sign over the back corner and a fire point sign by the extinguisher
+    {
+      const [cv, g] = makeCanvas(256, 96);
+      g.fillStyle = '#0d8a3e';
+      g.fillRect(0, 0, 256, 96);
+      g.fillStyle = '#ffffff';
+      g.font = `700 54px ${FONT}`;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('EXIT', 160, 50);
+      g.beginPath();
+      g.moveTo(30, 48);
+      g.lineTo(66, 22);
+      g.lineTo(66, 38);
+      g.lineTo(96, 38);
+      g.lineTo(96, 58);
+      g.lineTo(66, 58);
+      g.lineTo(66, 74);
+      g.closePath();
+      g.fill();
+      const exitMat = new THREE.MeshBasicMaterial({ map: toTexture(cv, { repeat: false }), color: new THREE.Color(1.6, 1.6, 1.6) });
+      disposables.push(exitMat);
+      box(0.52, 0.22, 0.06, mats.white, GW - 0.9, 3.4, -GD + 0.04, { cast: false });
+      S(new THREE.PlaneGeometry(0.48, 0.18), exitMat, GW - 0.9, 3.51, -GD + 0.071, { cast: false });
+      const [cv2, g2] = makeCanvas(96, 96);
+      g2.fillStyle = '#c3242c';
+      g2.fillRect(0, 0, 96, 96);
+      // the fire point pictogram: an extinguisher, its handle and its hose
+      g2.fillStyle = '#ffffff';
+      g2.beginPath();
+      g2.roundRect(38, 34, 22, 50, 7);
+      g2.fill();
+      g2.fillRect(44, 24, 10, 12);
+      g2.fillRect(40, 20, 26, 5);
+      g2.strokeStyle = '#ffffff';
+      g2.lineWidth = 5;
+      g2.lineCap = 'round';
+      g2.beginPath();
+      g2.moveTo(46, 26);
+      g2.bezierCurveTo(24, 30, 22, 52, 28, 70);
+      g2.stroke();
+      const fireMat = std('#ffffff', 0.5, 0, { map: toTexture(cv2, { repeat: false }) });
+      S(new THREE.PlaneGeometry(0.24, 0.24), fireMat, -GW + 0.012, 1.4, -0.75, { ry: Math.PI / 2, cast: false });
+    }
   }
 
   // ------------------------------------------------------------------ clickable things
@@ -1282,9 +2026,25 @@ export function createGarageEngine({
   // --- car #77 on its wheels
   // the livery is painted once; again after the web font arrives only if it was not there yet
   const carFontReady = document.fonts?.check?.(`italic 800 40px ${FONT}`) ?? true;
-  const { car, body: carBody, rainLight, exhaust, wheelScreen, repaint: repaintCar } = buildCar({ ...ctx, lite });
+  const { car, body: carBody, rainLight, exhaust, wheelScreen, repaint: repaintCar, frontWing } = buildCar({ ...ctx, lite });
   car.position.set(0, 0, CAR_Z);
   scene.add(car);
+  {
+    // the spare front wing: a copy of the car's own, stood on its leading edge on the trolley by the
+    // shelving, its upper face turned to the room
+    const inner = new THREE.Group();
+    frontWing.forEach((m) => inner.add(m.clone()));
+    inner.scale.copy(carBody.scale);
+    const spare = new THREE.Group();
+    spare.add(inner);
+    const c = new THREE.Box3().setFromObject(inner).getCenter(new THREE.Vector3());
+    inner.position.sub(c);
+    spare.rotation.set(Math.PI / 2, Math.PI / 2, 0, 'YXZ');
+    spare.updateMatrixWorld(true);
+    const lowest = new THREE.Box3().setFromObject(spare).min.y;
+    spare.position.set(-6.15, 0.22 - lowest, -9.0);
+    scene.add(spare);
+  }
   {
     // soft contact shadow so the car sits in the room
     const [cv, g] = makeCanvas(64, 128);
@@ -1815,15 +2575,15 @@ export function createGarageEngine({
     }
     // bucket seat facing -z
     const seatMat = std('#15171b', 0.6);
-    const seat = mesh(B(0.48, 0.08, 0.5), seatMat);
+    const seat = mesh(P(0.48, 0.1, 0.5, 0.04), seatMat);
     seat.position.set(0, 0.32, 0.35);
     group.add(seat);
-    const backrest = mesh(B(0.48, 0.7, 0.08), seatMat);
+    const backrest = mesh(P(0.48, 0.7, 0.1, 0.045), seatMat);
     backrest.position.set(0, 0.62, 0.62);
     backrest.rotation.x = 0.3;
     group.add(backrest);
     for (const s of [-1, 1]) {
-      const bolster = mesh(B(0.06, 0.5, 0.36), seatMat);
+      const bolster = mesh(P(0.08, 0.5, 0.36, 0.035), seatMat);
       bolster.position.set(s * 0.25, 0.58, 0.55);
       bolster.rotation.x = 0.3;
       group.add(bolster);
@@ -1910,40 +2670,85 @@ export function createGarageEngine({
       step.position.set(-3.6, 0.22 + k * 0.24, -0.4 + k * 0.22);
       group.add(step);
     }
-    // seats facing the track, desk in front of them
+    // the engineers' chairs on the deck, facing the track, each left at its own angle
     for (let k = 0; k < 6; k++) {
-      const x = -2.5 + k;
-      const sb = mesh(B(0.46, 0.5, 0.08), std(NAVY, 0.55));
-      sb.position.set(x, 1.55, -0.45);
-      group.add(sb);
-      const sq = mesh(B(0.46, 0.06, 0.44), std(NAVY, 0.55));
-      sq.position.set(x, 1.4, -0.25);
-      group.add(sq);
+      at(-2.5 + k + (k % 2 ? 0.05 : -0.04), 1.06, 12.7 - 0.22 + (k % 3) * 0.05, (k % 2 ? 0.12 : -0.08) + (k === 3 ? 0.35 : 0), () => officeChair(0.6));
     }
+    // downlights under the canopy over the desk
+    const canopyLight = lampMat('#f4f7ff', 2.2);
+    disposables.push(canopyLight);
+    for (let k = 0; k < 6; k++) box(0.5, 0.02, 0.08, canopyLight, -2.5 + k, 3.38, 12.7 + 0.35, { cast: false, receive: false });
     const desk = mesh(B(6.4, 0.06, 0.5), mats.worktop);
     desk.position.set(0, 1.85, 0.45);
     group.add(desk);
     const deskFront = mesh(B(6.4, 0.85, 0.04), std(NAVY, 0.5));
     deskFront.position.set(0, 1.45, 0.7);
     group.add(deskFront);
-    // screens facing the engineers (and so the garage), lit
-    const [cv, g] = makeCanvas(512, 288);
-    g.fillStyle = '#060910';
-    g.fillRect(0, 0, 512, 288);
-    g.strokeStyle = '#4cd964';
-    g.lineWidth = 3;
-    for (let j = 0; j < 3; j++) {
-      g.strokeStyle = [ACCENT, '#4cd964', YELLOW][j];
-      g.beginPath();
-      for (let k = 0; k < 64; k++) g.lineTo(20 + k * 7.5, 80 + j * 70 + Math.sin(k * 0.4 + j * 2) * 18);
-      g.stroke();
-    }
-    g.fillStyle = '#9fb0c8';
-    g.font = `600 22px ${FONT}`;
-    g.fillText('PIT WALL · #77', 20, 34);
-    const pwTex = toTexture(cv, { repeat: false });
+    // screens facing the engineers (and so the garage), lit: each engineer watches a different page
+    const pwPage = (kind) => {
+      const [cv, g] = makeCanvas(512, 288);
+      g.fillStyle = '#060910';
+      g.fillRect(0, 0, 512, 288);
+      g.fillStyle = '#9fb0c8';
+      g.font = `600 22px ${FONT}`;
+      const r = rng(300 + kind);
+      if (kind === 0) {
+        g.fillText('PIT WALL · #77 · GAPS', 20, 34);
+        // gap to the cars ahead and behind, lap by lap
+        for (let j = 0; j < 3; j++) {
+          g.strokeStyle = [ACCENT, '#4cd964', YELLOW][j];
+          g.lineWidth = 3;
+          g.beginPath();
+          let y = 90 + j * 62;
+          for (let k = 0; k < 40; k++) {
+            y += (r() - 0.5) * 9 - (j === 1 ? 0.5 : -0.3);
+            if (k) g.lineTo(20 + k * 12, y);
+            else g.moveTo(20, y);
+          }
+          g.stroke();
+        }
+      } else if (kind === 1) {
+        g.fillText('TIMING · LAP 23 / 56', 20, 34);
+        const cars = [77, 4, 16, 81, 1, 63, 44];
+        cars.forEach((n, i) => {
+          const y = 66 + i * 31;
+          g.fillStyle = n === 77 ? 'rgba(54,113,198,0.45)' : i % 2 ? '#0c1119' : '#080c13';
+          g.fillRect(16, y - 22, 480, 29);
+          g.fillStyle = '#6f7d93';
+          g.font = `700 20px ${FONT}`;
+          g.fillText(String(i + 1), 26, y);
+          g.fillStyle = '#ffffff';
+          g.fillText(`#${n}`, 70, y);
+          g.textAlign = 'right';
+          g.fillStyle = i ? '#c9d3e2' : YELLOW;
+          g.fillText(i ? `+${(i * 1.7 + r() * 1.2).toFixed(3)}` : 'LEADER', 486, y);
+          g.textAlign = 'left';
+        });
+      } else {
+        g.fillText('WEATHER · TRACK 31°C', 20, 34);
+        g.fillStyle = '#0d1a14';
+        g.fillRect(20, 50, 472, 220);
+        // rain cells on the radar, and the circuit boxed in the middle
+        for (let k = 0; k < 7; k++) {
+          const x = 80 + r() * 360;
+          const y = 80 + r() * 170;
+          const rad = 20 + r() * 50;
+          const g2 = g.createRadialGradient(x, y, 0, x, y, rad);
+          g2.addColorStop(0, 'rgba(76,217,100,0.55)');
+          g2.addColorStop(1, 'rgba(76,217,100,0)');
+          g.fillStyle = g2;
+          g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+        }
+        g.strokeStyle = 'rgba(255,255,255,0.5)';
+        g.lineWidth = 2;
+        g.strokeRect(220, 140, 70, 40);
+      }
+      return toTexture(cv, { repeat: false });
+    };
+    const pwTex = [pwPage(0), pwPage(1), pwPage(2)];
     for (let k = 0; k < 6; k++) {
-      const m = new THREE.MeshStandardMaterial({ color: '#000', emissive: '#fff', emissiveMap: pwTex, emissiveIntensity: 0, roughness: 0.2 });
+      // a matt anti-glare finish, so the floodlights do not wash a screen out white
+      const m = new THREE.MeshStandardMaterial({ color: '#000', emissive: '#fff', emissiveMap: pwTex[[1, 0, 2, 1, 0, 2][k]], emissiveIntensity: 0, roughness: 0.55 });
       pitScreens.push(m);
       const x = -2.5 + k;
       const bez = mesh(B(0.62, 0.38, 0.04), mats.black);
@@ -2090,6 +2895,14 @@ export function createGarageEngine({
     camera.updateProjectionMatrix();
     applyInset();
     if (lensPass) lensPass.uniforms.uRes.value.set(w, h);
+    if (dofPass) {
+      // blur in pixels for a lens of this field of view on a full-frame sensor (24 mm tall)
+      const pr = renderer.getPixelRatio();
+      const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      dofPass.uniforms.uRes.value.set(w * pr, h * pr);
+      dofPass.uniforms.uK.value = (0.5 * (0.024 / (4 * tanHalf * tanHalf * DOF_FSTOP)) * h * pr);
+      dofPass.uniforms.uMax.value = 10 * pr;
+    }
     if (reflector) {
       const pr = renderer.getPixelRatio();
       reflector.getRenderTarget().setSize(Math.round(w * pr * 0.5), Math.round(h * pr * 0.5));
@@ -2229,9 +3042,10 @@ export function createGarageEngine({
     boxLed.emissiveIntensity = ledRows[2].emissiveIntensity;
     const lit = smoothstep(introT, 0.4, 1.4);
     rectLights.forEach((l) => (l.intensity = RECT_FULL * lit));
+    spill.intensity = SPILL_FULL * lit;
     panelBeams.uniforms.uLevel.value = PANEL_BEAM * lit;
     carSpot.intensity = SPOT_FULL * smoothstep(introT, 0.9, 1.6);
-    hemi.intensity = HEMI_FULL * (0.4 + 0.6 * lit);
+    hemi.intensity = hemiFull * (0.4 + 0.6 * lit);
     if (introT > 1.7 && !introLit) introLit = true;
     // camera dollies in from the pit lane
     const e = easeInOut(clamp(introT / 3.4, 0, 1));
@@ -2248,9 +3062,10 @@ export function createGarageEngine({
     ledRows.forEach((m) => (m.emissiveIntensity = LED_ON));
     boxLed.emissiveIntensity = LED_ON;
     rectLights.forEach((l) => (l.intensity = RECT_FULL));
+    spill.intensity = SPILL_FULL;
     panelBeams.uniforms.uLevel.value = PANEL_BEAM;
     carSpot.intensity = SPOT_FULL;
-    hemi.intensity = HEMI_FULL;
+    hemi.intensity = hemiFull;
   };
   if (introT > 50) finishIntro();
 
@@ -2506,11 +3321,63 @@ export function createGarageEngine({
     });
   };
 
+  // Light bounced round the room. A lit wall lights what faces it: the white ceiling throws a soft
+  // light down onto everything, the navy walls darken what stands next to them, the red cabinets tint
+  // the floor in front of them, and whatever faces the open front sees the dark lane and gets little.
+  // Real-time lights alone skip this, which leaves every surface lit only straight from the lamps.
+  // So once the lights are in, the garage is photographed from its middle with every light as it is
+  // on screen (the car taken out, and no bounce yet so it is not counted twice), and that picture
+  // lights every surface in the garage and is what metal and gloss in it reflect, in place of the
+  // workshop photo. It is that photo's size, so no shader is rebuilt.
+  let roomEnv = null;
+  const ROOM_ENV = lite ? 0.9 : 1.0;
+  const captureRoomEnv = () => {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const saved = {
+      leds: ledRows.map((m) => m.emissiveIntensity),
+      box: boxLed.emissiveIntensity,
+      rects: rectLights.map((l) => l.intensity),
+      spot: carSpot.intensity,
+      hemi: hemi.intensity,
+      env: scene.environmentIntensity
+    };
+    ledRows.forEach((m) => (m.emissiveIntensity = LED_ON));
+    boxLed.emissiveIntensity = LED_ON;
+    rectLights.forEach((l) => (l.intensity = RECT_FULL));
+    carSpot.intensity = SPOT_FULL;
+    hemi.intensity = HEMI_FULL * 0.5;
+    scene.environmentIntensity = 0;
+    car.visible = false;
+    const reflect = reflector?.onBeforeRender;
+    if (reflector) reflector.onBeforeRender = () => {};
+    roomEnv = pmrem.fromScene(scene, 0, 0.05, 60, { size: 256, position: new THREE.Vector3(0, 1.7, -7.5) });
+    if (reflector) reflector.onBeforeRender = reflect;
+    car.visible = true;
+    ledRows.forEach((m, i) => (m.emissiveIntensity = saved.leds[i]));
+    boxLed.emissiveIntensity = saved.box;
+    rectLights.forEach((l, i) => (l.intensity = saved.rects[i]));
+    carSpot.intensity = saved.spot;
+    pmrem.dispose();
+    disposables.push(roomEnv);
+    scene.environment = roomEnv.texture;
+    scene.environmentIntensity = ROOM_ENV;
+    scene.environmentRotation.set(0, 0, 0);
+    hemiFull = HEMI_FULL * 0.35;
+    hemi.intensity = saved.hemi * 0.35;
+  };
+
   const tick = (now, dt) => {
     time += dt;
     skyUniforms.uTime.value = time;
     if (lensPass) lensPass.uniforms.uTime.value = time;
+    if (dofPass) {
+      // the lens focuses on what the camera looks at, and catches up when that changes
+      const want = camera.position.distanceTo(controls.target);
+      const f = dofPass.uniforms.uFocus;
+      f.value += (want - f.value) * Math.min(1, dt * 5);
+    }
     if (!carEnv && (envReady || performance.now() - sessionStart > 2500)) captureCarEnv();
+    else if (carEnv && !roomEnv) captureRoomEnv();
     updateIntro(dt);
     updateStations(dt);
     updateScreens(dt);
@@ -2673,9 +3540,15 @@ export function createGarageEngine({
     /** Development only: the renderer and the lights, for tuning the look in the browser. */
     get dbg() {
       if (!import.meta.env.DEV) return undefined;
-      return { THREE, renderer, scene, camera, bloomPass, lensPass, hemi, flood, carSpot, rectLights, mats, panelBeams, car };
+      return { THREE, renderer, scene, camera, bloomPass, lensPass, aoPass, dofPass, hemi, flood, carSpot, rectLights, mats, panelBeams, car, roomEnv: () => roomEnv, envTexture: () => envTexture };
     },
     /** Development only: photographs the room into the car's paint again, the light panels at this brightness. */
+    recaptureRoomEnv() {
+      if (roomEnv) roomEnv.dispose();
+      hemiFull = HEMI_FULL;
+      hemi.intensity = HEMI_FULL;
+      captureRoomEnv();
+    },
     recaptureCarEnv(panel) {
       if (!import.meta.env.DEV) return;
       if (carEnv) carEnv.dispose();
@@ -2718,6 +3591,7 @@ export function createGarageEngine({
       reflector?.dispose();
       disposables.forEach((d) => d.dispose());
       hitMat.dispose();
+      aoPass?.dispose();
       composer?.dispose();
       renderer.dispose();
       renderer.forceContextLoss();

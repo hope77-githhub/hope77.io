@@ -229,7 +229,8 @@ const profilePoint = (sec, pw, out) => {
 
 /**
  * @returns {{ car: THREE.Group, body: THREE.Group, wheels: THREE.Group[], rainLight: THREE.Material,
- *   exhaust: THREE.Material, wheel: THREE.Group, wheelScreen: THREE.Material, repaint: () => void }}
+ *   exhaust: THREE.Material, wheel: THREE.Group, wheelScreen: THREE.Material, repaint: () => void,
+ *   frontWing: THREE.Mesh[] }}
  */
 export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
   const car = new THREE.Group();
@@ -799,6 +800,8 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
 
   // front wing: main plane across the full width, three flaps each side that rise into the endplates.
   // Blue main plane and first flap, the upper two flaps red, blue again where they meet the endplates.
+  // Its pieces are handed back too, so the garage can stand a spare one on a trolley.
+  const wingFrom = body.children.length;
   {
     const main = (ax) => ({
       z: 2.99 - 0.05 * (ax / 0.985) ** 2,
@@ -844,6 +847,8 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
       printWord(side, 0.985 + 0.006, 0.17, 2.7, 0.3);
     }
   }
+
+  const frontWing = body.children.slice(wingFrom);
 
   // rear wing: spoon main plane and the flap above it, both rolling down into the endplates (the 2026
   // rules dropped the beam wing below them). Gloss black elements, blue where they roll into the
@@ -962,9 +967,45 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
       const [cv, g] = makeCanvas(W, H);
       g.fillStyle = '#17181b';
       g.fillRect(0, 0, W, H);
-      // the tread is a touch lighter where it has been scrubbed
-      g.fillStyle = '#1d1e22';
-      g.fillRect(0, H - 9 * 8, W, 8);
+      // A tyre that has run: the rubber is never one flat black. The sidewalls carry a fine grain, and
+      // the tread is scrubbed in streaks round the tyre, with a few dark crumbs of picked-up rubber near
+      // its shoulders. (A fixed sequence, so every load looks the same.)
+      let seed = 4077;
+      const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
+      const img = g.getImageData(0, 0, W, H);
+      for (let y = 0; y < H; y++) {
+        const tread = y >= H - 9 * 8 && y < H - 8 * 8;
+        let streak = 0;
+        for (let x = 0; x < W; x++) {
+          if (tread && x % 6 === 0) streak = rnd();
+          const v = tread ? 27 + streak * 10 + rnd() * 3 : 21 + rnd() * 5;
+          const k = (y * W + x) * 4;
+          img.data[k] = v;
+          img.data[k + 1] = v + 1;
+          img.data[k + 2] = v + 3;
+        }
+      }
+      g.putImageData(img, 0, 0);
+      for (let k = 0; k < 90; k++) {
+        g.fillStyle = `rgba(8,8,9,${0.5 + rnd() * 0.4})`;
+        const y = H - 9 * 8 + (rnd() < 0.5 ? rnd() * 1.5 : 6.5 + rnd() * 1.5);
+        g.fillRect(rnd() * W, y, 2 + rnd() * 5, 1);
+      }
+      // moulded size markings, a shade lighter than the rubber, round the middle of each sidewall
+      g.font = `700 7px ${font}`;
+      g.textBaseline = 'middle';
+      g.fillStyle = '#2b2d32';
+      for (const y of [H - 6 * 8 + 4, 5 * 8 + 4]) {
+        for (const u of [0.08, 0.42, 0.58, 0.92]) {
+          g.save();
+          g.translate(u * W, y);
+          if (y < H / 2) g.rotate(Math.PI);
+          g.scale(1.8, 1);
+          g.textAlign = 'center';
+          g.fillText('18" · RACING · RADIAL', 0, 0);
+          g.restore();
+        }
+      }
       for (const j of [3, 13]) {
         const y0 = H - (j + 1) * 8;
         g.fillStyle = YELLOW;
@@ -1001,7 +1042,7 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
       add(new THREE.LatheGeometry(PROFILE(w), lite ? 40 : 72).rotateZ(Math.PI / 2), tyreMat, 0, 0, 0, spin);
       // wheel cover, the rim lip round it and the centre nut on the outside
       add(new THREE.CircleGeometry(0.226, 48), coverMat, out * (w / 2 - 0.022), 0, 0, spin).rotation.y = (out * Math.PI) / 2;
-      add(new THREE.TorusGeometry(0.226, 0.006, 8, 48), rimMat, out * (w / 2 - 0.024), 0, 0, spin).rotation.y = Math.PI / 2;
+      add(new THREE.TorusGeometry(0.226, 0.009, 8, 48), rimMat, out * (w / 2 - 0.024), 0, 0, spin).rotation.y = Math.PI / 2;
       add(new THREE.CylinderGeometry(0.03, 0.03, 0.04, 6).rotateZ(Math.PI / 2), nutMat, out * (w / 2 - 0.008), 0, 0, spin);
       add(new THREE.CircleGeometry(0.226, 32), black, -out * (w / 2 - 0.03), 0, 0, spin).rotation.y = (-out * Math.PI) / 2;
       // brake duct drum inside the wheel
@@ -1033,5 +1074,5 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
 
   body.scale.set(SHRINK_X, 1, SHRINK_Z);
   susp.scale.set(SHRINK_X, 1, SHRINK_Z);
-  return { car, body, wheels, rainLight, exhaust, wheel, wheelScreen, repaint };
+  return { car, body, wheels, rainLight, exhaust, wheel, wheelScreen, repaint, frontWing };
 }
