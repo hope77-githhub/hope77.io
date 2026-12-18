@@ -2,11 +2,15 @@ import React from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import avatar from '../assets/images/profile/jahoon-jang-avatar.jpeg';
 
-export default function TopAppBar({ onOpenTerminal, currentPage = 'overview', onNavigate, variant = 'default', viewMode = null, onSwitchView }) {
+export default function TopAppBar({ onOpenTerminal, currentPage = 'home', onNavigate, variant = 'default', garageTab = false, viewMode = null, onSwitchView }) {
   const { lang, setLang, t } = useLanguage();
 
+  // the overview opens the 3D garage when this browser shows it, else the 2D record
   const pages = [
-    { key: 'overview', icon: 'fas fa-user', labelKo: '소개', labelEn: 'About' },
+    { key: 'home', icon: 'fas fa-house', labelKo: '홈', labelEn: 'Home' },
+    garageTab
+      ? { key: 'overview', icon: 'fas fa-cube', labelKo: '개러지', labelEn: 'Garage' }
+      : { key: 'overview', icon: 'fas fa-user', labelKo: '소개', labelEn: 'About' },
     { key: 'projects', icon: 'fas fa-folder-open', labelKo: '프로젝트', labelEn: 'Projects' }
   ];
 
@@ -16,8 +20,8 @@ export default function TopAppBar({ onOpenTerminal, currentPage = 'overview', on
         <button
           type="button"
           className="ui-brand"
-          onClick={() => onNavigate && onNavigate('overview')}
-          aria-label={t('처음 화면으로', 'Go to the overview')}
+          onClick={() => onNavigate && onNavigate('home')}
+          aria-label={t('홈으로', 'Go to the home page')}
         >
           <img className="ui-brand-avatar" src={avatar} alt="" width="36" height="36" />
           <span className="ui-brand-text">
@@ -31,7 +35,7 @@ export default function TopAppBar({ onOpenTerminal, currentPage = 'overview', on
             <button
               key={page.key}
               type="button"
-              className={`ui-seg-btn ${currentPage === page.key ? 'is-active' : ''}`}
+              className={`ui-seg-btn ui-nav-${page.key} ${currentPage === page.key ? 'is-active' : ''}`}
               aria-current={currentPage === page.key ? 'page' : undefined}
               onClick={() => onNavigate && onNavigate(page.key)}
             >

@@ -10,6 +10,7 @@ import ProjectsPage from './components/ProjectsPage';
 import PaddockLounge from './components/PaddockLounge';
 import AppFooter from './components/AppFooter';
 import GarageWorld, { canUseWebGL } from './components/world/GarageWorld';
+import Landing from './components/landing/Landing';
 import { DEFAULT_PROJECT_ID } from './data/projects';
 import usePageEnter, { markFirstRenderDone } from './components/usePageEnter';
 import './styles/style.css';
@@ -37,17 +38,23 @@ function BackToGarage({ onClick, remembered }) {
   );
 }
 
-// '#/overview' = 3D garage (or the 2D overview when that was chosen), '#/list' = 2D overview,
-// '#/projects?id=<project id>'
+// '#/' (or no hash) = home page, '#/overview' = 3D garage (or the 2D overview when that was chosen),
+// '#/list' = 2D overview, '#/projects?id=<project id>'
 const readHash = () => {
   const hash = typeof window !== 'undefined' ? window.location.hash : '';
   const [path, query] = hash.split('?');
-  const page = path.startsWith('#/projects') ? 'projects' : path.startsWith('#/list') ? 'list' : 'overview';
+  const page = path.startsWith('#/projects')
+    ? 'projects'
+    : path.startsWith('#/list')
+      ? 'list'
+      : path.startsWith('#/overview')
+        ? 'overview'
+        : 'home';
   const id = query ? new URLSearchParams(query).get('id') : null;
   return { page, id };
 };
 
-const HASH_OF = { overview: '#/overview', list: '#/list' };
+const HASH_OF = { home: '#/', overview: '#/overview', list: '#/list' };
 
 // 2D or 3D for the overview, kept for the next visit: the 3D garage is heavy on slower computers and phones
 const VIEW_KEY = 'hope77.view';
@@ -97,7 +104,7 @@ export default function App() {
     if (page === 'projects') {
       window.location.hash = `#/projects?id=${projectId || selectedProjectId}`;
     } else {
-      window.location.hash = HASH_OF[page] || '#/overview';
+      window.location.hash = HASH_OF[page] || '#/';
     }
     // The new page is already rendered, so jump straight to its top instead of
     // smooth-scrolling through it ('instant' overrides html { scroll-behavior: smooth }).
@@ -123,7 +130,8 @@ export default function App() {
   const showGarage = currentPage === 'overview' && hasWebGL && viewPref === '3d';
   const showList = currentPage === 'list' || (currentPage === 'overview' && !showGarage);
   // the 2D / 3D switch: on the overview, when this browser can show the 3D garage at all
-  const viewMode = hasWebGL && currentPage !== 'projects' ? (showGarage ? '3d' : '2d') : null;
+  const viewMode = hasWebGL && (currentPage === 'overview' || currentPage === 'list') ? (showGarage ? '3d' : '2d') : null;
+  const isHome = currentPage === 'home';
 
   return (
     <LanguageProvider>
@@ -134,12 +142,22 @@ export default function App() {
         onOpenTerminal={() => setIsTerminalOpen(true)}
         currentPage={currentPage === 'list' ? 'overview' : currentPage}
         onNavigate={navigateTo}
-        variant={showGarage ? 'world' : 'default'}
+        variant={showGarage || isHome ? 'world' : 'default'}
+        garageTab={hasWebGL && viewPref === '3d' && currentPage !== 'list'}
         viewMode={viewMode}
         onSwitchView={switchView}
       />
 
       <main className="app-container">
+        {isHome && (
+          <Landing
+            canEnterGarage={hasWebGL}
+            onEnterGarage={() => switchView('3d')}
+            onOpenProject={(projectId) => navigateTo('projects', projectId)}
+            onOpenRecord={() => navigateTo('list')}
+          />
+        )}
+
         {showGarage && (
           <GarageWorld
             key={garageFocus || 'garage'}

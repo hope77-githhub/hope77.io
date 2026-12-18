@@ -9,6 +9,8 @@ import WorldPanel, { PANEL_EXIT_MS } from './WorldPanel';
 import ProjectDive, { DIVE_EXIT_MS, DIVE_FADE_MS } from './ProjectDive';
 import { toneOf } from './projectScreens';
 import avatar from '../../assets/images/profile/jahoon-jang-avatar.jpeg';
+import stillWide from '../../assets/images/landing/garage-wide.webp';
+import stillTall from '../../assets/images/landing/garage-tall.webp';
 
 const PROJECT_IDS = new Set(PROJECT_CARDS.map((p) => p.id));
 const PANEL_KINDS = new Set(['profile', 'career', 'certs', 'principles', 'paddock']);
@@ -625,7 +627,11 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
       </div>
 
       {status !== 'ready' && (
-        <div className="cw-loading" role="status">
+        <div
+          className="cw-loading"
+          role="status"
+          style={{ '--cw-still-wide': `url(${stillWide})`, '--cw-still-tall': `url(${stillTall})` }}
+        >
           {status === 'error' ? (
             <div className="cw-loading-box">
               <p>{t('이 브라우저에서는 3D 화면을 열 수 없습니다.', 'This browser could not open the 3D view.')}</p>

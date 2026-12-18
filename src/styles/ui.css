@@ -1652,3 +1652,24 @@ figcaption {
         scroll-behavior: auto !important;
     }
 }
+
+/* Phones: the picture at the left already goes home, so the home tab gives its room to the others
+   and the bar fits a 360px screen. */
+@media (max-width: 480px) {
+    .ui-topbar-inner {
+        gap: 8px;
+    }
+
+    .ui-topbar-nav .ui-nav-home {
+        display: none;
+    }
+
+    .ui-topbar-nav .ui-seg-btn {
+        padding: 0 10px;
+        font-size: 13.5px;
+    }
+
+    .ui-topbar-right {
+        gap: 6px;
+    }
+}
