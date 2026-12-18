@@ -11,7 +11,7 @@
 // the bodywork the high-voltage sign every car has beside the cockpit. The paint's reflections are the
 // garage itself, photographed into it by garageEngine.js. Local axes: +z forward, +y up, the ground at y = 0.
 
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
 import { drawTeamName } from './garageBrand';
 
 const BLUE = '#192670'; // gloss cobalt, the car's main colour
@@ -359,6 +359,8 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    // no weave on these panels: a carbon one takes the texture's one colour, as it always has
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((pos.length / 3) * 2), 2));
     if (colorAt) {
       const col = [];
       const c = new THREE.Color();

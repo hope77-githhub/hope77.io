@@ -34,6 +34,12 @@ function preloadCircuitChunk() {
 export default defineConfig(({ mode }) => ({
   plugins: [react(), preloadCircuitChunk()],
   base: mode === 'production' ? '/hope77.io/' : '/',
+  // The garage draws with three.js's WebGPU renderer. The helpers it uses from three's examples import
+  // plain 'three'; pointing that at the WebGPU build keeps one copy of three.js and leaves the WebGL
+  // renderer out of the download.
+  resolve: {
+    alias: [{ find: /^three$/, replacement: 'three/webgpu' }]
+  },
   build: {
     outDir: 'dist',
     assetsDir: 'assets',

@@ -5,23 +5,18 @@
 // the things that open the rest of the portfolio (helmet, run-plan board, trophy cabinet, radio headset,
 // sim rig, and the pit wall stand across the lane). Each of them moves when it is clicked. The garage
 // glows against the dark lane: its light panels bloom, and the lamps under the canopy and the floodlights
-// over the track throw beams through the haze. Reflections and fill light come from a CC0 HDRI
-// (Poly Haven "autoshop_01"); the epoxy floor mirrors the room and uses CC0 roughness and normal maps
-// (Poly Haven "smooth_concrete_floor"). React owns the overlay; this module owns the WebGL scene and
-// writes label positions and the HUD straight into the DOM nodes it is given.
+// over the track throw beams through the haze. Reflections and fill light are pictures of the garage
+// itself, taken once its lights are in; the epoxy floor mirrors the room and uses CC0 roughness and normal
+// maps (Poly Haven "smooth_concrete_floor"). It is drawn with three.js's WebGPU renderer, which falls back
+// to WebGL 2 where a browser has no WebGPU; its own shading is in garageGpu.js. React owns the overlay;
+// this module owns the scene and writes label positions and the HUD straight into the DOM nodes it is given.
 
-import * as THREE from 'three';
+import * as THREE from 'three/webgpu';
+import { reflector as reflectorNode, uniform } from 'three/tsl';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
-import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
+import { beamMaterial, createLens, mirrorFloor, rim as rimGlow, skyMaterial, wear } from './garageGpu';
 import { AXLE_Z, buildCar, warmerGeometry, warmerMaterial } from './garageCar';
 import { drawTeamName, TEAM_FULL } from './garageBrand';
 import { paintScreenBase, paintScreenScene } from './projectScreens';
@@ -89,158 +84,6 @@ function wrap(g, text, width, max = 2) {
   return lines;
 }
 
-const FULLSCREEN_VERT = /* glsl */ `
-  varying vec2 vUv;
-  void main() {
-    vUv = uv;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }`;
-
-/**
- * A camera lens: a touch of colour fringing at the edges, a soft vignette and fine grain. A photo's
- * blacks are black and its colours full, where a raw render sits grey and hazy: the darkest tones are
- * pulled down to black, the mid-tones get a firmer S-curve and colour a little more saturation.
- */
-const LENS = {
-  uniforms: {
-    tDiffuse: { value: null },
-    uTime: { value: 0 },
-    uRes: { value: new THREE.Vector2(1, 1) }
-  },
-  vertexShader: FULLSCREEN_VERT,
-  fragmentShader: /* glsl */ `
-    uniform sampler2D tDiffuse; uniform float uTime; uniform vec2 uRes;
-    varying vec2 vUv;
-    float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
-    void main() {
-      vec2 d = vUv - 0.5;
-      vec2 off = d * dot(d, d) * 0.007;
-      vec3 col = vec3(texture2D(tDiffuse, vUv - off).r, texture2D(tDiffuse, vUv).g, texture2D(tDiffuse, vUv + off).b);
-      col = max(col - 0.02, 0.0) / 0.98;
-      col = mix(col, col * col * (3.0 - 2.0 * col), 0.45);
-      col = mix(vec3(dot(col, vec3(0.2126, 0.7152, 0.0722))), col, 1.12);
-      col *= 1.0 - 0.3 * smoothstep(0.35, 0.9, length(d * vec2(1.0, 0.8)));
-      // sensor noise at a night shoot's ISO: plainest in the shadows, nearly gone in the highlights
-      float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
-      float n = hash(vUv * uRes + fract(uTime * 7.31) * 113.0) - 0.5;
-      col += n * mix(0.034, 0.01, smoothstep(0.05, 0.7, lum));
-      gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
-    }`
-};
-
-/**
- * Depth of field, as a camera lens has it: what the camera is looking at is sharp, and things nearer
- * and further away blur by the thin-lens amount for the camera's field of view. So a wide shot of the
- * garage stays sharp nearly throughout, and a close-up lets the room behind fall soft. Each pixel
- * gathers a disc of its neighbours; a neighbour counts if its own blur reaches this far, and one
- * behind a sharp pixel is held to that pixel's size, so the background never smears over the subject.
- */
-const DOF = {
-  uniforms: {
-    tDiffuse: { value: null },
-    tDepth: { value: null },
-    uRes: { value: new THREE.Vector2(1, 1) },
-    uNear: { value: 0.05 },
-    uFar: { value: 2000 },
-    uFocus: { value: 10 },
-    uK: { value: 0 },
-    uMax: { value: 10 }
-  },
-  vertexShader: FULLSCREEN_VERT,
-  fragmentShader: /* glsl */ `
-    #include <packing>
-    uniform sampler2D tDiffuse; uniform sampler2D tDepth;
-    uniform vec2 uRes; uniform float uNear; uniform float uFar; uniform float uFocus; uniform float uK; uniform float uMax;
-    varying vec2 vUv;
-    float dist(vec2 uv) { return -perspectiveDepthToViewZ(texture2D(tDepth, uv).x, uNear, uFar); }
-    float coc(float z) { return min(uMax, uK * abs(z - uFocus) / (z * uFocus)); }
-    void main() {
-      vec4 base = texture2D(tDiffuse, vUv);
-      float zc = dist(vUv);
-      float rc = coc(zc);
-      vec3 col = base.rgb;
-      float tot = 1.0;
-      float spin = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.2831853;
-      for (int i = 0; i < 28; i++) {
-        float fi = float(i) + 0.5;
-        float r = uMax * sqrt(fi / 28.0);
-        float a = fi * 2.39996323 + spin;
-        vec2 uv = vUv + vec2(cos(a), sin(a)) * r / uRes;
-        float sz = dist(uv);
-        float sr = coc(sz);
-        if (sz > zc) sr = min(sr, rc * 2.0);
-        float m = smoothstep(r - 0.5, r + 0.5, sr);
-        col += mix(col / tot, texture2D(tDiffuse, uv).rgb, m);
-        tot += 1.0;
-      }
-      gl_FragColor = vec4(col / tot, base.a);
-    }`
-};
-
-/** Night sky over the circuit: dark overhead, lit low down by the floodlights, clouds lit from below. */
-const SKY_VERT = /* glsl */ `
-  varying vec3 vDir;
-  void main() {
-    vDir = position;
-    vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    gl_Position = p.xyww;
-  }`;
-const SKY_FRAG = /* glsl */ `
-  uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uGlow; uniform float uTime;
-  varying vec3 vDir;
-  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-  float noise(vec2 p) {
-    vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
-  }
-  float fbm(vec2 p) { float a = 0.5; float s = 0.0; for (int k = 0; k < 5; k++) { s += a * noise(p); p *= 2.03; a *= 0.5; } return s; }
-  void main() {
-    vec3 d = normalize(vDir);
-    float h = d.y;
-    vec3 col = mix(uHorizon, uZenith, pow(clamp(h, 0.0, 1.0), 0.4));
-    // the floodlights and the city around the circuit light the haze low over the horizon
-    col += uGlow * exp(-max(h, 0.0) * 9.0);
-    if (h > 0.0) {
-      vec2 p = d.xz / (h + 0.08) * 0.85 + vec2(uTime * 0.004, uTime * 0.0016);
-      float n = fbm(p);
-      float cov = smoothstep(0.5, 0.78, n) * smoothstep(0.0, 0.2, h);
-      vec3 cloud = uHorizon * 1.3 + uGlow * (0.35 + 0.9 * exp(-h * 4.0)) * (0.7 + 0.6 * n);
-      col = mix(col, cloud, cov * 0.75);
-    }
-    gl_FragColor = vec4(col, 1.0);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-  }`;
-
-/**
- * A beam of light in hazy air: an open cone from the lamp (y = 0) to its far end (y = -1), added on top
- * of what is behind it. It is brightest where the eye looks through the most of it, fades in just below
- * the lamp and fades out before it reaches the ground, so it never shows a hard edge where it meets the floor.
- */
-const BEAM_VERT = /* glsl */ `
-  varying float vT;
-  varying vec3 vN;
-  varying vec3 vV;
-  void main() {
-    vT = -position.y;
-    vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    vN = normalize(normalMatrix * normal);
-    vV = normalize(-mv.xyz);
-    gl_Position = projectionMatrix * mv;
-  }`;
-const BEAM_FRAG = /* glsl */ `
-  uniform vec3 uColor; uniform float uLevel;
-  varying float vT;
-  varying vec3 vN;
-  varying vec3 vV;
-  void main() {
-    float face = pow(abs(dot(normalize(vN), normalize(vV))), 1.5);
-    float along = smoothstep(0.0, 0.08, vT) * pow(1.0 - clamp(vT, 0.0, 1.0), 1.7);
-    gl_FragColor = vec4(uColor * (face * along * uLevel), 1.0);
-    #include <tonemapping_fragment>
-    #include <colorspace_fragment>
-  }`;
-
 /**
  * @param {object} opts
  * @param {HTMLElement} opts.container
@@ -248,7 +91,7 @@ const BEAM_FRAG = /* glsl */ `
  * @param {Array} opts.career      career entries: orgKo, orgEn, period
  * @param {Array} opts.certs       certifications: nameKo, nameEn, date
  */
-export function createGarageEngine({
+export async function createGarageEngine({
   container,
   projects = [],
   career = [],
@@ -267,7 +110,7 @@ export function createGarageEngine({
   // ------------------------------------------------------------------ renderer and post-processing
   // phones and small screens skip the bloom, the lens and the floor's mirror reflection
   const post = !lite;
-  const renderer = new THREE.WebGLRenderer({ antialias: !post && window.devicePixelRatio < 2, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGPURenderer({ antialias: !post && window.devicePixelRatio < 2, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, post ? 1.5 : 1.75));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   // A camera's response: bright lights roll off into white without the colours around them going garish,
@@ -278,62 +121,19 @@ export function createGarageEngine({
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.setClearColor(HAZE, 1);
   renderer.domElement.className = 'cw-gl';
+  await renderer.init();
   container.appendChild(renderer.domElement);
-  const aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const aniso = Math.min(8, renderer.getMaxAnisotropy());
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(HAZE, 0.012);
   const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 2000);
-  let composer = null;
-  let lensPass = null;
-  let bloomPass = null;
-  let aoPass = null;
-  let dofPass = null;
   // Wider open than a real 35 mm lens goes: photos of a garage are mostly taken on longer lenses from
   // further back, which blur the room behind a subject this much at the same framing.
   const DOF_FSTOP = 0.5;
-  if (post) {
-    const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
-    composer = new EffectComposer(renderer, target);
-    composer.addPass(new RenderPass(scene, camera));
-    // Contact shadows. Where things meet (a cabinet and the floor, two walls, a tyre and the ground) less of
-    // the room's light reaches in, and a real room is darkest there; lights alone leave every corner as
-    // bright as open floor, the clearest sign of a computer picture.
-    aoPass = new GTAOPass(scene, camera, 1, 1);
-    aoPass.updateGtaoMaterial({ radius: 1, distanceExponent: 1.4, thickness: 4, scale: 2, distanceFallOff: 0.3, samples: 16 });
-    aoPass.updatePdMaterial({ lumaPhi: 10, depthPhi: 2, normalPhi: 3, radius: 8, rings: 2, samples: 16 });
-    aoPass.blendIntensity = 0.9;
-    // worked out at half the screen's resolution: the shadows are soft, and it costs a quarter as much
-    const aoSize = aoPass.setSize.bind(aoPass);
-    aoPass.setSize = (w, h) => aoSize(Math.max(1, Math.round(w / 2)), Math.max(1, Math.round(h / 2)));
-    // See-through things (glass, printed decals) leave the shadows behind them alone. GTAOPass only hides
-    // points and lines itself; this replaces that step (three 0.187).
-    aoPass._overrideVisibility = function () {
-      scene.traverse((o) => {
-        const clear = o.isMesh && !Array.isArray(o.material) && o.material.depthWrite === false;
-        if ((o.isPoints || o.isLine || o.isLine2 || clear) && o.visible) {
-          o.visible = false;
-          this._visibilityCache.push(o);
-        }
-      });
-    };
-    composer.addPass(aoPass);
-    dofPass = new ShaderPass(DOF);
-    dofPass.uniforms.tDepth.value = aoPass.depthTexture;
-    dofPass.uniforms.uNear.value = camera.near;
-    dofPass.uniforms.uFar.value = camera.far;
-    composer.addPass(dofPass);
-    // Only lamps glow: lit walls stay under about 1 and the light panels, lamps and floodlights are 3 and
-    // more. The glow is faint and the wide blur levels are turned down, so it hugs each lamp instead of
-    // hazing the picture or dazzling.
-    bloomPass = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.25, 0, 2.5);
-    bloomPass.compositeMaterial.uniforms.bloomFactors.value = [1.0, 0.55, 0.2, 0.05, 0.0];
-    composer.addPass(bloomPass);
-    composer.addPass(new OutputPass());
-    lensPass = new ShaderPass(LENS);
-    composer.addPass(lensPass);
-  }
-  const render = () => (composer ? composer.render() : renderer.render(scene, camera));
+  // contact shadows, depth of field, glow round the lamps and the camera's look (garageGpu.js)
+  const lens = post ? createLens(renderer, scene, camera, { fStop: DOF_FSTOP }) : null;
+  const render = () => (lens ? lens.pipeline.render() : renderer.render(scene, camera));
 
   const toTexture = (canvas, { srgb = true, repeat = true } = {}) => {
     const tex = new THREE.CanvasTexture(canvas);
@@ -346,16 +146,8 @@ export function createGarageEngine({
   const ctx = { makeCanvas, toTexture, font: FONT };
 
   // ------------------------------------------------------------------ sky, floodlights and the garage's own lights
-  const skyUniforms = {
-    uZenith: { value: new THREE.Color('#020409') },
-    uHorizon: { value: new THREE.Color('#0d121c') },
-    uGlow: { value: new THREE.Color('#2e2c2b') },
-    uTime: { value: 0 }
-  };
-  const sky = new THREE.Mesh(
-    new THREE.SphereGeometry(900, 32, 16),
-    new THREE.ShaderMaterial({ uniforms: skyUniforms, vertexShader: SKY_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false, fog: false })
-  );
+  const { mat: skyMat, uniforms: skyUniforms } = skyMaterial();
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(900, 32, 16), skyMat);
   sky.renderOrder = -1;
   sky.frustumCulled = false;
   scene.add(sky);
@@ -376,6 +168,10 @@ export function createGarageEngine({
     cam.near = 1;
     cam.far = 120;
   }
+  // Nothing under the floodlights moves, so their shadows are drawn once instead of every frame (and
+  // again for the mirror floor's picture). The light box's are drawn again only while the car shakes.
+  flood.shadow.autoUpdate = false;
+  flood.shadow.needsUpdate = true;
   flood.position.copy(FLOOD_DIR).multiplyScalar(60).add(new THREE.Vector3(0, 0, 4));
   flood.target.position.set(0, 0, 4);
   scene.add(flood, flood.target);
@@ -418,6 +214,8 @@ export function createGarageEngine({
   carSpot.shadow.radius = 6;
   carSpot.shadow.camera.near = 0.5;
   carSpot.shadow.camera.far = 12;
+  carSpot.shadow.autoUpdate = false;
+  carSpot.shadow.needsUpdate = true;
   scene.add(carSpot, carSpot.target);
   const SPOT_FULL = 11;
   // A lit garage at night floods the lane in front of it: the pool of light on the concrete, fading
@@ -429,45 +227,11 @@ export function createGarageEngine({
   scene.add(spill, spill.target);
   const SPILL_FULL = lite ? 200 : 140;
 
-  // image-based light: a real workshop, so paint and glass reflect something believable. Out in the
-  // night it would light the lane and the buildings like a room, so outdoor surfaces get only a trace of it.
-  let envTexture = null;
+  // Out in the night the room's light (captured below) would light the lane and the buildings like a
+  // room, so outdoor surfaces get only a trace of it.
+  const envTexture = null;
   const outdoorMats = [];
   const OUTDOOR_ENV = 0.1;
-  {
-    const pmrem = new THREE.PMREMGenerator(renderer);
-    new HDRLoader().load(
-      ASSET('autoshop_01_1k.hdr'),
-      (hdr) => {
-        if (disposed) {
-          hdr.dispose();
-          pmrem.dispose();
-          return;
-        }
-        hdr.mapping = THREE.EquirectangularReflectionMapping;
-        envTexture = pmrem.fromEquirectangular(hdr).texture;
-        disposables.push(envTexture);
-        scene.environment = envTexture;
-        scene.environmentIntensity = 0.4;
-        scene.environmentRotation.set(0, 1.2, 0);
-        outdoorMats.forEach((m) => {
-          m.envMap = envTexture;
-          m.envMapIntensity = OUTDOOR_ENV;
-          m.envMapRotation.set(0, 1.2, 0);
-          m.needsUpdate = true;
-        });
-        hdr.dispose();
-        pmrem.dispose();
-        envReady = true;
-      },
-      undefined,
-      () => {
-        pmrem.dispose();
-        envReady = true; // without it the garage still has its own lights
-      }
-    );
-  }
-  let envReady = false;
   let disposed = false;
 
   // ------------------------------------------------------------------ textures
@@ -528,56 +292,7 @@ export function createGarageEngine({
   const std = (color, roughness = 0.6, metalness = 0, extra = {}) =>
     new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
 
-  // Wear. Nothing in a working garage is one even colour: paint is a shade darker along the foot of every
-  // wall and cabinet where boots and trolleys pass, and the sheen changes in broad patches where hands and
-  // cloths have been. It is worked out from where each point is in the room, so it needs no texture.
-  const WEAR_GLSL = /* glsl */ `
-    varying vec3 vWearPos;
-    uniform float uWear;
-    float wearHash(vec3 p) {
-      p = fract(p * 0.3183099 + 0.1);
-      p *= 17.0;
-      return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-    }
-    float wearNoise(vec3 x) {
-      vec3 i = floor(x);
-      vec3 f = fract(x);
-      f = f * f * (3.0 - 2.0 * f);
-      return mix(
-        mix(mix(wearHash(i), wearHash(i + vec3(1, 0, 0)), f.x), mix(wearHash(i + vec3(0, 1, 0)), wearHash(i + vec3(1, 1, 0)), f.x), f.y),
-        mix(mix(wearHash(i + vec3(0, 0, 1)), wearHash(i + vec3(1, 0, 1)), f.x), mix(wearHash(i + vec3(0, 1, 1)), wearHash(i + vec3(1, 1, 1)), f.x), f.y),
-        f.z);
-    }`;
-  const wear = (mat, k) => {
-    mat.onBeforeCompile = (shader) => {
-      shader.uniforms.uWear = { value: k };
-      shader.vertexShader = `varying vec3 vWearPos;\n${shader.vertexShader}`.replace(
-        '#include <worldpos_vertex>',
-        `#include <worldpos_vertex>
-        vec4 wearP = vec4(transformed, 1.0);
-        #ifdef USE_INSTANCING
-          wearP = instanceMatrix * wearP;
-        #endif
-        vWearPos = (modelMatrix * wearP).xyz;`
-      );
-      shader.fragmentShader = `${WEAR_GLSL}\n${shader.fragmentShader}`
-        .replace(
-          '#include <map_fragment>',
-          `#include <map_fragment>
-          float wearBig = wearNoise(vWearPos * 0.8);
-          float wearFine = wearNoise(vWearPos * 7.0);
-          float kick = 1.0 - smoothstep(0.02, 0.5, vWearPos.y);
-          diffuseColor.rgb *= 1.0 - uWear * (0.07 * wearBig + 0.03 * wearFine + 0.2 * kick * (0.6 + 0.4 * wearBig));`
-        )
-        .replace(
-          '#include <roughnessmap_fragment>',
-          `#include <roughnessmap_fragment>
-          roughnessFactor = clamp(roughnessFactor + uWear * ((wearBig - 0.5) * 0.22 + (wearFine - 0.5) * 0.08), 0.05, 1.0);`
-        );
-    };
-    mat.customProgramCacheKey = () => 'wear';
-    return mat;
-  };
+  // Wear: a shade darker along the foot of walls and cabinets, sheen changing in patches (garageGpu.js)
   const mats = {
     ceiling: std('#ffffff', 0.88),
     steel: std('#8d949c', 0.42, 0.75),
@@ -694,17 +409,7 @@ export function createGarageEngine({
   const lampMat = (hex, k, extra = {}) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), ...extra });
   const beamGeo = new THREE.CylinderGeometry(0.08, 1, 1, 32, 1, true).translate(0, -0.5, 0);
   disposables.push(beamGeo);
-  const beamMat = (hex, level) =>
-    new THREE.ShaderMaterial({
-      uniforms: { uColor: { value: new THREE.Color(hex) }, uLevel: { value: level } },
-      vertexShader: BEAM_VERT,
-      fragmentShader: BEAM_FRAG,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      side: THREE.DoubleSide,
-      fog: false
-    });
+  const beamMat = (hex, level) => beamMaterial(hex, level);
   const DOWN = new THREE.Vector3(0, -1, 0);
   /** A beam from a lamp at `from` towards `to`, `radius` wide at its far end. */
   const beam = (mat, from, to, radius) => {
@@ -738,17 +443,24 @@ export function createGarageEngine({
   const patchRim = (mat, u) => {
     if (rimPatched.has(mat) || !(mat.isMeshStandardMaterial || mat.isMeshPhysicalMaterial)) return;
     rimPatched.add(mat);
-    mat.onBeforeCompile = (shader) => {
-      shader.uniforms.uRim = u;
-      shader.uniforms.uRimColor = { value: rimColor };
-      shader.fragmentShader = `uniform float uRim;\nuniform vec3 uRimColor;\n${shader.fragmentShader}`.replace(
-        '#include <emissivemap_fragment>',
-        `#include <emissivemap_fragment>
-        float rimF = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 2.5);
-        totalEmissiveRadiance += uRimColor * uRim * (0.06 + rimF * 1.4);`
-      );
+    rimGlow(mat, rimColor);
+    u.mats.push(mat);
+  };
+  /** A station's glow: setting `value` sets it on every material of the station. */
+  const rimLevel = () => {
+    const list = [];
+    let v = 0;
+    return {
+      mats: list,
+      get value() {
+        return v;
+      },
+      set value(x) {
+        if (x === v) return;
+        v = x;
+        for (const m of list) m.rimAmount = x;
+      }
     };
-    mat.customProgramCacheKey = () => 'rim';
   };
   /** Gives every surface in a group the hover glow, copying materials shared with other things. */
   const rimGroup = (group, u) => {
@@ -757,7 +469,14 @@ export function createGarageEngine({
       if (!o.isMesh || o.material === hitMat) return;
       let m = o.material;
       if (rimPatched.has(m) || Object.values(mats).includes(m) || m === glass || m === led) {
-        if (!copies.has(m)) copies.set(m, m.clone());
+        if (!copies.has(m)) {
+          // a copy keeps the wear of the material it copies
+          const c = m.clone();
+          c.colorNode = m.colorNode;
+          c.roughnessNode = m.roughnessNode;
+          c.wearAmount = m.wearAmount;
+          copies.set(m, c);
+        }
         m = copies.get(m);
         o.material = m;
       }
@@ -767,7 +486,7 @@ export function createGarageEngine({
 
   // ------------------------------------------------------------------ the floor: epoxy that mirrors the room
   let reflector = null;
-  const reflOn = { value: post ? 1 : 0 };
+  const reflOn = uniform(post ? 1 : 0);
   {
     const loader = new THREE.TextureLoader();
     const load = (name, srgb) => {
@@ -888,52 +607,17 @@ export function createGarageEngine({
     });
     const geo = new THREE.PlaneGeometry(GW * 2, GD);
     if (post) {
-      reflector = new Reflector(geo, { textureWidth: 512, textureHeight: 512, clipBias: 0.003, multisample: 0 });
-      const texMatrix = reflector.material.uniforms.textureMatrix.value;
-      reflector.material.dispose();
-      const reflTex = reflector.getRenderTarget().texture;
-      floorMat.onBeforeCompile = (shader) => {
-        shader.uniforms.uReflTex = { value: reflTex };
-        shader.uniforms.uReflMatrix = { value: texMatrix };
-        shader.uniforms.uReflOn = reflOn;
-        shader.vertexShader = `uniform mat4 uReflMatrix;\nvarying vec4 vRefl;\n${shader.vertexShader}`.replace(
-          '#include <fog_vertex>',
-          '#include <fog_vertex>\n  vRefl = uReflMatrix * vec4(position, 1.0);'
-        );
-        shader.fragmentShader = `uniform sampler2D uReflTex;\nuniform float uReflOn;\nvarying vec4 vRefl;\n${shader.fragmentShader}`.replace(
-          '#include <opaque_fragment>',
-          `{
-            vec3 vdir = normalize(vViewPosition);
-            float ndv = clamp(dot(nonPerturbedNormal, vdir), 0.0, 1.0);
-            float F = 0.04 + 0.96 * pow(1.0 - ndv, 5.0);
-            vec2 ruv = vRefl.xy / vRefl.w + (normal.xy - nonPerturbedNormal.xy) * 0.05;
-            float rad = roughnessFactor * roughnessFactor * 0.05 + 0.001;
-            vec3 acc = texture2D(uReflTex, ruv).rgb * 0.2;
-            acc += texture2D(uReflTex, ruv + vec2(0.71, 0.18) * rad).rgb * 0.1;
-            acc += texture2D(uReflTex, ruv + vec2(-0.42, 0.62) * rad).rgb * 0.1;
-            acc += texture2D(uReflTex, ruv + vec2(-0.66, -0.35) * rad).rgb * 0.1;
-            acc += texture2D(uReflTex, ruv + vec2(0.25, -0.8) * rad).rgb * 0.1;
-            acc += texture2D(uReflTex, ruv + vec2(0.95, -0.3) * rad * 1.6).rgb * 0.1;
-            acc += texture2D(uReflTex, ruv + vec2(-0.2, 1.0) * rad * 1.6).rgb * 0.1;
-            acc += texture2D(uReflTex, ruv + vec2(-0.9, 0.1) * rad * 1.6).rgb * 0.1;
-            acc += texture2D(uReflTex, ruv + vec2(0.1, -1.0) * rad * 1.6).rgb * 0.1;
-            outgoingLight = mix(outgoingLight, outgoingLight * 0.65 + acc, F * mix(1.0, 0.45, roughnessFactor) * uReflOn);
-          }
-          #include <opaque_fragment>`
-        );
-      };
-      floorMat.customProgramCacheKey = () => 'garage-floor';
-      reflector.material = floorMat;
-      reflector.receiveShadow = true;
-      reflector.rotation.x = -Math.PI / 2;
-      reflector.position.set(0, 0, -GD / 2);
-      scene.add(reflector);
-    } else {
-      const floor = mesh(geo, floorMat, { cast: false });
-      floor.rotation.x = -Math.PI / 2;
-      floor.position.set(0, 0, -GD / 2);
-      scene.add(floor);
+      // the room seen in the floor, drawn at half the screen's resolution
+      reflector = reflectorNode({ resolutionScale: 0.5 });
+      reflector.target.rotation.x = -Math.PI / 2;
+      reflector.target.position.set(0, 0, -GD / 2);
+      scene.add(reflector.target);
+      mirrorFloor(floorMat, reflector, reflOn);
     }
+    const floor = mesh(geo, floorMat, { cast: false });
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.set(0, 0, -GD / 2);
+    scene.add(floor);
   }
 
   // ------------------------------------------------------------------ the garage: walls, ceiling, lights, gantry
@@ -2015,7 +1699,7 @@ export function createGarageEngine({
   /** id -> { group, anchor, pose, rim, hover, sel, s, h, update } */
   const stations = new Map();
   const addStation = (id, group, { anchor, pose, update = null }) => {
-    const rim = { value: 0 };
+    const rim = rimLevel();
     rimGroup(group, rim);
     const st = { id, group, anchor, pose, rim, hover: false, sel: false, s: 0, h: 0, update };
     stations.set(id, st);
@@ -2783,13 +2467,15 @@ export function createGarageEngine({
   }
 
   // merge the fixed scenery: one draw per material
+  const fixed = new THREE.Group();
+  scene.add(fixed);
   buckets.forEach(({ mat, cast, receive, geos }) => {
     const merged = mergeGeometries(geos, false);
     geos.forEach((g) => g.dispose());
     if (!merged) return;
     const m = mesh(merged, mat, { cast, receive });
     m.matrixAutoUpdate = false;
-    scene.add(m);
+    fixed.add(m);
   });
   buckets.clear();
 
@@ -2887,26 +2573,12 @@ export function createGarageEngine({
     const h = Math.max(1, container.clientHeight);
     size = { w, h };
     renderer.setSize(w, h, false);
-    composer?.setSize(w, h);
-    bloomPass?.setSize(w / 2, h / 2);
     camera.aspect = w / h;
     // narrow screens see more of the garage
     camera.fov = w / h < 0.8 ? 58 : w / h < 1.2 ? 48 : 38;
     camera.updateProjectionMatrix();
     applyInset();
-    if (lensPass) lensPass.uniforms.uRes.value.set(w, h);
-    if (dofPass) {
-      // blur in pixels for a lens of this field of view on a full-frame sensor (24 mm tall)
-      const pr = renderer.getPixelRatio();
-      const tanHalf = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-      dofPass.uniforms.uRes.value.set(w * pr, h * pr);
-      dofPass.uniforms.uK.value = (0.5 * (0.024 / (4 * tanHalf * tanHalf * DOF_FSTOP)) * h * pr);
-      dofPass.uniforms.uMax.value = 10 * pr;
-    }
-    if (reflector) {
-      const pr = renderer.getPixelRatio();
-      reflector.getRenderTarget().setSize(Math.round(w * pr * 0.5), Math.round(h * pr * 0.5));
-    }
+    lens?.setSize(w, h, renderer.getPixelRatio(), camera.fov);
   };
   resize();
   // the pit-lane pose depends on the window's shape, which is known only now
@@ -3030,8 +2702,6 @@ export function createGarageEngine({
 
   const updateIntro = (dt) => {
     if (introT > 50) return;
-    // wait for the lighting before the show starts (at most 2.5 s)
-    if (!envReady && introT < 0.01 && performance.now() - sessionStart < 2500) return;
     introT += dt;
     // LED rows flicker on from the back of the garage to the front
     ledRows.forEach((m, r) => {
@@ -3139,6 +2809,7 @@ export function createGarageEngine({
     carBody.position.y = on ? 0.0025 * Math.sin(time * 97) * (0.4 + k) : 0;
     carBody.rotation.z = on ? 0.004 * Math.sin(time * 53) * (0.3 + k) : 0;
     carBody.rotation.x = fire >= 0 && fire < 0.9 ? -0.006 * smoothstep(fire, 0.45, 0.6) * (1 - smoothstep(fire, 0.6, 0.9)) : 0;
+    if (fire >= 0) carSpot.shadow.needsUpdate = true;
     rainLight.emissiveIntensity = on ? ((time * 4) % 1 < 0.5 ? 7 : 0.4) : 0;
     exhaust.emissiveIntensity = on ? 0.3 + k * k * 4 : damp(exhaust.emissiveIntensity, 0, 2, dt);
     wheelScreen.emissiveIntensity = on ? 1.6 : 0.25;
@@ -3283,6 +2954,28 @@ export function createGarageEngine({
   let carEnv = null;
   const CAR_ENV = 0.45;
   const PANEL_IN_PAINT = 8;
+  // Where the room and the car's paint take their pictures of the garage from.
+  const ROOM_AT = new THREE.Vector3(0, 1.7, -7.5);
+  const CAR_AT = new THREE.Vector3(0, 0.75, CAR_Z);
+  /**
+   * A picture of the garage all round one point, blurred for reflections and fill light. The floor's
+   * mirror is left out of it: from inside the cube it would draw the room again for each of its sides.
+   */
+  const shootCube = (pmrem, position) => {
+    const mirror = reflector?.reflector;
+    const mirrorUpdate = mirror?.updateBefore;
+    const on = reflOn.value;
+    if (mirror) {
+      mirror.updateBefore = () => {};
+      reflOn.value = 0;
+    }
+    const rt = pmrem.fromScene(scene, 0, 0.05, 60, { size: 256, position });
+    if (mirror) {
+      mirror.updateBefore = mirrorUpdate;
+      reflOn.value = on;
+    }
+    return rt;
+  };
   const captureCarEnv = (panel = PANEL_IN_PAINT) => {
     const pmrem = new THREE.PMREMGenerator(renderer);
     const saved = {
@@ -3298,11 +2991,7 @@ export function createGarageEngine({
     carSpot.intensity = SPOT_FULL;
     hemi.intensity = HEMI_FULL;
     car.visible = false;
-    // the floor keeps the reflection it has instead of drawing the room again for each side of the cube
-    const reflect = reflector?.onBeforeRender;
-    if (reflector) reflector.onBeforeRender = () => {};
-    carEnv = pmrem.fromScene(scene, 0, 0.05, 60, { size: 256, position: new THREE.Vector3(0, 0.75, CAR_Z) });
-    if (reflector) reflector.onBeforeRender = reflect;
+    carEnv = shootCube(pmrem, CAR_AT);
     car.visible = true;
     ledRows.forEach((m, i) => (m.emissiveIntensity = saved.leds[i]));
     boxLed.emissiveIntensity = saved.box;
@@ -3348,10 +3037,7 @@ export function createGarageEngine({
     hemi.intensity = HEMI_FULL * 0.5;
     scene.environmentIntensity = 0;
     car.visible = false;
-    const reflect = reflector?.onBeforeRender;
-    if (reflector) reflector.onBeforeRender = () => {};
-    roomEnv = pmrem.fromScene(scene, 0, 0.05, 60, { size: 256, position: new THREE.Vector3(0, 1.7, -7.5) });
-    if (reflector) reflector.onBeforeRender = reflect;
+    roomEnv = shootCube(pmrem, ROOM_AT);
     car.visible = true;
     ledRows.forEach((m, i) => (m.emissiveIntensity = saved.leds[i]));
     boxLed.emissiveIntensity = saved.box;
@@ -3369,15 +3055,13 @@ export function createGarageEngine({
   const tick = (now, dt) => {
     time += dt;
     skyUniforms.uTime.value = time;
-    if (lensPass) lensPass.uniforms.uTime.value = time;
-    if (dofPass) {
+    if (lens) {
+      lens.uTime.value = time;
       // the lens focuses on what the camera looks at, and catches up when that changes
       const want = camera.position.distanceTo(controls.target);
-      const f = dofPass.uniforms.uFocus;
+      const f = lens.uFocus;
       f.value += (want - f.value) * Math.min(1, dt * 5);
     }
-    if (!carEnv && (envReady || performance.now() - sessionStart > 2500)) captureCarEnv();
-    else if (carEnv && !roomEnv) captureRoomEnv();
     updateIntro(dt);
     updateStations(dt);
     updateScreens(dt);
@@ -3417,9 +3101,6 @@ export function createGarageEngine({
     if (document.hidden || paused) stop();
     else start();
   };
-  document.addEventListener('visibilitychange', onVisibility);
-  onVisibility();
-
   // canvases drawn before the web font arrived are drawn again
   const redrawAll = () => {
     projectScreens.forEach((e) => {
@@ -3442,6 +3123,62 @@ export function createGarageEngine({
     redrawAll();
     if (!carFontReady) repaintCar(); // the livery's numbers and name in the site's typeface
   });
+
+  // ------------------------------------------------------------------ start-up
+  // Behind the loading screen: the room photographs itself for its own light, then the car's paint
+  // takes its picture of the room, and the shaders for the first view are built before the first frame,
+  // so the garage does not stall once it is on screen.
+  /**
+   * The graphics card has to compile a pipeline for every kind of surface the first time it draws it.
+   * Made in the middle of a frame they are compiled one after another while everything waits; here a
+   * dry run of each picture asks for them all first, the card compiles them side by side, and the real
+   * picture is then drawn with all of them ready. (The dry run skips what is not ready, so it draws
+   * nothing useful; shadows are drawn again afterwards.) What the dry run made for itself is let go
+   * only once the card is done: under WebGL a pipeline thrown away half-way never reports finished.
+   * The wait is capped, so the garage always opens; anything still unfinished is built on first use.
+   */
+  const precompile = async (draw) => {
+    const pipes = renderer._pipelines;
+    const get = pipes?.getForRender;
+    if (!get) return;
+    const pending = [];
+    let letGo;
+    pipes.getForRender = function (renderObject, promises = null) {
+      return get.call(this, renderObject, promises ?? pending);
+    };
+    try {
+      letGo = draw();
+    } finally {
+      pipes.getForRender = get;
+    }
+    await Promise.race([Promise.all(pending), new Promise((done) => setTimeout(done, 10000))]);
+    letGo?.();
+    flood.shadow.needsUpdate = true;
+    carSpot.shadow.needsUpdate = true;
+  };
+  const dryCube = (position) => () => {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    car.visible = false;
+    const cube = shootCube(pmrem, position);
+    car.visible = true;
+    return () => {
+      cube.dispose();
+      pmrem.dispose();
+    };
+  };
+  await precompile(dryCube(ROOM_AT));
+  captureRoomEnv();
+  outdoorMats.forEach((m) => {
+    m.envMap = roomEnv.texture;
+    m.envMapIntensity = OUTDOOR_ENV;
+  });
+  await precompile(dryCube(CAR_AT));
+  captureCarEnv();
+  await precompile(() => {
+    render();
+  });
+  document.addEventListener('visibilitychange', onVisibility);
+  onVisibility();
 
   // ------------------------------------------------------------------ public API
   return {
@@ -3540,7 +3277,7 @@ export function createGarageEngine({
     /** Development only: the renderer and the lights, for tuning the look in the browser. */
     get dbg() {
       if (!import.meta.env.DEV) return undefined;
-      return { THREE, renderer, scene, camera, bloomPass, lensPass, aoPass, dofPass, hemi, flood, carSpot, rectLights, mats, panelBeams, car, roomEnv: () => roomEnv, envTexture: () => envTexture };
+      return { THREE, renderer, scene, camera, lens, reflector, fixed, hemi, flood, carSpot, rectLights, mats, panelBeams, car, roomEnv: () => roomEnv, envTexture: () => envTexture };
     },
     /** Development only: photographs the room into the car's paint again, the light panels at this brightness. */
     recaptureRoomEnv() {
@@ -3591,10 +3328,8 @@ export function createGarageEngine({
       reflector?.dispose();
       disposables.forEach((d) => d.dispose());
       hitMat.dispose();
-      aoPass?.dispose();
-      composer?.dispose();
+      lens?.pipeline.dispose();
       renderer.dispose();
-      renderer.forceContextLoss();
       dom.remove();
       labels.clear();
       hud = null;

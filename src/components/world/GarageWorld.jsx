@@ -30,11 +30,14 @@ const VIEWS = [
   { id: 'top', icon: 'fas fa-binoculars', ko: '위에서', en: 'Above', title: ['위에서 내려다본 모습', 'Looking down from above'] }
 ];
 
-/** True when the browser can draw WebGL (checked once, before the 3D page is chosen). */
+/**
+ * True when the browser can draw the 3D garage (checked once, before the 3D page is chosen): with WebGPU,
+ * or else WebGL 2, which the renderer falls back to.
+ */
 export function canUseWebGL() {
   try {
     const c = document.createElement('canvas');
-    return Boolean(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
+    return Boolean(navigator.gpu || (window.WebGL2RenderingContext && c.getContext('webgl2')));
   } catch {
     return false;
   }
@@ -225,8 +228,9 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
     let engine = null;
     import('./garageEngine')
       .then(({ createGarageEngine }) => {
-        if (disposed || !hostRef.current) return;
-        engine = createGarageEngine({
+        if (disposed || !hostRef.current) return null;
+        // the renderer starts up and the shaders are built before the garage is shown
+        return createGarageEngine({
           container: hostRef.current,
           projects: PROJECT_CARDS,
           career: CAREER,
@@ -241,6 +245,14 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
             onViewChange: setView
           }
         });
+      })
+      .then((made) => {
+        if (!made) return;
+        engine = made;
+        if (disposed) {
+          engine.dispose();
+          return;
+        }
         engineRef.current = engine;
         if (import.meta.env.DEV) window.__garage = engine;
         labelEls.current.forEach((el, id) => engine.bindLabel(id, el));
