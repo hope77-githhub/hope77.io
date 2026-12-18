@@ -243,11 +243,11 @@ const grainHash = Fn(([p]) => fract(sin(dot(p, vec2(12.9898, 78.233))).mul(43758
  * colour, colour fringing at the edges, vignette and grain).
  * @returns the pipeline, its tunable nodes, and `setSize(w, h, pixelRatio, fov)`
  */
-export function createLens(renderer, scene, camera, { fStop }) {
+export function createLens(renderer, scene, camera, { fStop, samples = 4 }) {
   const pipeline = new THREE.RenderPipeline(renderer);
   pipeline.outputColorTransform = false;
 
-  const scenePass = pass(scene, camera, { samples: 4 });
+  const scenePass = pass(scene, camera, { samples });
   const color = scenePass.getTextureNode('output');
   const depth = scenePass.getTextureNode('depth');
 
@@ -325,7 +325,7 @@ export function createLens(renderer, scene, camera, { fStop }) {
   pipeline.outputNode = Fn(() => {
     const uv0 = screenUV;
     const d = uv0.sub(0.5);
-    const off = d.mul(dot(d, d)).mul(0.007);
+    const off = d.mul(dot(d, d)).mul(0.004);
     const col = vec3(display.sample(uv0.sub(off)).r, display.sample(uv0).g, display.sample(uv0.add(off)).b).toVar();
     col.assign(max(col.sub(0.02), 0.0).div(0.98));
     col.assign(mix(col, col.mul(col).mul(col.mul(-2.0).add(3.0)), 0.45));
@@ -333,8 +333,9 @@ export function createLens(renderer, scene, camera, { fStop }) {
     col.mulAssign(float(1).sub(smoothstep(0.35, 0.9, length(d.mul(vec2(1.0, 0.8)))).mul(0.3)));
     // sensor noise at a night shoot's ISO: plainest in the shadows, nearly gone in the highlights
     const lum = dot(col, LUMA);
-    const n = grainHash(uv0.mul(uScreen).add(fract(uTime.mul(7.31)).mul(113.0))).sub(0.5);
-    col.addAssign(n.mul(mix(0.034, 0.01, smoothstep(0.05, 0.7, lum))));
+    // one grain per CSS pixel, however many pixels the picture is drawn with
+    const n = grainHash(floor(uv0.mul(uScreen)).add(fract(uTime.mul(7.31)).mul(113.0))).sub(0.5);
+    col.addAssign(n.mul(mix(0.024, 0.007, smoothstep(0.05, 0.7, lum))));
     return vec4(clamp(col, 0.0, 1.0), 1.0);
   })();
 
@@ -348,6 +349,8 @@ export function createLens(renderer, scene, camera, { fStop }) {
     // the glow is worked out at a quarter of the screen's size in CSS pixels whatever its density, so
     // it spreads as far on every screen
     glow.setResolutionScale(0.25 / pr);
+    // contact shadows are soft anyway: half the CSS pixels, however finely the picture is drawn
+    aoNode.resolutionScale = Math.min(1, 0.5 / pr);
   };
 
   return { pipeline, scenePass, aoNode, aoClean, glow, uFocus, uTime, setSize };

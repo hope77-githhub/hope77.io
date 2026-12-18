@@ -111,7 +111,15 @@ export async function createGarageEngine({
   // phones and small screens skip the bloom, the lens and the floor's mirror reflection
   const post = !lite;
   const renderer = new THREE.WebGPURenderer({ antialias: !post && window.devicePixelRatio < 2, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, post ? 1.5 : 1.75));
+  // The garage is drawn with more pixels than the screen has and the browser scales it down, so thin
+  // parts, small print and edges stay fine. If the graphics card cannot keep up, it drops a step at a
+  // time (watchFrames, in the loop).
+  const screenRatio = Math.min(window.devicePixelRatio, 2);
+  const sharpSteps = post
+    ? [...new Set([Math.min(2, screenRatio * 1.5), Math.min(2, screenRatio * 1.25), screenRatio, Math.max(1, screenRatio * 0.75)])]
+    : [Math.min(window.devicePixelRatio, 1.75)];
+  let sharpStep = 0;
+  renderer.setPixelRatio(sharpSteps[sharpStep]);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   // A camera's response: bright lights roll off into white without the colours around them going garish,
   // and the dark lane stays dark (AgX, as photographic renderers use, over the punchier ACES)
@@ -123,16 +131,17 @@ export async function createGarageEngine({
   renderer.domElement.className = 'cw-gl';
   await renderer.init();
   container.appendChild(renderer.domElement);
-  const aniso = Math.min(8, renderer.getMaxAnisotropy());
+  const aniso = Math.min(16, renderer.getMaxAnisotropy());
 
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(HAZE, 0.012);
   const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 2000);
-  // Wider open than a real 35 mm lens goes: photos of a garage are mostly taken on longer lenses from
-  // further back, which blur the room behind a subject this much at the same framing.
-  const DOF_FSTOP = 0.5;
+  // A fast lens: the room behind what the camera looks at goes soft, as in a photo, but signs and
+  // screens across the garage can still be read.
+  const DOF_FSTOP = 1.4;
   // contact shadows, depth of field, glow round the lamps and the camera's look (garageGpu.js)
-  const lens = post ? createLens(renderer, scene, camera, { fStop: DOF_FSTOP }) : null;
+  // drawn with extra pixels, the picture's edges are already smooth: fewer samples per pixel will do
+  const lens = post ? createLens(renderer, scene, camera, { fStop: DOF_FSTOP, samples: sharpSteps[0] > screenRatio ? 2 : 4 }) : null;
   const render = () => (lens ? lens.pipeline.render() : renderer.render(scene, camera));
 
   const toTexture = (canvas, { srgb = true, repeat = true } = {}) => {
@@ -155,7 +164,7 @@ export async function createGarageEngine({
   // the floodlights over the track: cold, even light from high up, with crisp shadows on the lane
   const flood = new THREE.DirectionalLight('#dde6ff', 1.2);
   flood.castShadow = true;
-  flood.shadow.mapSize.set(lite ? 1024 : 2048, lite ? 1024 : 2048);
+  flood.shadow.mapSize.set(lite ? 1024 : 4096, lite ? 1024 : 4096);
   flood.shadow.bias = -0.0005;
   flood.shadow.normalBias = 0.03;
   flood.shadow.radius = 3;
@@ -2579,6 +2588,8 @@ export async function createGarageEngine({
     camera.updateProjectionMatrix();
     applyInset();
     lens?.setSize(w, h, renderer.getPixelRatio(), camera.fov);
+    // the floor's reflection is blurred by its roughness: half the CSS pixels is enough
+    if (reflector) reflector.reflector.resolutionScale = Math.min(1, (0.5 * screenRatio) / renderer.getPixelRatio());
   };
   resize();
   // the pit-lane pose depends on the window's shape, which is known only now
@@ -3083,14 +3094,44 @@ export async function createGarageEngine({
   const loop = () => {
     raf = requestAnimationFrame(loop);
     const now = performance.now();
-    const dt = Math.min(0.05, (now - last) / 1000);
+    const gap = now - last;
+    const dt = Math.min(0.05, gap / 1000);
     last = now;
     tick(now, dt);
+    watchFrames(gap);
+  };
+  // Counts how long frames take once the garage has settled. The quickest frames show how often the
+  // screen refreshes; if more than a fifth take half as long again as that, or most run slower than
+  // about 45 a second, the picture drops to the next sharpness step.
+  let watched = [];
+  let watchFrom = Infinity;
+  const watchFrames = (gap) => {
+    if (sharpStep >= sharpSteps.length - 1 || performance.now() < watchFrom) return;
+    if (gap > 250) {
+      watched = [];
+      return;
+    }
+    watched.push(gap);
+    if (watched.length < 150) return;
+    watched.sort((a, b) => a - b);
+    const refresh = watched[Math.floor(watched.length * 0.1)];
+    const median = watched[watched.length >> 1];
+    const lateShare = watched.filter((g) => g > refresh * 1.5).length / watched.length;
+    watched = [];
+    if (median > 22 || lateShare > 0.2) {
+      sharpStep += 1;
+      renderer.setPixelRatio(sharpSteps[sharpStep]);
+      resize();
+      watchFrom = performance.now() + 1500;
+    }
   };
   const start = () => {
     if (running) return;
     running = true;
     last = performance.now();
+    // frames just after the garage starts or comes back into view are not counted
+    watched = [];
+    watchFrom = last + 4000;
     raf = requestAnimationFrame(loop);
   };
   const stop = () => {

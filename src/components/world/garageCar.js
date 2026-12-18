@@ -1034,7 +1034,22 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
       return new THREE.MeshStandardMaterial({ color: '#ffffff', map: tex, roughness: 0.82 });
     })();
     const coverMat = new THREE.MeshPhysicalMaterial({ color: '#111317', roughness: 0.35, metalness: 0.3, clearcoat: 0.7, clearcoatRoughness: 0.25 });
-    const rimMat = new THREE.MeshStandardMaterial({ color: '#30333a', roughness: 0.35, metalness: 0.85 });
+    const rimMat = new THREE.MeshStandardMaterial({ color: '#8a9099', roughness: 0.24, metalness: 1 });
+    // Profiles turned round the axle (radius, depth), shared by every wheel. The cover is dished a little
+    // towards the nut, so the light runs across it rather than sitting on it flat; the rim's machined lip
+    // stands just proud of the cover's edge, between it and the tyre's bead.
+    // The carbon's weave lies flat across the cover, as it is laid up: its texture is mapped straight
+    // across the wheel's face rather than round it.
+    const turned = (points, segments) => {
+      const geo = new THREE.LatheGeometry(points.map(([r, y]) => new THREE.Vector2(r, y)), segments);
+      const pos = geo.attributes.position;
+      const uv = geo.attributes.uv;
+      for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) * 6 + 0.5, pos.getZ(i) * 6 + 0.5);
+      return [geo.clone().rotateZ(Math.PI / 2), geo.rotateZ(-Math.PI / 2)];
+    };
+    const [coverOut, coverIn] = turned([[0.05, 0.016], [0.09, 0.0145], [0.14, 0.0105], [0.18, 0.0062], [0.205, 0.0025], [0.218, 0.0004], [0.222, 0]], lite ? 32 : 64);
+    const [lipOut, lipIn] = turned([[0.221, -0.001], [0.224, -0.0045], [0.2285, -0.0055], [0.2315, -0.003], [0.2325, 0.003]], lite ? 32 : 64);
+    const retainer = new THREE.CylinderGeometry(0.052, 0.056, 0.014, lite ? 16 : 32).rotateZ(Math.PI / 2);
     const nutMat = paint(RED, 0.35);
     const wheelAt = (x, z, w, front) => {
       const out = Math.sign(x);
@@ -1043,9 +1058,10 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
       const spin = new THREE.Group();
       add(new THREE.LatheGeometry(PROFILE(w), lite ? 40 : 72).rotateZ(Math.PI / 2), tyreMat, 0, 0, 0, spin);
       // wheel cover, the rim lip round it and the centre nut on the outside
-      add(new THREE.CircleGeometry(0.226, 48), coverMat, out * (w / 2 - 0.022), 0, 0, spin).rotation.y = (out * Math.PI) / 2;
-      add(new THREE.TorusGeometry(0.226, 0.009, 8, 48), rimMat, out * (w / 2 - 0.024), 0, 0, spin).rotation.y = Math.PI / 2;
-      add(new THREE.CylinderGeometry(0.03, 0.03, 0.04, 6).rotateZ(Math.PI / 2), nutMat, out * (w / 2 - 0.008), 0, 0, spin);
+      add(out > 0 ? coverOut : coverIn, carbon, out * (w / 2 - 0.022), 0, 0, spin);
+      add(out > 0 ? lipOut : lipIn, rimMat, out * (w / 2 - 0.022), 0, 0, spin);
+      add(retainer, coverMat, out * (w / 2 - 0.03), 0, 0, spin);
+      add(new THREE.CylinderGeometry(0.03, 0.03, 0.04, 6).rotateZ(Math.PI / 2), nutMat, out * (w / 2 - 0.016), 0, 0, spin);
       add(new THREE.CircleGeometry(0.226, 32), black, -out * (w / 2 - 0.03), 0, 0, spin).rotation.y = (-out * Math.PI) / 2;
       // brake duct drum inside the wheel
       add(new THREE.CylinderGeometry(0.2, 0.2, 0.1, 24).rotateZ(Math.PI / 2), carbon, -out * (w / 2 - 0.02), 0, 0, pivot);
