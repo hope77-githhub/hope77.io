@@ -224,32 +224,6 @@ html.ld-page .app-container {
     width: min(100%, 35rem);
 }
 
-.ld-hero-name {
-    margin: 0 0 clamp(18px, 3vh, 28px);
-    font-size: clamp(64px, min(11vw, 19vh), 184px);
-    font-weight: 800;
-    line-height: 0.92;
-    letter-spacing: -0.055em;
-    color: #fff;
-}
-
-.ld-hero-name--en {
-    font-size: clamp(56px, min(8.6vw, 14vh), 148px);
-    letter-spacing: -0.045em;
-}
-
-/* each line hides its letters until they rise into it */
-.ld-line {
-    display: block;
-    overflow: clip;
-    padding-bottom: 0.1em;
-    margin-bottom: -0.1em;
-}
-
-.ld-char {
-    display: inline-block;
-}
-
 .ld-hero-lede {
     max-width: 24em;
     margin: 0 0 28px;
@@ -318,14 +292,6 @@ html.ld-page .app-container {
         background:
             linear-gradient(180deg, rgba(7, 10, 18, 0.7) 0%, rgba(7, 10, 18, 0) 22%),
             linear-gradient(0deg, rgba(7, 10, 18, 0.92) 0%, rgba(7, 10, 18, 0) 22%);
-    }
-
-    .ld-hero-name {
-        font-size: clamp(64px, 22vw, 150px);
-    }
-
-    .ld-hero-name--en {
-        font-size: clamp(56px, 17vw, 128px);
     }
 
     .ld-hero-actions {

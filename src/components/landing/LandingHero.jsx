@@ -8,12 +8,12 @@ import garageTall from '../../assets/images/landing/garage-tall.webp';
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
- * Part 1. The garage at night, first as a window beside the name, then, as the reader scrolls, opening
+ * Part 1. The garage at night, first as a window beside the words, then, as the reader scrolls, opening
  * out to the whole screen. The picture is the 3D garage itself, taken from where its camera starts, so
  * entering the garage carries on from it.
  */
 export default function LandingHero({ canEnterGarage, onEnterGarage, onOpenRecord }) {
-  const { t, lang } = useLanguage();
+  const { t } = useLanguage();
   const stageRef = useRef(null);
   const frameRef = useRef(null);
   const imgRef = useRef(null);
@@ -78,11 +78,10 @@ export default function LandingHero({ canEnterGarage, onEnterGarage, onOpenRecor
           open.to(copy, { autoAlpha: 0, yPercent: -6, ease: 'none', duration: 0.4 }, 0.05);
         }
 
-        // The page's one entrance: the name rises into place letter by letter, the rest follows. Played
-        // once; a turn of the phone afterwards does not play it again.
+        // The page's one entrance: the words fade in line by line, then the window. Played once; a turn
+        // of the phone afterwards does not play it again.
         if (!entered.current) {
-          gsap.from(copy.querySelectorAll('.ld-char'), { yPercent: 110, duration: 1, ease: 'power4.out', stagger: 0.06, delay: 0.1 });
-          gsap.from(copy.querySelectorAll('.ld-hero-after'), { opacity: 0, duration: 0.7, ease: 'power2.out', stagger: 0.07, delay: 0.5 });
+          gsap.from(copy.querySelectorAll('.ld-hero-after'), { opacity: 0, duration: 0.7, ease: 'power2.out', stagger: 0.07, delay: 0.1 });
           gsap.from(frame, {
             opacity: 0,
             duration: 1.1,
@@ -99,9 +98,6 @@ export default function LandingHero({ canEnterGarage, onEnterGarage, onOpenRecor
     );
     return () => mm.revert();
   }, []);
-
-  // the name, split into letters that can rise one by one; the English name takes two lines
-  const nameLines = lang === 'en' ? ['Jahoon', 'Jang'] : [PROFILE.nameKo];
 
   const preload = () => {
     if (canEnterGarage) import('../world/garageEngine');
@@ -131,17 +127,9 @@ export default function LandingHero({ canEnterGarage, onEnterGarage, onOpenRecor
 
         <div className="ld-wrap ld-hero-layout">
           <div className="ld-hero-copy" ref={copyRef}>
-            <h1 className={`ld-hero-name${lang === 'en' ? ' ld-hero-name--en' : ''}`} id="ld-hero-name">
-              <span className="ld-sr">{nameLines.join(' ')}</span>
-              {nameLines.map((line) => (
-                <span className="ld-line" key={line} aria-hidden="true">
-                  {[...line].map((ch, i) => (
-                    <span className="ld-char" key={i}>
-                      {ch}
-                    </span>
-                  ))}
-                </span>
-              ))}
+            {/* the name is in the top bar, so the page's heading is for screen readers only */}
+            <h1 className="ld-sr" id="ld-hero-name">
+              {t(PROFILE.nameKo, PROFILE.nameEn)}
             </h1>
             <p className="ld-hero-lede ld-hero-after">
               {t('반복되는 수작업은 도구로 바꾸고, 결과는 데이터로 확인합니다.', 'I turn repetitive manual work into tools, and check the results with data.')}
