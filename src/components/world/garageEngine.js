@@ -309,7 +309,8 @@ export async function createGarageEngine({
     alu: std('#c2c7cc', 0.3, 0.85),
     black: std('#0c0d0f', 0.6),
     rubber: std('#141518', 0.9),
-    cabinet: std('#2a2e35', 0.38, 0.35),
+    // the team's furniture is white with aluminium trim, as in its garages at the track
+    cabinet: std('#dde1e6', 0.3, 0.12),
     worktop: std('#b8bdc2', 0.28, 0.8),
     red: std('#c3242c', 0.4, 0.1),
     navy: std(NAVY, 0.45, 0.15),
@@ -340,6 +341,9 @@ export async function createGarageEngine({
   const led = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#f4f7ff', emissiveIntensity: 0 });
   const ledStatic = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#f4f7ff', emissiveIntensity: 1.6 });
   const greenLed = std('#000', 0.3, 0, { emissive: '#4cd964', emissiveIntensity: 1.4 });
+  // LED strips: red along the tops of the cabinets and the walls, blue under the cabinets onto the floor
+  const redStrip = std('#000', 0.3, 0, { emissive: '#ff2433', emissiveIntensity: 2.6 });
+  const blueStrip = std('#000', 0.3, 0, { emissive: '#3b5bff', emissiveIntensity: 2.4 });
   const screenMats = []; // every lit screen, switched on after the lights during the intro
 
   // ------------------------------------------------------------------ static geometry, merged per material
@@ -507,8 +511,8 @@ export async function createGarageEngine({
       disposables.push(tex);
       return tex;
     };
-    // base colour: light grey paint poured for the weekend, navy borders along the walls with a red
-    // pinstripe, and white lines marking the car's bay. One canvas covers the whole floor.
+    // base colour: near-white epoxy poured for the weekend, navy borders along the walls with a red
+    // pinstripe, and the team's markings round the car's bay. One canvas covers the whole floor.
     const floorTex = (() => {
       const W = 2048;
       const H = Math.round((W * GD) / (GW * 2));
@@ -516,7 +520,7 @@ export async function createGarageEngine({
       const X = (x) => ((x + GW) / (GW * 2)) * W; // metres across the garage to pixels
       const Y = (z) => (1 + z / GD) * H; // z (0 at the front, -GD at the back) to pixels
       const ppm = W / (GW * 2);
-      g.fillStyle = '#9da2a9';
+      g.fillStyle = '#c4c9cf';
       g.fillRect(0, 0, W, H);
       const r2 = rng(7);
       for (let k = 0; k < 900; k++) {
@@ -535,23 +539,59 @@ export async function createGarageEngine({
       g.fillRect(X(-GW + 1.04), Y(-GD + 2.74), 0.035 * ppm, H);
       g.fillRect(X(GW - 1.075), Y(-GD + 2.74), 0.035 * ppm, H);
       g.fillRect(X(-GW + 1.04), Y(-GD + 2.74), X(GW - 1.04) - X(-GW + 1.04), 0.035 * ppm);
-      // the car's bay: a white outline and short marks where the wheels stop
-      g.strokeStyle = 'rgba(244, 246, 248, 0.92)';
-      g.lineWidth = 0.05 * ppm;
-      g.strokeRect(X(-1.7), Y(CAR_Z - 3.3), X(1.7) - X(-1.7), Y(CAR_Z + 3.3) - Y(CAR_Z - 3.3));
-      g.fillStyle = 'rgba(244, 246, 248, 0.92)';
-      for (const s of [-1, 1]) {
-        for (const wz of [AXLE_Z, -AXLE_Z]) g.fillRect(X(s * 1.2 - 0.2), Y(CAR_Z + wz) - 0.025 * ppm, 0.4 * ppm, 0.05 * ppm);
+      // The car's bay, marked the way the team marks its garages: a stepped chequer of red and navy at
+      // each corner, short navy marks where the wheels stop, and ahead of the nose the car number between
+      // two slanted bars. (Painted over the epoxy, so slightly worn like the rest of it.)
+      const BAY_X = 1.75;
+      const BAY_Z0 = CAR_Z - 3.35;
+      const BAY_Z1 = CAR_Z + 3.35;
+      const SQ = 0.22;
+      for (const sx of [-1, 1]) {
+        for (const [cz, sz] of [[BAY_Z0, 1], [BAY_Z1, -1]]) {
+          for (let i = 0; i < 4; i++) {
+            for (let j = 0; i + j < 4; j++) {
+              g.fillStyle = (i + j) % 2 ? NAVY : RED;
+              const x0 = sx * BAY_X - sx * (i + 1) * SQ;
+              const z0 = cz + sz * j * SQ;
+              g.fillRect(X(Math.min(x0, x0 + sx * SQ)), Y(Math.min(z0, z0 + sz * SQ)), SQ * ppm + 1, SQ * ppm + 1);
+            }
+          }
+        }
       }
-      // the car number in the bay, ahead of the nose
-      g.save();
-      g.translate(X(0), Y(CAR_Z + 3.0));
-      g.font = `italic 800 ${0.5 * ppm}px ${FONT}`;
-      g.textAlign = 'center';
-      g.textBaseline = 'alphabetic';
-      g.fillStyle = 'rgba(24, 33, 61, 0.85)';
-      g.fillText('77', 0, 0);
-      g.restore();
+      g.fillStyle = 'rgba(28, 38, 70, 0.9)';
+      for (const s of [-1, 1]) {
+        for (const wz of [AXLE_Z, -AXLE_Z]) g.fillRect(X(s * 1.25 - 0.18), Y(CAR_Z + wz) - 0.03 * ppm, 0.36 * ppm, 0.06 * ppm);
+      }
+      // the car number ahead of the nose, between slanted red bars with a navy shadow
+      {
+        const zc = CAR_Z + 3.0;
+        const bar = (x, color) => {
+          g.fillStyle = color;
+          g.beginPath();
+          g.moveTo(X(x - 0.3), Y(zc + 0.2));
+          g.lineTo(X(x + 0.18), Y(zc + 0.2));
+          g.lineTo(X(x + 0.38), Y(zc - 0.2));
+          g.lineTo(X(x - 0.1), Y(zc - 0.2));
+          g.closePath();
+          g.fill();
+        };
+        for (const s of [-1, 1]) {
+          bar(s * 1.05 + 0.06, NAVY);
+          bar(s * 1.05, RED);
+        }
+        g.save();
+        g.translate(X(0), Y(zc + 0.2));
+        g.font = `italic 800 ${0.56 * ppm}px ${FONT}`;
+        g.textAlign = 'center';
+        g.textBaseline = 'alphabetic';
+        g.lineJoin = 'round';
+        g.lineWidth = 0.035 * ppm;
+        g.strokeStyle = '#f4f6f8';
+        g.strokeText('77', 0, 0);
+        g.fillStyle = NAVY;
+        g.fillText('77', 0, 0);
+        g.restore();
+      }
       // A floor in use, cleaned every night but never new: faint rubber where the car is pushed out to the
       // lane, the curved scuffs of trolley and jack wheels, and soft patches where it is mopped round things
       {
@@ -1191,6 +1231,9 @@ export async function createGarageEngine({
 
   // ------------------------------------------------------------------ fixed props inside
   {
+    const castors = (w, d) => {
+      for (const s of [-1, 1]) for (const f of [-1, 1]) S(C(0.035, 0.035, 0.03, 10), mats.rubber, s * w, 0.035, f * d, { rx: Math.PI / 2 });
+    };
     // front jack lying ahead of the car, rear jack behind it
     at(0, 0, -2.2, 0, () => {
       box(0.7, 0.08, 0.16, mats.red, 0, 0.05, 0);
@@ -1202,19 +1245,38 @@ export async function createGarageEngine({
       S(C(0.022, 0.022, 1.2, 10), mats.alu, 0, 0.2, 0.62, { rx: Math.PI / 2 - 0.25 });
       for (const s of [-1, 1]) S(C(0.06, 0.06, 0.05, 14), mats.rubber, s * 0.22, 0.06, 0.05, { rz: Math.PI / 2 });
     });
-    // tool cabinets along the left wall, worktops on top
+    // tool cabinets along the left wall, worktops on top, a run of wall cabinets over them; a red strip
+    // along the top of the run and a blue one under it, lighting the floor
     for (let k = 0; k < 4; k++) {
       at(-GW + 0.36, 0, -2.6 - k * 1.3, Math.PI / 2, () => {
         box(1.22, 0.92, 0.62, mats.cabinet, 0, 0.08, 0);
         box(1.26, 0.04, 0.66, mats.worktop, 0, 1.0, 0);
+        // a dark plinth set back under the drawers, the castors behind it
+        box(1.16, 0.075, 0.02, mats.black, 0, 0.005, 0.25, { cast: false });
         for (let d = 0; d < 5; d++) {
-          box(1.14, 0.012, 0.01, mats.black, 0, 0.22 + d * 0.16, 0.315, { cast: false });
-          box(0.5, 0.025, 0.03, mats.red, 0, 0.27 + d * 0.16, 0.33, { cast: false });
+          box(1.14, 0.012, 0.01, mats.darkSteel, 0, 0.22 + d * 0.16, 0.315, { cast: false });
+          box(0.5, 0.022, 0.03, mats.alu, 0, 0.27 + d * 0.16, 0.33, { cast: false });
           // the drawer's contents written on a label beside its handle
-          box(0.1, 0.035, 0.004, mats.white, -0.42, 0.265 + d * 0.16, 0.317, { cast: false });
+          box(0.1, 0.035, 0.004, mats.navy, -0.42, 0.265 + d * 0.16, 0.317, { cast: false });
         }
         for (const s of [-1, 1]) for (const f of [-1, 1]) S(C(0.04, 0.04, 0.035, 10), mats.rubber, s * 0.5, 0.04, f * 0.22, { rx: Math.PI / 2 });
+        // wall cabinet: two doors with a long handle each, a light under it onto the worktop
+        box(1.28, 0.66, 0.36, mats.cabinet, 0, 2.04, -0.13);
+        box(0.008, 0.62, 0.01, mats.darkSteel, 0, 2.06, 0.05, { cast: false });
+        for (const s of [-1, 1]) box(0.32, 0.018, 0.025, mats.alu, s * 0.3, 2.1, 0.058, { cast: false });
+        box(1.2, 0.012, 0.03, ledStatic, 0, 2.026, 0.0, { cast: false });
       });
+    }
+    {
+      const z0 = -1.95;
+      const z1 = -7.25;
+      // red on the top front edge of the wall cabinets, then on along the bare wall at the same height
+      box(0.025, 0.022, z0 - z1, redStrip, -GW + 0.425, 2.68, (z0 + z1) / 2, { cast: false });
+      box(0.012, 0.022, 1.2, redStrip, -GW + 0.01, 2.68, -1.35, { cast: false });
+      box(0.012, 0.022, z1 + GD - 0.4, redStrip, -GW + 0.01, 2.68, (z1 - GD + 0.4) / 2, { cast: false });
+      box(0.012, 0.022, GD - 1.15, redStrip, GW - 0.01, 2.68, -(GD + 0.35) / 2, { cast: false });
+      // blue under the drawers, just in front of the plinth
+      box(0.02, 0.012, z0 - z1 - 0.1, blueStrip, -GW + 0.645, 0.066, (z0 + z1) / 2, { cast: false });
     }
     // laptop and a small toolbox on the cabinets
     box(0.34, 0.015, 0.24, mats.darkSteel, -GW + 0.45, 1.04, -3.4);
@@ -1257,9 +1319,21 @@ export async function createGarageEngine({
         S(new THREE.CircleGeometry(0.24, 28), mats.black, x, y + th / 2 - 0.004, z, { rx: -Math.PI / 2 });
       }
     });
-    // controller rack for the stacked warmers
-    box(0.5, 1.4, 0.4, mats.cabinet, GW - 0.35, 0, -7.6);
-    for (let k = 0; k < 6; k++) box(0.02, 0.04, 0.12, greenLed, GW - 0.6, 0.3 + k * 0.18, -7.6, { cast: false });
+    // the tyre-blanket controller and air supply: a tall white unit on castors, a dark panel with a
+    // status light for each set, and its air line coiled on hooks on the side
+    at(GW - 0.36, 0, -7.6, -Math.PI / 2, () => {
+      box(0.56, 1.52, 0.46, mats.cabinet, 0, 0.09, 0);
+      box(0.6, 0.04, 0.5, mats.darkSteel, 0, 1.61, 0);
+      box(0.44, 0.92, 0.012, mats.black, 0, 0.5, 0.232, { cast: false });
+      for (let k = 0; k < 6; k++) box(0.12, 0.04, 0.02, greenLed, -0.1, 0.62 + k * 0.12, 0.236, { cast: false });
+      for (let k = 0; k < 6; k++) box(0.14, 0.022, 0.01, mats.darkSteel, 0.1, 0.63 + k * 0.12, 0.24, { cast: false });
+      box(0.5, 0.06, 0.02, redStrip, 0, 1.5, 0.233, { cast: false });
+      castors(0.22, 0.17);
+      for (const [y, r] of [[1.0, 0.15], [1.03, 0.14], [1.06, 0.145]]) {
+        S(new THREE.TorusGeometry(r, 0.012, 6, 28), mats.hose, 0.3, y - r, 0.02, { ry: Math.PI / 2, cast: false });
+      }
+      box(0.04, 0.04, 0.06, mats.steel, 0.3, 0.98, 0.02, { cast: false });
+    });
 
     // engineers' bench along the back wall, facing the data wall, with their chairs
     // Not every screen shows the same page: engineers watch timing, telemetry traces, the track map
@@ -1378,8 +1452,9 @@ export async function createGarageEngine({
         box(w + 0.04, h + 0.04, 0.05, mats.black, 0, -(h + 0.04) / 2, 0);
         S(new THREE.PlaneGeometry(w, h), page, 0, 0, 0.027, { cast: false });
       });
-    monitor(-GW + 0.04, 1.85, -3.25, Math.PI / 2, 0.9, 0.52, teleScreen);
-    monitor(-GW + 0.04, 1.85, -5.85, Math.PI / 2);
+    // (the left pair sit between the worktop and the wall cabinets over it)
+    monitor(-GW + 0.04, 1.72, -3.25, Math.PI / 2, 0.9, 0.52, teleScreen);
+    monitor(-GW + 0.04, 1.72, -5.85, Math.PI / 2);
     monitor(GW - 0.04, 2.35, -3.1, -Math.PI / 2, 0.9, 0.52, mapScreen);
     monitor(GW - 0.04, 2.35, -5.0, -Math.PI / 2);
     monitor(0, 2.55, CAR_Z + 2.86, Math.PI, 0.62, 0.36);
@@ -1431,9 +1506,6 @@ export async function createGarageEngine({
     box(5.2, 0.03, 0.3, mats.black, -2.3, 0, -12.2, { cast: false });
 
     // ---- the working kit round the car: what a real garage is full of during a session
-    const castors = (w, d) => {
-      for (const s of [-1, 1]) for (const f of [-1, 1]) S(C(0.035, 0.035, 0.03, 10), mats.rubber, s * w, 0.035, f * d, { rx: Math.PI / 2 });
-    };
     // a wheel gun on the end of each air line, hanging over its wheel with the socket turned outward
     for (const [x, z] of [[-0.66, CAR_Z + AXLE_Z], [0.66, CAR_Z + AXLE_Z], [-0.66, CAR_Z - AXLE_Z], [0.66, CAR_Z - AXLE_Z]]) {
       at(x, 0, z, x < 0 ? -Math.PI / 2 : Math.PI / 2, () => {
@@ -1475,10 +1547,10 @@ export async function createGarageEngine({
     tube([[3.2, 0.12, CAR_Z - 2.25], [3.05, 0.012, CAR_Z - 3.0], [2.6, 0.012, -11.4], [1.4, 0.012, -13.4], [0.6, 0.012, -14.3], [0.4, 0.5, -14.85]], 0.012, mats.black, 48, { cast: false });
     // the mechanics' tool trolley beside the car
     at(-2.7, 0, CAR_Z + 1.9, 0.2, () => {
-      box(0.8, 0.7, 0.48, mats.red, 0, 0.1, 0);
+      box(0.8, 0.7, 0.48, mats.cabinet, 0, 0.1, 0);
       castors(0.33, 0.18);
       for (let d = 0; d < 4; d++) {
-        box(0.72, 0.008, 0.01, mats.black, 0, 0.25 + d * 0.14, 0.242, { cast: false });
+        box(0.72, 0.008, 0.01, mats.darkSteel, 0, 0.25 + d * 0.14, 0.242, { cast: false });
         box(0.24, 0.018, 0.02, mats.alu, 0, 0.29 + d * 0.14, 0.25, { cast: false });
       }
       box(0.84, 0.04, 0.52, mats.darkSteel, 0, 0.8, 0);
@@ -1525,6 +1597,32 @@ export async function createGarageEngine({
       }
     });
     // (the wing itself, a copy of the car's, is stood on it once the car is built)
+    // two flight cases stacked by the right wall, the lower one on castors: black panels framed in
+    // aluminium edge extrusions, ball corners, recessed latches and handles
+    {
+      const flightCase = (L, H, D) => {
+        box(L - 0.02, H - 0.02, D - 0.02, mats.black, 0, 0.01, 0);
+        for (const sy of [0, H]) {
+          for (const sz of [-1, 1]) box(L, 0.022, 0.022, mats.alu, 0, sy - 0.011, (sz * (D - 0.022)) / 2, { cast: false });
+          for (const sx of [-1, 1]) box(0.022, 0.022, D, mats.alu, (sx * (L - 0.022)) / 2, sy - 0.011, 0, { cast: false });
+        }
+        for (const sx of [-1, 1]) for (const sz of [-1, 1]) box(0.022, H, 0.022, mats.alu, (sx * (L - 0.022)) / 2, 0, (sz * (D - 0.022)) / 2, { cast: false });
+        for (const sx of [-1, 1]) {
+          for (const sz of [-1, 1]) {
+            for (const sy of [0.02, H - 0.02]) S(new THREE.SphereGeometry(0.026, 10, 8), mats.alu, (sx * L) / 2, sy, (sz * D) / 2, { cast: false });
+          }
+          // a latch on the lid seam at each end of the front, a sprung handle in each end panel
+          box(0.07, 0.06, 0.012, mats.alu, sx * L * 0.3, H - 0.16, D / 2, { cast: false });
+          box(0.012, 0.05, 0.14, mats.alu, (sx * L) / 2, H * 0.62, 0, { cast: false });
+        }
+        box(L - 0.06, 0.008, 0.004, mats.alu, 0, H - 0.13, D / 2 - 0.004, { cast: false });
+      };
+      at(GW - 0.42, 0, -10.35, -Math.PI / 2, () => {
+        castors(0.42, 0.2);
+        at(0, 0.07, 0, 0, () => flightCase(1.0, 0.62, 0.56));
+        at(0.04, 0.7, 0, 0.04, () => flightCase(0.86, 0.46, 0.5));
+      });
+    }
     // parts shelving along the left wall: crates, boxed spares and bodywork
     {
       const x = -GW + 0.3;
@@ -1592,6 +1690,31 @@ export async function createGarageEngine({
       const x = sx * (GW - 0.12);
       box(0.2, 0.06, 13.6, mats.steel, x, 3.05, -8.4, { cast: false });
       for (let z = -2.0; z > -15; z -= 1.6) box(0.2, 0.03, 0.03, mats.darkSteel, x, 3.02, z, { cast: false });
+    }
+    // air-conditioning ducts along the ceiling over both side walls: ribbed aluminium flex hung on
+    // straps, capped at the front (clear of the shutter's roll) and running into the back wall
+    {
+      const R = 0.2;
+      const L = GD - 0.92;
+      const ribbed = new THREE.CylinderGeometry(R, R, L, 20, Math.round(L / 0.035));
+      const p = ribbed.attributes.position;
+      for (let k = 0; k < p.count; k++) {
+        const y = p.getY(k);
+        const f = 1 + 0.035 * Math.cos((y / 0.07) * Math.PI * 2);
+        p.setX(k, p.getX(k) * f);
+        p.setZ(k, p.getZ(k) * f);
+      }
+      ribbed.computeVertexNormals();
+      for (const sx of [-1, 1]) {
+        const x = sx * (GW - 0.48);
+        S(ribbed.clone(), mats.alu, x, 4.62, -0.9 - L / 2, { rx: Math.PI / 2, cast: false });
+        for (let z = -1.6; z > -GD + 0.8; z -= 1.8) {
+          S(new THREE.TorusGeometry(R + 0.012, 0.008, 4, 24, Math.PI), mats.darkSteel, x, 4.62, z, { rz: Math.PI, cast: false });
+          S(C(0.006, 0.006, GH - 4.62, 5), mats.darkSteel, x + R + 0.012, (GH + 4.62) / 2, z, { cast: false });
+          S(C(0.006, 0.006, GH - 4.62, 5), mats.darkSteel, x - R - 0.012, (GH + 4.62) / 2, z, { cast: false });
+        }
+      }
+      ribbed.dispose();
     }
     const socketBox = (x, z, ry) =>
       at(x, 0, z, ry, () => {
