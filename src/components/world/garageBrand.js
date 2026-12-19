@@ -1,5 +1,5 @@
-// The team's name for the garage: a fan's homage on an unofficial portfolio. The name is set in the
-// site's own typeface; the team's logo artwork and logotype are not reproduced.
+// The team's name for the garage's signs and screens: a fan's homage on an unofficial portfolio, set
+// in the site's own typeface. The car's livery artwork is drawn in garageLivery.js.
 
 export const BRAND_RED = '#d22a33';
 export const BRAND_YELLOW = '#f2c230';

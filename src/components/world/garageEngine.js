@@ -3216,12 +3216,13 @@ export async function createGarageEngine({
     hemi.intensity = saved.hemi;
     pmrem.dispose();
     disposables.push(carEnv);
+    // satin parts (the black wings, the floor) say how much less of the room they mirror
     car.traverse((o) => {
       if (!o.isMesh) return;
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
         if (!m?.isMeshStandardMaterial) continue;
         m.envMap = carEnv.texture;
-        m.envMapIntensity = CAR_ENV;
+        m.envMapIntensity = CAR_ENV * (m.userData.envScale ?? 1);
       }
     });
   };

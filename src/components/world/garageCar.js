@@ -2,24 +2,39 @@
 // Proportions follow the 2026 cars: 3.4 m wheelbase, 1.9 m wide, 18-inch wheels on narrower tyres,
 // a long low nose on a four-element front wing, downwash sidepods over a deep undercut, a narrow
 // engine cover and a spoon rear wing whose tips roll down into the endplates (no beam wing, as in 2026).
-// Painted after the team's 2026 car (RB22): gloss cobalt blue that deepens where the bodywork turns
-// under, a nose that runs from yellow through orange to a red tip, a yellow-and-orange airbox, red
-// front-wing flaps, black rear wing and halo, and the number in a white roundel on the nose. The team's
-// name goes on the engine cover, nose and endplates (a fan's homage, in the site's typeface; see
-// garageBrand.js) and HOPE77 where the title sponsor would be; the team's logo artwork and the
-// sponsors' names are left off. Bare carbon is a 2x2 twill; the tyres carry their compound's name and
-// the bodywork the high-voltage sign every car has beside the cockpit. The paint's reflections are the
-// garage itself, photographed into it by garageEngine.js. Local axes: +z forward, +y up, the ground at y = 0.
+// Painted after a top-down photo of the team's 2026 car (RB22), with #77 for its number: deep
+// metallic navy that lifts to royal blue where the light catches it, a yellow nose tip edged in red
+// and white, partners' marks down the nose, the number in blocks inside a white ring, TAG Heuer,
+// ORACLE and the full logo ahead of the cockpit, VISA, Rokt and Ford on the sidepods, the sun round
+// the airbox with a figure on its top, a charging bull on each side of the engine cover, the wordmark
+// along the sidepod shoulders and across the black front wing, Gate across the black rear wing, a black
+// halo and floor. The artwork is drawn in garageLivery.js. Bare carbon is a 2x2 twill; the tyres carry
+// their compound's name and the bodywork the high-voltage sign every car has beside the cockpit. The
+// paint's reflections are the garage itself, photographed into it by garageEngine.js. Local axes: +z
+// forward, +y up, the ground at y = 0.
 
 import * as THREE from 'three/webgpu';
-import { drawTeamName } from './garageBrand';
+import {
+  drawAirboxFigure,
+  drawBlockNumber,
+  drawBull,
+  drawFordOval,
+  drawGate,
+  drawOracle,
+  drawRokt,
+  drawScriptName,
+  drawTag,
+  drawTeamLogo,
+  drawVisa,
+  drawWordmark
+} from './garageLivery';
 
-const BLUE = '#192670'; // gloss cobalt, the car's main colour
-const BLUE_DEEP = '#0a1033'; // where the bodywork turns under, out of the light
-const BLUE_LIGHT = '#22389a'; // upper surfaces facing the sky
+const BLUE = '#101a5a'; // metallic navy, the car's main colour
+const BLUE_DEEP = '#05081f'; // where the bodywork turns under, out of the light
+const BLUE_LIGHT = '#1b2d96'; // upper surfaces facing the sky: the royal blue the light brings up
 const RED = '#d22a33';
-const YELLOW = '#f5c22b';
-const ORANGE = '#ee7a1e';
+const YELLOW = '#f6c11e';
+const ORANGE = '#ec8a1a';
 const GLOSS_BLACK = '#0c0d10';
 const UP = new THREE.Vector3(0, 1, 0);
 /** Front and rear axles stand this far ahead of and behind the car's middle (half the wheelbase). */
@@ -123,9 +138,10 @@ function monotone(xs, ys) {
 // ck 1 where the cockpit is open.
 const BODY = [
   // z      m      b      u      lo     hi     p      s      top    ck
-  [2.935, 0.022, 0.105, 0.02, 0.12, 0.14, 0.022, 0.15, 0.16, 0],
-  [2.88, 0.055, 0.095, 0.05, 0.115, 0.16, 0.055, 0.18, 0.205, 0],
-  [2.72, 0.088, 0.105, 0.078, 0.13, 0.205, 0.088, 0.235, 0.265, 0],
+  // the nose ends blunt and broad over the wing, as the 2026 noses do, not in a point
+  [2.935, 0.055, 0.1, 0.05, 0.115, 0.135, 0.055, 0.145, 0.155, 0],
+  [2.88, 0.078, 0.092, 0.07, 0.115, 0.16, 0.078, 0.18, 0.2, 0],
+  [2.72, 0.1, 0.1, 0.09, 0.13, 0.205, 0.1, 0.235, 0.262, 0],
   [2.4, 0.13, 0.125, 0.112, 0.16, 0.27, 0.13, 0.305, 0.35, 0],
   [2.0, 0.178, 0.13, 0.155, 0.19, 0.34, 0.178, 0.385, 0.44, 0],
   [1.6, 0.222, 0.125, 0.195, 0.21, 0.41, 0.222, 0.46, 0.525, 0],
@@ -240,9 +256,12 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
 
   // gloss paint under a hard clear coat: the sharp reflections are the clear coat's, the colour coat
   // beneath it only softly sheened
-  const paint = (color, roughness = 0.42) =>
-    new THREE.MeshPhysicalMaterial({ color, roughness, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05 });
-  const blue = paint(BLUE);
+  const paint = (color, roughness = 0.42, metalness = 0) =>
+    new THREE.MeshPhysicalMaterial({ color, roughness, metalness, clearcoat: 1, clearcoatRoughness: 0.05 });
+  // the team's blue is a metallic: its flake tints what the paint reflects, so it reads deep navy
+  // except where the light catches it
+  const METALLIC = 0.45;
+  const blue = paint(BLUE, 0.34, METALLIC);
   const glossBlack = paint(GLOSS_BLACK, 0.38);
   // carbon fibre: a 2x2 twill of flat tows, each a little brighter along its middle, the tows running
   // across a shade lighter than those running along, as bare carbon looks under its resin. (Telling the
@@ -404,11 +423,38 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
     draw(g, w, h);
     return { w, h, data: g.getImageData(0, 0, w, h).data };
   };
-  /** Index of the decal pixel at (u, v), or -1 outside it or where it is clear. */
+  const smp = [0, 0, 0, 0];
+  /** The decal's colour and cover at (u, v), filtered between its four nearest pixels; no cover outside it. */
   const sampleDecal = (d, u, v) => {
-    if (u < 0 || u >= 1 || v < 0 || v >= 1) return -1;
-    const i = (Math.floor(v * d.h) * d.w + Math.floor(u * d.w)) * 4;
-    return d.data[i + 3] ? i : -1;
+    smp[3] = 0;
+    if (u < 0 || u >= 1 || v < 0 || v >= 1) return smp;
+    const fx = u * d.w - 0.5;
+    const fy = v * d.h - 0.5;
+    const x0 = Math.floor(fx);
+    const y0 = Math.floor(fy);
+    const ax = fx - x0;
+    const ay = fy - y0;
+    let r = 0;
+    let gr = 0;
+    let b = 0;
+    let a = 0;
+    for (let j = 0; j < 2; j++) {
+      for (let i = 0; i < 2; i++) {
+        const o = (clamp(y0 + j, 0, d.h - 1) * d.w + clamp(x0 + i, 0, d.w - 1)) * 4;
+        const k = d.data[o + 3] * (i ? ax : 1 - ax) * (j ? ay : 1 - ay);
+        r += d.data[o] * k;
+        gr += d.data[o + 1] * k;
+        b += d.data[o + 2] * k;
+        a += k;
+      }
+    }
+    if (a > 0) {
+      smp[0] = r / a;
+      smp[1] = gr / a;
+      smp[2] = b / a;
+    }
+    smp[3] = a / 255;
+    return smp;
   };
   const hex = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   const C_BLUE = hex(BLUE);
@@ -417,6 +463,7 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
   const C_RED = hex(RED);
   const C_YELLOW = hex(YELLOW);
   const C_ORANGE = hex(ORANGE);
+  const C_WHITE = [236, 238, 240];
   const C_CARBON = [20, 22, 26];
   const C_INLET = [6, 7, 9];
   const C_PAD = [28, 30, 34];
@@ -424,26 +471,61 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
 
   /** Paints the livery texture: every texel is a point on the body, coloured by where it is. */
   const repaint = () => {
-    const num = decal('77', 256, 160, { size: 136, stroke: RED });
+    // Each decal is drawn at about twice the texel density it lands on. Which way each reads is set
+    // where it is placed below: from in front, from behind, from beside the car or from above.
     const word = decal('HOPE77', 640, 112, { size: 92, italic: false });
-    const logo = decalOf(512, 192, (g, w, h) => drawTeamName(g, w / 2, h / 2, 92, RED, font, { sub: 'RACING', subColor: '#ffffff', outline: '#ffffff' }));
-    const noseWord = decalOf(512, 112, (g, w, h) => drawTeamName(g, w / 2, h / 2, 74, RED, font, { outline: '#ffffff' }));
-    // the race number in a white roundel with a red rim, on top of the nose
+    const noseWord = decalOf(512, 112, (g, w, h) => drawWordmark(g, w / 2, h / 2, 76, RED, font, { outline: '#ffffff' }));
+    // along each sidepod's shoulder beside the engine cover, reading from that side of the car
+    const podWord = decalOf(512, 112, (g, w, h) => drawWordmark(g, w / 2, h / 2, 84, RED, font, { outline: '#ffffff' }));
+    // the race number on top of the nose: red blocks keylined in white, inside a white ring on the navy
     const roundel = decalOf(256, 256, (g, w, h) => {
-      g.fillStyle = RED;
+      g.fillStyle = '#ffffff';
       g.beginPath();
       g.arc(w / 2, h / 2, w / 2 - 2, 0, Math.PI * 2);
       g.fill();
+      g.fillStyle = BLUE_DEEP;
+      g.beginPath();
+      g.arc(w / 2, h / 2, w / 2 - 9, 0, Math.PI * 2);
+      g.fill();
+      drawBlockNumber(g, '77', w / 2, h / 2, h * 0.4, { fill: RED, outline: '#ffffff' });
+    });
+    // the partners' small marks stacked down the nose ahead of the number, each across the nose
+    const noseMarks = decalOf(256, 512, (g, w, h) => {
+      const step = h / 8;
+      const y = (k) => step * (k + 0.5);
+      drawVisa(g, w / 2, y(0), 34, '#ffffff', font);
+      drawGate(g, w / 2, y(1), 30, '#ffffff', font);
+      drawOracle(g, w / 2, y(2), 24, '#ffffff', font);
+      drawRokt(g, w / 2, y(3), 32, '#ffffff', font);
+      drawScriptName(g, w / 2, y(4), 36, '#ffffff');
+      drawVisa(g, w / 2, y(5), 28, '#ffffff', font);
+      drawGate(g, w / 2, y(6), 26, '#ffffff', font);
+      drawRokt(g, w / 2, y(7), 28, '#ffffff', font);
+    });
+    const tag = decalOf(256, 256, (g, w, h) => drawTag(g, w / 2, h / 2, h * 0.9, font));
+    const oracle = decalOf(512, 160, (g, w, h) => drawOracle(g, w / 2, h / 2, 68, '#ffffff', font));
+    // ahead of the cockpit: the full logo read from the driver's seat, a small white roundel beside it
+    const chassisLogo = decalOf(512, 512, (g, w, h) => {
+      drawTeamLogo(g, w / 2, h * 0.56, w * 0.78, font);
       g.fillStyle = '#ffffff';
       g.beginPath();
-      g.arc(w / 2, h / 2, w / 2 - 16, 0, Math.PI * 2);
+      g.arc(w * 0.13, h * 0.12, w * 0.075, 0, Math.PI * 2);
       g.fill();
-      g.fillStyle = BLUE_DEEP;
-      g.font = `italic 800 ${w * 0.5}px ${font}`;
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText('77', w / 2 - 4, h / 2 + w * 0.03);
+      g.save();
+      g.beginPath();
+      g.arc(w * 0.13, h * 0.12, w * 0.062, 0, Math.PI * 2);
+      g.clip();
+      g.fillStyle = YELLOW;
+      g.fillRect(0, h * 0.12, w * 0.3, h * 0.1);
+      drawBull(g, w * 0.13, h * 0.105, w * 0.12, { fill: RED });
+      g.restore();
     });
+    // one charging bull on each side of the engine cover, its back along the spine, its head at the sun
+    const bull = decalOf(512, 256, (g, w, h) => drawBull(g, w / 2, h / 2 + 2, w * 0.95, { outline: '#ffffff', line: 0.028 }));
+    const fordOval = decalOf(160, 128, (g, w, h) => drawFordOval(g, w / 2, h / 2, w * 0.9));
+    const rokt = decalOf(384, 160, (g, w, h) => drawRokt(g, w / 2, h / 2, 96, '#ffffff', font));
+    const visa = decalOf(384, 128, (g, w, h) => drawVisa(g, w / 2, h / 2, 92, '#ffffff', font));
+    const ford = decalOf(256, 256, (g, w, h) => drawScriptName(g, w / 2, h / 2, 104, '#ffffff'));
     // the high-voltage warning every car carries beside the cockpit: a black bolt in a yellow triangle
     const hazard = decalOf(128, 112, (g, w, h) => {
       const tri = (inset) => {
@@ -479,23 +561,33 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
     for (let c = 0; c < TW; c++) {
       const z = Z_FRONT - ((c + 0.5) / TW) * (Z_FRONT - Z_BACK);
       const sec = sectionAt(z);
-      const ck = clamp(bodyParams(z).ck, 0, 1);
+      const bp = bodyParams(z);
+      const ck = clamp(bp.ck, 0, 1);
       for (let r = 0; r < TH; r++) {
         const { side, t, pw } = rows[r];
         profilePoint(sec, pw, pt);
         const y = pt[1];
         const nx = pt[2];
         const ny = pt[3];
-        // gloss cobalt, deepening to near black-blue as the surface turns away from the sky
+        // metallic navy, near black-blue as the surface turns away from the sky, royal blue facing it
         let col = mixC(C_DEEP, C_BLUE, smooth(-0.55, 0.2, ny));
-        col = mixC(col, C_LIGHT, smooth(0.45, 0.95, ny) * 0.8);
-        // the nose: yellow on top behind the tip, running through orange to a red tip
-        if (t > 2.6 && z > 2.16) {
-          const topK = smooth(0.05, 0.45, ny) * smooth(2.16, 2.3, z);
-          const sun = z > 2.84 ? C_RED : z > 2.5 ? mixC(C_ORANGE, C_RED, smooth(2.7, 2.84, z)) : mixC(C_YELLOW, C_ORANGE, smooth(2.32, 2.6, z));
-          col = mixC(col, sun, z > 2.86 ? 1 : topK);
+        col = mixC(col, C_LIGHT, smooth(0.5, 0.97, ny) * 0.75);
+        // a yellow, a shade warmer where it turns down out of the light
+        const yellow = mixC(mixC(C_ORANGE, C_YELLOW, 0.45), C_YELLOW, smooth(-0.4, 0.6, ny));
+        // the nose tip is yellow, edged in red and then a fine white line where it meets the blue
+        if (t > 2.4 && z > 2.37) {
+          col = mixC(col, C_WHITE, smooth(2.37, 2.374, z));
+          col = mixC(col, C_RED, smooth(2.382, 2.386, z));
+          col = mixC(col, yellow, smooth(2.414, 2.42, z));
         }
-        if (t < 2.4) col = C_CARBON; // underside and the floor of the undercut: bare carbon
+        // the sun: round the airbox the engine cover turns yellow, in a disc about as wide as the cover
+        if (ck < 0.5 && t > 5 && z < -0.3) {
+          const d = Math.hypot(pt[0] / 0.27, (z + 0.66) / 0.3);
+          col = mixC(col, yellow, (1 - smooth(0.95, 1.0, d)) * smooth(0.15, 0.45, ny));
+        }
+        // underside and the floor of the undercut: bare carbon behind the front bulkhead (the nose is
+        // painted all round)
+        if (t < 2.4 && z < 1.2) col = C_CARBON;
         // sidepod inlet: the forward face of each pod is open
         if (z < 0.803 && z > 0.742 && t > 3.6 && t < 7.4) col = C_INLET;
         // cockpit: dark inside, a padded rim
@@ -506,35 +598,50 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
         let rr = col[0];
         let gg = col[1];
         let bb = col[2];
-        // decals: the number in its roundel on the nose and at the back of the engine cover, the
-        // team's name on the engine cover and the nose, HOPE77 large across the sidepods
-        let di = -1;
-        let dc = null;
-        if (ny > 0.5 && z < 2.1 && z > 1.92) {
-          dc = roundel;
-          // reads from in front of the car: +x to the right, the tops of the digits toward the cockpit
-          di = sampleDecal(roundel, (0.09 + side * pt[0]) / 0.18, (z - 1.92) / 0.18);
-        } else if (nx > 0.3 && z < -0.62 && z > -1.34 && t > 6.3) {
-          dc = logo;
-          di = sampleDecal(logo, side > 0 ? (-0.62 - z) / 0.72 : (z + 1.34) / 0.72, (0.65 - y) / 0.27);
-        } else if (nx > 0.3 && z < -1.46 && z > -1.76 && t > 6.0) {
-          dc = num;
-          di = sampleDecal(num, side > 0 ? (-1.46 - z) / 0.3 : (z + 1.76) / 0.3, (0.45 - y) / 0.13);
-        } else if (nx > 0.5 && z < 2.62 && z > 2.22 && t > 3) {
-          dc = noseWord;
-          di = sampleDecal(noseWord, side > 0 ? (2.62 - z) / 0.4 : (z - 2.22) / 0.4, (0.27 - y) / 0.09);
+        // decals, laid as the photo from above shows them. x is across the car (+x its left), ax the
+        // distance from the middle. "From in front": +x to the right, the tops of the letters toward
+        // the back. "From behind": the reverse. "From beside": front to back on the left, back to front
+        // on the right, the tops toward the middle. "From above": front to back, the tops toward -x.
+        const x = side * pt[0];
+        const ax = pt[0];
+        let s = null;
+        if (ny > 0.5 && z < 1.94 && z > 1.76) {
+          s = sampleDecal(roundel, (x + 0.09) / 0.18, (z - 1.76) / 0.18); // from in front
+        } else if (ny > 0.4 && z < 2.37 && z > 1.97 && ax < 0.1) {
+          s = sampleDecal(noseMarks, (x + 0.1) / 0.2, (z - 1.97) / 0.4); // from in front
+        } else if (ny > 0.5 && z < 1.64 && z > 1.4 && ax < 0.12) {
+          s = sampleDecal(tag, (x + 0.12) / 0.24, (z - 1.4) / 0.24); // from in front, its point forward
+        } else if (ny > 0.5 && z < 1.36 && z > 1.22 && ax < 0.22) {
+          s = sampleDecal(oracle, (x + 0.22) / 0.44, (z - 1.22) / 0.14); // from in front
+        } else if (ny > 0.45 && z < 1.21 && z > 0.72 && ax < 0.24) {
+          s = sampleDecal(chassisLogo, (0.24 - x) / 0.48, (1.21 - z) / 0.49); // from behind
+        } else if (ck < 0.5 && t > 4 && z < -0.95 && z > -2.03 && Math.hypot(ax, bp.top - y) < 0.46) {
+          // head forward, back along the spine, legs down the cover's flank toward the sidepod, laid
+          // out by distance over the surface from the spine so it keeps its shape seen from the side;
+          // from above it foreshortens as in the photo. The two sides mirror each other.
+          s = sampleDecal(bull, (z + 2.03) / 1.08, (Math.hypot(ax, bp.top - y) - 0.035) / 0.42);
+        } else if (ny > 0.3 && t > 5 && z < -0.41 && z > -0.99 && ax > 0.33 && ax < 0.47) {
+          s = sampleDecal(podWord, side > 0 ? (-0.41 - z) / 0.58 : (z + 0.99) / 0.58, (ax - 0.33) / 0.14); // from beside
+        } else if (ny > 0.3 && t > 5 && z < -0.29 && z > -0.4 && ax > 0.33 && ax < 0.45) {
+          s = sampleDecal(fordOval, side > 0 ? (-0.29 - z) / 0.11 : (z + 0.4) / 0.11, (ax - 0.33) / 0.12); // from beside
+        } else if (ny > 0.5 && z < 0.16 && z > -0.18 && ax > 0.53 && ax < 0.68) {
+          s = sampleDecal(rokt, side > 0 ? (0.16 - z) / 0.34 : (z + 0.18) / 0.34, (ax - 0.53) / 0.15); // from beside
+        } else if (ny > 0.5 && z < 0.34 && z > -0.04 && ax > 0.38 && ax < 0.5) {
+          s = sampleDecal(visa, (0.34 - z) / 0.38, (x - (side > 0 ? 0.38 : -0.5)) / 0.12); // from above
+        } else if (ny > 0.5 && z < 0.52 && z > 0.3 && ax > 0.58 && ax < 0.8) {
+          // across the sidepod top behind the mirror, reading toward the car's right, the tops forward
+          s = sampleDecal(ford, ((side > 0 ? 0.8 : -0.58) - x) / 0.22, (0.52 - z) / 0.22);
+        } else if (nx > 0.5 && z < 2.36 && z > 1.96 && t > 3) {
+          s = sampleDecal(noseWord, side > 0 ? (2.36 - z) / 0.4 : (z - 1.96) / 0.4, (0.31 - y) / 0.09);
         } else if (nx > 0.55 && z < 0.68 && z > 0.56 && y > 0.42 && y < 0.53) {
-          dc = hazard;
-          di = sampleDecal(hazard, side > 0 ? (0.68 - z) / 0.12 : (z - 0.56) / 0.12, (0.53 - y) / 0.11);
+          s = sampleDecal(hazard, side > 0 ? (0.68 - z) / 0.12 : (z - 0.56) / 0.12, (0.53 - y) / 0.11);
         } else if (nx > 0.55 && z < 0.5 && z > -0.5) {
-          dc = word;
-          di = sampleDecal(word, side > 0 ? (0.5 - z) / 1.0 : (z + 0.5) / 1.0, (0.525 - y) / 0.175);
+          s = sampleDecal(word, side > 0 ? (0.5 - z) / 1.0 : (z + 0.5) / 1.0, (0.525 - y) / 0.175);
         }
-        if (di >= 0) {
-          const k = dc.data[di + 3] / 255;
-          rr += (dc.data[di] - rr) * k;
-          gg += (dc.data[di + 1] - gg) * k;
-          bb += (dc.data[di + 2] - bb) * k;
+        if (s && s[3] > 0) {
+          rr += (s[0] - rr) * s[3];
+          gg += (s[1] - gg) * s[3];
+          bb += (s[2] - bb) * s[3];
         }
         // shut lines between the panels
         if (Math.abs(z - 1.0) < 0.003 || (Math.abs(z + 0.64) < 0.003 && t > 6) || (Math.abs(z + 1.52) < 0.003 && t > 5)) {
@@ -602,46 +709,90 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
       const c = pos.length / 3;
       pos.push(cx / R, cy / R, zs[row]);
       uv.push(front ? 0 : 1, 0.25);
-      for (let k = 0; k < R - 1; k++) idx.push(...(front ? [c, base + k + 1, base + k] : [c, base + k, base + k + 1]));
+      // the ring runs anticlockwise seen from in front, so the front cap keeps its order and faces forward
+      for (let k = 0; k < R - 1; k++) idx.push(...(front ? [c, base + k, base + k + 1] : [c, base + k + 1, base + k]));
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     geo.setIndex(idx);
     geo.computeVertexNormals();
-    const mat = paint('#ffffff');
+    const mat = paint('#ffffff', 0.34, METALLIC);
     mat.map = liveryTex;
     add(geo, mat);
   }
 
-  // airbox over the driver's head, its intake and the camera pod on top. Its crown is yellow, ringed in
-  // orange, fading into the blue down its flanks and along the engine cover
+  // airbox over the driver's head, its intake and the camera pod on top: yellow where it rises out of
+  // the yellow patch, red along its top behind that, as the spine is
   {
-    const airMat = paint('#ffffff');
+    const airMat = paint('#ffffff', 0.34, METALLIC);
     airMat.vertexColors = true;
     const cBlue = new THREE.Color(BLUE);
-    const cOrange = new THREE.Color(ORANGE);
+    const cRed = new THREE.Color(RED);
     const cYellow = new THREE.Color(YELLOW);
     const out = new THREE.Color();
     const airColor = (y, z) => {
-      const back = smooth(-1.2, -0.8, z);
-      out.copy(cBlue).lerp(cOrange, smooth(0.74, 0.8, y) * back);
-      return out.lerp(cYellow, smooth(0.8, 0.88, y) * back);
+      out.copy(cYellow).lerp(cRed, smooth(-0.88, -0.98, z));
+      // low down its flanks, behind the patch, it is the body's blue
+      return out.lerp(cBlue, (1 - smooth(0.6, 0.68, y)) * smooth(-0.9, -1.0, z));
     };
-    pod(
-      [
-        [-0.31, 0.105, 0.66, 0.92],
-        [-0.42, 0.13, 0.66, 0.965],
-        [-0.62, 0.125, 0.66, 0.95],
-        [-0.95, 0.1, 0.64, 0.86],
-        [-1.35, 0.06, 0.58, 0.7],
-        [-1.75, 0.025, 0.47, 0.52]
-      ],
-      airMat,
-      { colorAt: airColor }
-    );
+    const AIRBOX = [
+      [-0.31, 0.105, 0.66, 0.92],
+      [-0.42, 0.13, 0.66, 0.965],
+      [-0.62, 0.125, 0.66, 0.95],
+      [-0.95, 0.1, 0.64, 0.86],
+      [-1.35, 0.06, 0.58, 0.7],
+      [-1.75, 0.025, 0.47, 0.52]
+    ];
+    pod(AIRBOX, airMat, { colorAt: airColor });
     add(new THREE.CircleGeometry(1, 28).scale(0.072, 0.1, 1), black, 0, 0.805, -0.306);
-    add(new THREE.BoxGeometry(0.075, 0.04, 0.16), black, 0, 0.99, -0.47);
+    /** Height of the airbox's top at (x, z), from its sections as pod() lofts them. */
+    const airTop = (x, z) => {
+      let i = 0;
+      while (i < AIRBOX.length - 2 && z < AIRBOX[i + 1][0]) i++;
+      const f = clamp((AIRBOX[i][0] - z) / (AIRBOX[i][0] - AIRBOX[i + 1][0]), 0, 1);
+      const w8 = crw(f);
+      const row = [0, 1, 2, 3].map((j) => {
+        const p = (k) => AIRBOX[clamp(i + k, 0, AIRBOX.length - 1)][j];
+        return w8[0] * p(-1) + w8[1] * p(0) + w8[2] * p(1) + w8[3] * p(2);
+      });
+      const [, w, b, t] = row;
+      const c = Math.min(1, Math.abs(x) / w) ** (1 / 0.55);
+      return (b + t) / 2 + Math.sqrt(Math.max(0, 1 - c * c)) ** 0.55 * ((t - b) / 2);
+    };
+    // the figure painted over the airbox's top, on a thin shell of its own just above the paint: a
+    // block head in profile looking forward, the top of its head toward the car's right
+    {
+      const [cv, g] = makeCanvas(256, 256);
+      g.translate(0, 256);
+      g.scale(1, -1);
+      drawAirboxFigure(g, 128, 128, 236);
+      const mat = new THREE.MeshStandardMaterial({
+        map: toTexture(cv, { repeat: false }),
+        transparent: true,
+        depthWrite: false,
+        roughness: 0.4,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -4
+      });
+      const Z0 = -0.36;
+      const Z1 = -0.62;
+      const HW = 0.112;
+      const geo = new THREE.PlaneGeometry(1, 1, 10, 10);
+      const p = geo.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const u = p.getX(i) + 0.5;
+        const v = p.getY(i) + 0.5;
+        const x = -HW + 2 * HW * v;
+        const z = Z1 + (Z0 - Z1) * u;
+        p.setXYZ(i, x, airTop(x, z) + 0.003, z);
+      }
+      geo.computeVertexNormals();
+      add(geo, mat).castShadow = false;
+    }
+    // the onboard camera on top, black, at the figure's crown
+    add(new THREE.BoxGeometry(0.06, 0.035, 0.15), black, -0.085, airTop(-0.085, -0.54) + 0.015, -0.54);
   }
 
   // engine-cover fin
@@ -693,15 +844,17 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
       if (z > 0.7) p.setY(k, p.getY(k) + smooth(0.7, 1.38, z) * 0.085);
     }
     geo.computeVertexNormals();
+    // the floor is black: satin carbon, darker than the gloss parts above it
     const floorMat = new THREE.MeshPhysicalMaterial({
       color: '#ffffff',
       map: carbonTex,
-      roughness: 0.55,
+      roughness: 0.7,
       metalness: 0.1,
-      clearcoat: 0.25,
-      clearcoatRoughness: 0.5
+      clearcoat: 0.1,
+      clearcoatRoughness: 0.6
     });
-    floorMat.color.setScalar(0.55);
+    floorMat.color.setScalar(0.22);
+    floorMat.userData.envScale = 0.35;
     add(geo, floorMat, 0, 0.06, 0);
     // edge wing curling up along each side of the floor
     for (const s of [-1, 1]) {
@@ -717,7 +870,7 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
   /** The wordmark printed on a flat panel, facing outward from the car's side s at (x, y, z). */
   const wordTex = (() => {
     const [cv, g] = makeCanvas(512, 112);
-    drawTeamName(g, 256, 58, 80, '#ffffff', font);
+    drawOracle(g, 256, 56, 64, '#ffffff', font);
     return toTexture(cv, { repeat: false });
   })();
   const wordMat = new THREE.MeshStandardMaterial({ map: wordTex, transparent: true, roughness: 0.5, depthWrite: false });
@@ -735,8 +888,10 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
   /**
    * One wing element through span stations: fn(s) for s in 0..1 gives the leading edge {x, y, z},
    * chord, pitch (trailing edge up), roll (about the chord, to turn a tip down into an endplate) and colour.
+   * With plan, the element is painted from a texture laid flat over the wing as seen from above:
+   * plan(x, z) gives the texture coordinates of that point.
    */
-  const wing = (count, fn) => {
+  const wing = (count, fn, { mat = wingMat, plan = null } = {}) => {
     const n = AIRFOIL.length;
     const pos = [];
     const col = [];
@@ -786,23 +941,95 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    if (plan) {
+      const uv = [];
+      for (let k = 0; k < pos.length; k += 3) uv.push(...plan(pos[k], pos[k + 2]));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    }
     geo.setIndex(idx);
     geo.computeVertexNormals();
-    return add(geo, wingMat);
+    return add(geo, mat);
   };
+  // the wings are satin carbon under a thin lacquer: dark, not the mirror the bodywork is
   const wingMat = new THREE.MeshPhysicalMaterial({
     color: '#ffffff',
     vertexColors: true,
-    roughness: 0.42,
+    roughness: 0.5,
     metalness: 0,
-    clearcoat: 1,
-    clearcoatRoughness: 0.06,
+    clearcoat: 0.5,
+    clearcoatRoughness: 0.3,
     side: THREE.DoubleSide
   });
+  // the garage mirrors in it at a third of the strength it does in the paint (see garageEngine.js)
+  wingMat.userData.envScale = 0.35;
 
-  // front wing: main plane across the full width, three flaps each side that rise into the endplates.
-  // Blue main plane and first flap, the upper two flaps red, blue again where they meet the endplates.
-  // Its pieces are handed back too, so the garage can stand a spare one on a trolley.
+  // Both wings are black, their lettering painted on from above. Front: x from -1 at the canvas's left
+  // to 1, the back at the top, so the wordmark reads from in front of the car, Red on its right and
+  // Bull on its left of the nose, on the main plane in front of the flaps so no flap repeats it
+  // through the slots; VISA on the flaps behind it. Rear: x from 0.56 at the left to -0.56, the front
+  // at the top; Gate is drawn turned half round, so it too reads from in front, as in the photo.
+  const FW = { z0: 2.6, z1: 3.01 };
+  const RW = { x: 0.56, z0: -2.7, z1: -2.2 };
+  const [fwCanvas, fwg] = makeCanvas(2048, 416);
+  const [rwCanvas, rwg] = makeCanvas(1024, 512);
+  const planMat = (canvas) => {
+    const tex = toTexture(canvas, { repeat: false });
+    tex.anisotropy = 8;
+    const m = wingMat.clone();
+    m.vertexColors = false;
+    m.map = tex;
+    return m;
+  };
+  const fwMat = planMat(fwCanvas);
+  const rwMat = planMat(rwCanvas);
+  const fwPlan = (x, z) => [(x + 1) / 2, 1 - (z - FW.z0) / (FW.z1 - FW.z0)];
+  const rwPlan = (x, z) => [(RW.x - x) / (2 * RW.x), 1 - (RW.z1 - z) / (RW.z1 - RW.z0)];
+  const paintWings = () => {
+    {
+      const W = fwCanvas.width;
+      const H = fwCanvas.height;
+      const X = (x) => ((x + 1) / 2) * W;
+      const Y = (z) => ((z - FW.z0) / (FW.z1 - FW.z0)) * H;
+      fwg.fillStyle = GLOSS_BLACK;
+      fwg.fillRect(0, 0, W, H);
+      // a blue edge where each element meets its endplate
+      fwg.fillStyle = BLUE;
+      fwg.fillRect(0, 0, X(-0.945), H);
+      fwg.fillRect(X(0.945), 0, W - X(0.945), H);
+      // letters near a quarter of a metre tall over the main plane the flaps leave open, clear of the
+      // nose and the endplates; both words share one width scale so their letters match
+      const px = (Y(2.95) - Y(2.72)) / 0.76;
+      fwg.font = `900 ${px}px ${font}`;
+      const fit = Math.min(1, (X(0.8) - X(0)) / fwg.measureText('Bull').width);
+      for (const [text, x] of [['Red', -0.44], ['Bull', 0.48]]) drawWordmark(fwg, X(x), Y(2.835), px, RED, font, { text, outline: '#ffffff', width: fit });
+      // VISA in white on the flaps, outboard
+      const vpx = (Y(2.695) - Y(2.605)) / 0.74;
+      for (const x of [-0.7, 0.7]) drawVisa(fwg, X(x), Y(2.65), vpx, '#ffffff', font);
+      fwMat.map.needsUpdate = true;
+    }
+    {
+      const W = rwCanvas.width;
+      const H = rwCanvas.height;
+      const X = (x) => ((RW.x - x) / (2 * RW.x)) * W;
+      const Y = (z) => ((RW.z1 - z) / (RW.z1 - RW.z0)) * H;
+      rwg.fillStyle = GLOSS_BLACK;
+      rwg.fillRect(0, 0, W, H);
+      const px = (Y(-2.46) - Y(-2.28)) / 0.74;
+      rwg.save();
+      rwg.translate(X(0), Y(-2.37));
+      rwg.rotate(Math.PI);
+      // a texel spans more of the wing across than along it: draw the letters narrower to match
+      rwg.scale(((W / (2 * RW.x)) / (H / (RW.z1 - RW.z0))), 1);
+      drawGate(rwg, 0, 0, px, '#ffffff', font);
+      rwg.restore();
+      rwMat.map.needsUpdate = true;
+    }
+  };
+  paintWings();
+
+  // front wing: main plane across the full width, three flaps each side that rise into the endplates,
+  // all black, the wordmark on the main plane and VISA on the flaps, blue where they meet the black
+  // endplates. Its pieces are handed back too, so the garage can stand a spare one on a trolley.
   const wingFrom = body.children.length;
   {
     const main = (ax) => ({
@@ -811,10 +1038,11 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
       chord: 0.3 - 0.04 * (ax / 0.985),
       pitch: 0.06 + 0.1 * smooth(0.25, 0.985, ax)
     });
+    const front = { mat: fwMat, plan: fwPlan };
     wing(lite ? 32 : 56, (s) => {
       const x = -0.985 + 1.97 * s;
-      return { x, ...main(Math.abs(x)), color: BLUE };
-    });
+      return { x, ...main(Math.abs(x)), color: '#ffffff' };
+    }, front);
     const CH = [0.16, 0.13, 0.11];
     const PI = [0.22, 0.38, 0.52];
     for (const side of [-1, 1]) {
@@ -832,9 +1060,8 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
             };
           }
           const rise = smooth(0.45, 0.97, ax) ** 1.5 * (0.02 + 0.012 * k);
-          const color = k === 0 || ax > 0.9 ? BLUE : RED;
-          return { x: side * ax, ...el, y: el.y + rise, color };
-        });
+          return { x: side * ax, ...el, y: el.y + rise, color: '#ffffff' };
+        }, front);
       }
       // endplate, curved at the front and lower at the back
       const plate = new THREE.Shape();
@@ -845,7 +1072,7 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
       plate.quadraticCurveTo(-3.0, 0.2, -2.98, 0.05);
       const pg = new THREE.ExtrudeGeometry(plate, { depth: 0.008, bevelEnabled: false, curveSegments: 12 }).rotateY(Math.PI / 2);
       // shape x is minus z, so after the quarter turn the plate lies along the car at x = 0..0.012
-      add(pg, blue, side * 0.985 - 0.004, 0, 0);
+      add(pg, glossBlack, side * 0.985 - 0.004, 0, 0);
       printWord(side, 0.985 + 0.006, 0.17, 2.7, 0.3);
     }
   }
@@ -853,8 +1080,8 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
   const frontWing = body.children.slice(wingFrom);
 
   // rear wing: spoon main plane and the flap above it, both rolling down into the endplates (the 2026
-  // rules dropped the beam wing below them). Gloss black elements, blue where they roll into the
-  // blue endplates.
+  // rules dropped the beam wing below them). Gloss black elements and endplates, Gate in white across
+  // the main plane, ORACLE on the endplates.
   {
     const rolled = (q, flat, R, y0, curve) => {
       // q in -1..1 across the span: the middle 80% is flat, the ends roll down through a quarter turn
@@ -870,14 +1097,14 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
     wing(lite ? 32 : 56, (s) => {
       const q = -1 + 2 * s;
       const r = rolled(q, 0.43, 0.09, 0.8, 0.035);
-      return { ...r, z: -2.24, chord: 0.3, pitch: 0.22, color: Math.abs(q) > 0.82 ? BLUE : GLOSS_BLACK };
-    });
+      return { ...r, z: -2.24, chord: 0.3, pitch: 0.22, color: '#ffffff' };
+    }, { mat: rwMat, plan: rwPlan });
     wing(lite ? 32 : 56, (s) => {
       const q = -1 + 2 * s;
       const r = rolled(q, 0.45, 0.07, 0.875, 0.03);
-      return { ...r, z: -2.5, chord: 0.2, pitch: 0.78, color: Math.abs(q) > 0.86 ? BLUE : GLOSS_BLACK };
-    });
-    // endplates below the rolled tips: blue, with a red strip under the tip
+      return { ...r, z: -2.5, chord: 0.2, pitch: 0.78, color: '#ffffff' };
+    }, { mat: rwMat, plan: rwPlan });
+    // endplates below the rolled tips, gloss black as the wing is
     const plate = new THREE.Shape();
     plate.moveTo(2.26, 0.4);
     plate.lineTo(2.25, 0.75);
@@ -885,17 +1112,8 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
     plate.lineTo(2.68, 0.6);
     plate.quadraticCurveTo(2.62, 0.44, 2.44, 0.38);
     const geo = new THREE.ExtrudeGeometry(plate, { depth: 0.008, bevelEnabled: false, curveSegments: 10 }).rotateY(Math.PI / 2);
-    const strip = new THREE.Shape();
-    strip.moveTo(2.25, 0.69);
-    strip.lineTo(2.25, 0.75);
-    strip.quadraticCurveTo(2.45, 0.78, 2.68, 0.82);
-    strip.lineTo(2.68, 0.76);
-    strip.quadraticCurveTo(2.45, 0.72, 2.25, 0.69);
-    const sgeo = new THREE.ExtrudeGeometry(strip, { depth: 0.01, bevelEnabled: false, curveSegments: 10 }).rotateY(Math.PI / 2);
-    const red = paint(RED, 0.5);
     for (const s of [-1, 1]) {
-      add(geo, blue, s * 0.52 - 0.004, 0, 0);
-      add(sgeo, red, s * 0.52 - 0.005, 0, 0);
+      add(geo, glossBlack, s * 0.52 - 0.004, 0, 0);
       printWord(s, 0.52 + 0.007, 0.57, -2.47, 0.36);
     }
     // the single pylon down to the exhaust, and the DRS actuator pod
@@ -920,6 +1138,11 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
     add(new THREE.TubeGeometry(loop, 64, 0.03, 12), glossBlack);
     const pillar = new THREE.CatmullRomCurve3([[0, 0.885, 0.22], [0, 0.79, 0.38], [0, 0.66, 0.56]].map((p) => new THREE.Vector3(...p)));
     add(new THREE.TubeGeometry(pillar, 16, 0.03, 12), glossBlack);
+    // the watch maker's shield on top of the halo at its front, read from the cockpit
+    const [cv, g] = makeCanvas(128, 128);
+    drawTag(g, 64, 64, 120, font);
+    const tagMat = new THREE.MeshStandardMaterial({ map: toTexture(cv, { repeat: false }), transparent: true, depthWrite: false, roughness: 0.4 });
+    add(new THREE.PlaneGeometry(0.05, 0.05).rotateX(-Math.PI / 2).rotateY(Math.PI), tagMat, 0, 0.9165, 0.212).castShadow = false;
   }
 
   let wheel;
@@ -940,13 +1163,14 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
     for (const x of [-0.08, 0.08]) add(new THREE.CylinderGeometry(0.008, 0.008, 0.01, 10).rotateX(Math.PI / 2), paint(x > 0 ? RED : YELLOW), x, -0.035, 0.018, wheel);
   }
 
-  // mirrors on stalks over the sidepods
+  // mirrors on stalks over the sidepods: wide, shallow housings with squared-off corners, the glass
+  // facing the driver
   {
     const glassMat = new THREE.MeshStandardMaterial({ color: '#8f989f', roughness: 0.05, metalness: 1 });
     for (const s of [-1, 1]) {
       const x = s * 0.56;
-      pod([[0.63, 0.015, 0.695, 0.712], [0.61, 0.072, 0.668, 0.738], [0.565, 0.078, 0.662, 0.742], [0.54, 0.074, 0.664, 0.738]], blue, { x, segs: 20 });
-      add(new THREE.PlaneGeometry(0.135, 0.066), glassMat, x, 0.702, 0.537).rotation.y = Math.PI;
+      pod([[0.64, 0.02, 0.692, 0.708], [0.62, 0.088, 0.676, 0.73], [0.565, 0.094, 0.67, 0.736], [0.542, 0.09, 0.672, 0.734]], blue, { x, e: 0.3, segs: 24 });
+      add(new THREE.PlaneGeometry(0.17, 0.05), glassMat, x, 0.703, 0.539).rotation.y = Math.PI;
       add(new THREE.BoxGeometry(0.01, 0.09, 0.05), carbon, x, 0.62, 0.575);
     }
   }
@@ -1092,5 +1316,9 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
 
   body.scale.set(SHRINK_X, 1, SHRINK_Z);
   susp.scale.set(SHRINK_X, 1, SHRINK_Z);
-  return { car, body, wheels, rainLight, exhaust, wheel, wheelScreen, repaint, frontWing };
+  const repaintAll = () => {
+    repaint();
+    paintWings();
+  };
+  return { car, body, wheels, rainLight, exhaust, wheel, wheelScreen, repaint: repaintAll, frontWing };
 }
