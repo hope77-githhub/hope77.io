@@ -18,7 +18,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { beamMaterial, createLens, mirrorFloor, rim as rimGlow, skyMaterial, wear } from './garageGpu';
 import { AXLE_Z, buildCar, warmerGeometry, warmerMaterial } from './garageCar';
-import { drawTeamName, TEAM_FULL } from './garageBrand';
+import { drawTeamName, TEAM, TEAM_FULL } from './garageBrand';
 import { paintScreenBase, paintScreenScene } from './projectScreens';
 import { TRACK_POINTS } from './shanghaiTrack';
 
@@ -669,6 +669,12 @@ export async function createGarageEngine({
     scene.add(floor);
   }
 
+  // Places a label must not cover: the team's name on the walls and the hanging sign, and the project
+  // screens. Each is a centre and two half-extents in metres; the labels step aside from where they land
+  // on the screen (updateLabels).
+  const labelAvoid = [];
+  const avoid = (c, u, v) => labelAvoid.push([new THREE.Vector3(...c), new THREE.Vector3(...u), new THREE.Vector3(...v)]);
+
   // ------------------------------------------------------------------ the garage: walls, ceiling, lights, gantry
   let timingTex = null;
   {
@@ -714,6 +720,11 @@ export async function createGarageEngine({
       for (const x of [W * 0.13, W * 0.87]) {
         drawTeamName(g, x, H * 0.45, 0.42 * ppm, RED, FONT, { sub: 'RACING', subColor: '#e9ecf2' });
       }
+      // the texture spans the whole face of the wall, which is 0.6 m wider than the room
+      const faceW = GW * 2 + 0.6;
+      g.font = `italic 800 ${0.42 * ppm}px ${FONT}`;
+      const half = ((g.measureText(TEAM).width / W) * faceW) / 2 + 0.12;
+      for (const f of [0.13, 0.87]) avoid([(f - 0.5) * faceW, GH * 0.55, -GD], [half, 0, 0], [0, 0.4, 0]);
       return toTexture(cv, { repeat: false });
     })();
     const back = mesh(B(GW * 2 + 0.6, GH, 0.3), std('#ffffff', 0.45, 0.05, { map: backTex }));
@@ -793,6 +804,7 @@ export async function createGarageEngine({
       const endPlate = mesh(new THREE.PlaneGeometry(1.6, 0.36), endName, { cast: false, receive: false });
       endPlate.position.set(0, LB_Y + 0.18, z1 + 0.004);
       scene.add(endPlate);
+      avoid([0, LB_Y + 0.18, z1], [0.8, 0, 0], [0, 0.18, 0]);
       // coiled air lines: a helix from the box down towards each wheel, with the gun coupling at the end
       for (const [x, z] of [[-0.66, CAR_Z + AXLE_Z], [0.66, CAR_Z + AXLE_Z], [-0.66, CAR_Z - AXLE_Z], [0.66, CAR_Z - AXLE_Z]]) {
         const pts = [];
@@ -1457,9 +1469,11 @@ export async function createGarageEngine({
     monitor(-GW + 0.04, 1.72, -5.85, Math.PI / 2);
     monitor(GW - 0.04, 2.35, -3.1, -Math.PI / 2, 0.9, 0.52, mapScreen);
     monitor(GW - 0.04, 2.35, -5.0, -Math.PI / 2);
-    monitor(0, 2.55, CAR_Z + 2.86, Math.PI, 0.62, 0.36);
+    // the driver's one hangs just ahead of the cockpit, where it can be read from the seat (further forward it
+    // stood in front of the team's name on the back wall, seen from the pit lane)
+    monitor(0, 2.4, CAR_Z + 1.2, Math.PI, 0.62, 0.36);
     const benchPages = [benchScreen, teleScreen, mapScreen, tyreScreen, teleScreen, benchScreen];
-    S(C(0.012, 0.012, 0.12, 6), mats.steel, 0, 2.79, CAR_Z + 2.86);
+    S(C(0.012, 0.012, 0.27, 6), mats.steel, 0, 2.715, CAR_Z + 1.2);
     box(7.4, 0.04, 0.9, mats.worktop, 0, 0.74, -GD + 1.05);
     for (const x of [-3.6, -1.2, 1.2, 3.6]) box(0.06, 0.74, 0.8, mats.darkSteel, x, 0, -GD + 1.05);
     for (let k = 0; k < 6; k++) {
@@ -1936,6 +1950,7 @@ export async function createGarageEngine({
       projectScreens.push(entry);
       screenMats.push({ mat: screenMat, level: 1, project: entry });
     });
+    avoid([0, 3.3 - 0.515, WALL.z + 0.03], [1.78 + SCREEN_W / 2 + 0.04, 0, 0], [0, 0.515 + SCREEN_H / 2 + 0.04, 0]);
     // the wall as a whole: its label takes the camera to where all six screens can be seen
     addStation('projects', new THREE.Group(), {
       anchor: new THREE.Vector3(-2.72, 4.02, WALL.z),
@@ -2988,10 +3003,18 @@ export async function createGarageEngine({
     applyInset();
   };
 
-  // labels: placed over their anchors; when two would overlap, the later one is lifted on a longer stem
+  // labels: placed over their anchors. When one would cover another label, the team's name or the screens,
+  // it slides sideways along its stem or rises on a longer one, whichever moves it least.
   const project = new THREE.Vector3();
+  const corner = new THREE.Vector3();
   const sizes = new Map();
+  const avoidRects = [];
+  const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
   let measureClock = Infinity;
+  // the bars over the view (top bar, sections, view switch): a label never goes behind them
+  let labelBlocks = [];
+  const clear = (left, right, top, bottom, rects) =>
+    !rects.some((r) => left < r.right + 4 && right > r.left - 4 && top < r.bottom + 3 && bottom > r.top - 3);
   const updateLabels = (dt) => {
     const w = size.w;
     const h = size.h;
@@ -3002,6 +3025,29 @@ export async function createGarageEngine({
         const tag = el.firstElementChild;
         if (tag && tag.offsetWidth) sizes.set(id, [tag.offsetWidth, tag.offsetHeight]);
       });
+    }
+    // where the signs and the screens are on the screen this frame
+    avoidRects.length = 0;
+    for (const [c, u, v] of labelAvoid) {
+      let left = Infinity;
+      let right = -Infinity;
+      let top = Infinity;
+      let bottom = -Infinity;
+      let behind = false;
+      for (const [su, sv] of CORNERS) {
+        corner.copy(c).addScaledVector(u, su).addScaledVector(v, sv).project(camera);
+        if (corner.z >= 1) {
+          behind = true;
+          break;
+        }
+        const x = (corner.x * 0.5 + 0.5) * w;
+        const y = (-corner.y * 0.5 + 0.5) * h;
+        left = Math.min(left, x);
+        right = Math.max(right, x);
+        top = Math.min(top, y);
+        bottom = Math.max(bottom, y);
+      }
+      if (!behind && right > 0 && left < w && bottom > 0 && top < h) avoidRects.push({ left, right, top, bottom });
     }
     const items = [];
     labels.forEach((entry, id) => {
@@ -3027,27 +3073,63 @@ export async function createGarageEngine({
       el.style.setProperty('--fade', clamp(1.3 - d / 26, 0.6, 1).toFixed(2));
       items.push({ id, entry, x, y });
     });
+    // from the bottom of the screen up: nearer things get their place first
     items.sort((a, b) => b.y - a.y);
     const placed = [];
     items.forEach(({ id, entry, x, y }) => {
       const [tw, th] = sizes.get(id) || [120, 28];
-      const left = x - tw / 2;
-      const right = x + tw / 2;
-      let want = 0;
-      for (let guard = 0; guard < 8; guard++) {
-        const top = y - 10 - want - th;
-        const bottom = y - 10 - want;
-        const hit = placed.find((r) => left < r.right + 4 && right > r.left - 4 && top < r.bottom + 3 && bottom > r.top - 3);
-        if (!hit) break;
-        want = y - 10 - (hit.top - 3);
+      // the tag may slide until its stem reaches the start of its rounded end
+      const reach = Math.max(0, tw / 2 - th / 2 - 2);
+      const rect = (dx, lift) => {
+        const left = x + dx - tw / 2;
+        const bottom = y - 10 - lift;
+        return [left, left + tw, bottom - th, bottom];
+      };
+      const fits = (dx, lift, signs) => {
+        const [l, r, t, b] = rect(dx, lift);
+        if (l < 6 || r > w - 6 || t < 6 || !clear(l, r, t, b, labelBlocks)) return false;
+        return clear(l, r, t, b, placed) && (!signs || clear(l, r, t, b, avoidRects));
+      };
+      const cost = (dx, lift) => lift + Math.abs(dx) * 0.8;
+      const pick = (signs) => {
+        let best = null;
+        let bestCost = Infinity;
+        for (let lift = 0; lift <= 140 && lift < bestCost; lift += 6) {
+          for (let k = 0; k <= reach; k += 6) {
+            if (cost(k, lift) >= bestCost) break;
+            const dx = fits(k, lift, signs) ? k : k && fits(-k, lift, signs) ? -k : null;
+            if (dx !== null) {
+              best = [dx, lift];
+              bestCost = cost(k, lift);
+              break;
+            }
+          }
+        }
+        // the last place, while it is still clear and nearly as good, so labels do not hop as the camera moves
+        const last = entry.goal;
+        if (last && best && fits(last[0], last[1], signs) && cost(last[0], last[1]) <= bestCost + 12) return last;
+        return best;
+      };
+      const found = pick(true) || pick(false);
+      // nowhere clear and its own place under one of the bars: hidden (the sections bar names it)
+      const [l0, r0, t0, b0] = rect(0, 0);
+      const blocked = !found && !clear(l0, r0, t0, b0, labelBlocks);
+      if ((entry.el.dataset.blocked === '1') !== blocked) entry.el.dataset.blocked = blocked ? '1' : '0';
+      if (blocked) return;
+      const goal = found || [0, 0];
+      entry.goal = goal;
+      const [l, r, t, b] = rect(goal[0], goal[1]);
+      placed.push({ left: l, right: r, top: t, bottom: b });
+      const ease = (cur, want) => (cur === undefined || Math.abs(want - cur) < 0.5 ? want : cur + (want - cur) * Math.min(1, dt * 14));
+      const lift = ease(entry.lift, goal[1]);
+      const shift = ease(entry.shift, goal[0]);
+      if (entry.lift === undefined || Math.abs(lift - entry.lift) > 0.05) {
+        entry.lift = lift;
+        entry.el.style.setProperty('--lift', `${lift.toFixed(1)}px`);
       }
-      want = Math.min(want, 140);
-      placed.push({ left, right, top: y - 10 - want - th, bottom: y - 10 - want });
-      const cur = entry.lift ?? want;
-      const next = Math.abs(want - cur) < 0.5 ? want : cur + (want - cur) * Math.min(1, dt * 14);
-      if (entry.lift === undefined || Math.abs(next - entry.lift) > 0.05) {
-        entry.lift = next;
-        entry.el.style.setProperty('--lift', `${next.toFixed(1)}px`);
+      if (entry.shift === undefined || Math.abs(shift - entry.shift) > 0.05) {
+        entry.shift = shift;
+        entry.el.style.setProperty('--shift', `${shift.toFixed(1)}px`);
       }
     });
   };
@@ -3428,6 +3510,10 @@ export async function createGarageEngine({
     /** Width in pixels of a panel covering the right side of the view (0 when none). */
     setInset(px) {
       insetWant = Math.max(0, px || 0);
+    },
+    /** Rectangles ({ left, right, top, bottom }, in the view's pixels) the bars cover: labels keep out of them. */
+    setLabelBlocks(rects) {
+      labelBlocks = rects || [];
     },
     setPaused(value) {
       paused = value;

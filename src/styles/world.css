@@ -324,42 +324,30 @@ html.is-world body {
     padding: 18px 20px;
 }
 
-.cw-driver-head {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+.cw-driver .cw-eyebrow {
+    display: block;
 }
 
-.cw-driver-avatar {
-    width: 44px;
-    height: 44px;
-    border-radius: 14px;
-    object-fit: cover;
-    border: 1px solid rgba(255, 255, 255, 0.14);
-}
-
-.cw-driver-name {
-    margin: 4px 0 0;
-    font-size: 26px;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    line-height: 1.1;
-    color: #fff;
-}
-
-.cw-driver-name small {
-    margin-left: 8px;
-    font-size: 14px;
-    font-weight: 600;
-    letter-spacing: 0;
-    color: var(--cw-dim);
-}
-
+/* the card's first line: what the driver does (the name is in the top bar) */
 .cw-driver-role {
-    margin: 14px 0 0;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--cw-ink);
+    margin: 6px 0 0;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    color: #fff;
+    word-break: keep-all;
+}
+
+/* the page's heading, for screen readers only */
+.cw-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
 }
 
 .cw-driver-now {
@@ -599,6 +587,11 @@ html.is-world body {
     will-change: transform;
 }
 
+/* nowhere to put it that is not behind a bar (the engine decides) */
+.cw-pin[data-blocked='1'] {
+    visibility: hidden !important;
+}
+
 .cw-pin::before {
     content: '';
     position: absolute;
@@ -615,7 +608,8 @@ html.is-world body {
     position: absolute;
     left: 0;
     bottom: calc(10px + var(--lift, 0px));
-    transform: translateX(-50%);
+    /* --shift: slid sideways along the stem, off a sign or another label */
+    transform: translateX(calc(-50% + var(--shift, 0px)));
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -990,7 +984,7 @@ html.is-world body {
 /* --------------------------------------------------------------------------
    Smaller screens
    -------------------------------------------------------------------------- */
-/* short windows: the driver card keeps the name, the role and the notes, so it stays on the floor */
+/* short windows: the driver card keeps the role and the notes, so it stays on the floor */
 @media (max-height: 820px) and (min-width: 761px) {
     .cw-driver-intro {
         display: none;
@@ -1031,7 +1025,7 @@ html.is-world body {
     }
 }
 
-/* the names alone, so all seven still fit on one line */
+/* the names alone, so all six still fit on one line */
 @media (max-width: 1100px) and (min-width: 761px) {
     .cw-section {
         padding: 0 11px;
@@ -1075,23 +1069,9 @@ html.is-world body {
         border-radius: 16px;
     }
 
-    .cw-driver-avatar {
-        width: 36px;
-        height: 36px;
-        border-radius: 11px;
-    }
-
-    .cw-driver-name {
-        font-size: 19px;
-    }
-
-    .cw-driver-name small {
-        font-size: 12px;
-    }
-
     .cw-driver-role {
-        margin-top: 8px;
-        font-size: 13px;
+        margin-top: 4px;
+        font-size: 15px;
     }
 
     .cw-driver-now,

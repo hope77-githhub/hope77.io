@@ -8,15 +8,15 @@ import { STATIONS } from './garageData';
 import WorldPanel, { PANEL_EXIT_MS } from './WorldPanel';
 import ProjectDive, { DIVE_EXIT_MS, DIVE_FADE_MS } from './ProjectDive';
 import { toneOf } from './projectScreens';
-import avatar from '../../assets/images/profile/jahoon-jang-avatar.jpeg';
 import stillWide from '../../assets/images/landing/garage-wide.webp';
 import stillTall from '../../assets/images/landing/garage-tall.webp';
 
 const PROJECT_IDS = new Set(PROJECT_CARDS.map((p) => p.id));
 const PANEL_KINDS = new Set(['profile', 'career', 'certs', 'principles', 'paddock']);
 // The sections bar names every place in the garage, so nothing has to be found by turning the camera.
-// Same order as the 2D page: who I am, what I did, then the rest.
-const SECTION_ORDER = ['profile', 'career', 'projects', 'certs', 'principles', 'paddock', 'pitwall'];
+// Same order as the 2D page: who I am, what I did, then the rest. The pit wall stand is left out: the
+// top bar's Pit Wall button opens the same console on every page.
+const SECTION_ORDER = ['profile', 'career', 'projects', 'certs', 'principles', 'paddock'];
 const SECTIONS = SECTION_ORDER.map((id) => STATIONS.find((s) => s.id === id)).filter(Boolean);
 const CAREER = (HISTORY_DATA.career || []).map(({ orgKo, orgEn, period }) => ({ orgKo, orgEn, period }));
 // how long the clicked thing moves before its panel opens over it
@@ -56,6 +56,7 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
   const { t, lang } = useLanguage();
   const hostRef = useRef(null);
   const rootRef = useRef(null);
+  const topRef = useRef(null);
   const engineRef = useRef(null);
   const labelEls = useRef(new Map());
   const labelRefCache = useRef({});
@@ -369,6 +370,27 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
     return () => window.removeEventListener('resize', update);
   }, [panel, panelClosing, status]);
 
+  // the labels in the room keep out from behind the top bar, the sections bar and the view switch
+  useEffect(() => {
+    const root = rootRef.current;
+    const top = topRef.current;
+    if (!root || !top) return undefined;
+    const bars = [document.querySelector('.ui-topbar'), ...top.children].filter(Boolean);
+    const update = () => {
+      const o = root.getBoundingClientRect();
+      engineRef.current?.setLabelBlocks(
+        bars.map((el) => {
+          const r = el.getBoundingClientRect();
+          return { left: r.left - o.left, right: r.right - o.left, top: r.top - o.top, bottom: r.bottom - o.top };
+        })
+      );
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    [root, ...bars].forEach((el) => ro.observe(el));
+    return () => ro.disconnect();
+  }, [status]);
+
   const labelRef = (id) => {
     if (!labelRefCache.current[id]) {
       labelRefCache.current[id] = (el) => {
@@ -468,7 +490,7 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
         </div>
       </div>
 
-      <div className="cw-top">
+      <div className="cw-top" ref={topRef}>
         {/* Every section by name: the same places the labels in the room point at */}
         <nav className="cw-glass cw-sections" aria-label={t('개러지 구역', 'Garage sections')}>
           {SECTIONS.map((s) => {
@@ -562,18 +584,13 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
             </ol>
           </nav>
         ) : (
-          /* Driver card, set low like a broadcast caption so it covers floor, not the things in the room */
+          /* Driver card, set low like a broadcast caption so it covers floor, not the things in the room.
+             The photo and the name are in the top bar, so the card starts with what the driver does. */
           <aside className="cw-glass cw-driver" aria-labelledby="cw-name">
-            <div className="cw-driver-head">
-              <img className="cw-driver-avatar" src={avatar} alt="" width="44" height="44" />
-              <div>
-                <span className="cw-eyebrow">DRIVER #77 · {PROFILE.handle}</span>
-                <h1 className="cw-driver-name" id="cw-name">
-                  {lang === 'en' ? PROFILE.nameEn : PROFILE.nameKo}
-                  <small>{lang === 'en' ? PROFILE.nameKo : PROFILE.nameEn}</small>
-                </h1>
-              </div>
-            </div>
+            <h1 className="cw-sr" id="cw-name">
+              {t(PROFILE.nameKo, PROFILE.nameEn)}
+            </h1>
+            <span className="cw-eyebrow">DRIVER #77</span>
             <p className="cw-driver-role">{t(PROFILE.roleKo, PROFILE.roleEn)}</p>
             <p className="cw-driver-now">
               <i className="fas fa-briefcase" aria-hidden="true"></i>

@@ -6,8 +6,9 @@ export const STATIONS = [
     id: 'projects',
     tag: 'PROJECTS',
     icon: 'fas fa-display',
-    labelKo: '프로젝트',
-    labelEn: 'Projects'
+    // not just "Projects": the top bar's Projects tab is the projects page, this is the screens in the room
+    labelKo: '프로젝트 화면',
+    labelEn: 'Project screens'
   },
   {
     id: 'profile',
