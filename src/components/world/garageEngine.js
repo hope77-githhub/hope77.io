@@ -3102,7 +3102,9 @@ export async function createGarageEngine({
   };
   // Counts how long frames take once the garage has settled. The quickest frames show how often the
   // screen refreshes; if more than a fifth take half as long again as that, or most run slower than
-  // about 45 a second, the picture drops to the next sharpness step.
+  // about 45 a second, the picture drops to the next sharpness step. On screens faster than 60 Hz a
+  // frame is slow only past one and a half 60 Hz frames: frames that miss a 144 Hz refresh still look
+  // smooth, and drawing fewer pixels does not bring them back (measured: the same pacing at every step).
   let watched = [];
   let watchFrom = Infinity;
   const watchFrames = (gap) => {
@@ -3114,7 +3116,7 @@ export async function createGarageEngine({
     watched.push(gap);
     if (watched.length < 150) return;
     watched.sort((a, b) => a - b);
-    const refresh = watched[Math.floor(watched.length * 0.1)];
+    const refresh = Math.max(watched[Math.floor(watched.length * 0.1)], 1000 / 60);
     const median = watched[watched.length >> 1];
     const lateShare = watched.filter((g) => g > refresh * 1.5).length / watched.length;
     watched = [];
