@@ -15,7 +15,7 @@ gsap.registerPlugin(ScrollTrigger);
 export default function Landing({ canEnterGarage, onEnterGarage, onOpenProject, onOpenRecord }) {
   const { lang } = useLanguage();
   const heroRef = useRef(null);
-  const playable = canEnterGarage && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const playable = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // The page goes dark behind the home page, and the scroll positions are measured again once the
   // web font and the pictures have arrived, since they change how tall each part is.

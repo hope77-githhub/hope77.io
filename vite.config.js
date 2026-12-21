@@ -43,7 +43,7 @@ export default defineConfig(({ mode }) => ({
   build: {
     outDir: 'dist',
     assetsDir: 'assets',
-    // three.js (the 3D garage) is a separate chunk loaded on demand, about 600 kB / 150 kB gzip
-    chunkSizeWarningLimit: 700
+    // the 3D garage with three.js is a separate chunk loaded on demand, about 1 MB / 290 kB gzip
+    chunkSizeWarningLimit: 1100
   }
 }));

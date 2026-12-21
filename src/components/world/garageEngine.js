@@ -97,7 +97,6 @@ export async function createGarageEngine({
   career = [],
   certs = [],
   reducedMotion = false,
-  intro = true,
   lang = 'ko',
   callbacks = {}
 }) {
@@ -344,7 +343,7 @@ export async function createGarageEngine({
   // LED strips: red along the tops of the cabinets and the walls, blue under the cabinets onto the floor
   const redStrip = std('#000', 0.3, 0, { emissive: '#ff2433', emissiveIntensity: 2.6 });
   const blueStrip = std('#000', 0.3, 0, { emissive: '#3b5bff', emissiveIntensity: 2.4 });
-  const screenMats = []; // every lit screen, switched on after the lights during the intro
+  const screenMats = []; // every lit screen
 
   // ------------------------------------------------------------------ static geometry, merged per material
   const buckets = new Map();
@@ -753,7 +752,7 @@ export async function createGarageEngine({
     mats.ceiling.map = ceilTex;
     S(B(GW * 2 + 0.6, 0.3, sideLen), mats.ceiling, 0, GH + 0.15, -GD + sideLen / 2, { cast: true });
 
-    // frames of the ceiling light panels (the diffusers themselves light up in rows during the intro)
+    // frames of the ceiling light panels
     PANEL_X.forEach((x) => PANEL_Z.forEach((z) => box(2.7, 0.05, 1.1, mats.alu, x, GH - 0.05, z, { cast: false })));
 
     // front: pillars, the lintel and the rolled-up shutter (their back faces are FRONT_D behind the opening)
@@ -857,8 +856,7 @@ export async function createGarageEngine({
     }
   }
 
-  // ceiling light panels in four rows (row 0 at the back), and the light box's underside over the car;
-  // they flicker on from the back of the garage to the front during the intro
+  // ceiling light panels in four rows (row 0 at the back), and the light box's underside over the car
   const ledRows = [0, 1, 2, 3].map(() => led.clone());
   ledRows.forEach((m) => disposables.push(m));
   PANEL_Z.forEach((z, k) => {
@@ -887,154 +885,28 @@ export async function createGarageEngine({
 
   // ------------------------------------------------------------------ outside: pit lane, pit wall, main straight, grandstand
   {
-    // The pit lane is not an even grey: a concrete slab with saw-cut joints every five metres, blotched
-    // and patched, rubbered dark along the fast lane where the cars run, with tyre marks curving into
-    // this team's box and out again, and oil spots where the car stops. 40 m of it, repeated along the lane.
-    const laneTex = (() => {
-      const ppm = lite ? 24 : 48;
-      const LW = 40;
-      const LD = 16;
-      const W = LW * ppm;
-      const H = LD * ppm;
-      const [cv, g] = makeCanvas(W, H);
-      const r = rng(7707);
-      const img = g.createImageData(W, H);
-      for (let k = 0; k < W * H; k++) {
-        const v = 214 + r() * 30;
-        img.data[k * 4] = v;
-        img.data[k * 4 + 1] = v;
-        img.data[k * 4 + 2] = v;
-        img.data[k * 4 + 3] = 255;
-      }
-      g.putImageData(img, 0, 0);
-      // canvas x: lane x, with x = 0 in the middle; canvas y: from the garage (z = -1.5) out to the track
-      const X = (x) => (x + LW / 2) * ppm;
-      const Y = (z) => (z + 1.5) * ppm;
-      const blot = (x, y, rad, rgb, a) => {
-        const gr = g.createRadialGradient(x, y, 0, x, y, rad);
-        gr.addColorStop(0, `rgba(${rgb},${a})`);
-        gr.addColorStop(1, `rgba(${rgb},0)`);
-        g.fillStyle = gr;
-        g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
-      };
-      // drawn three times over, shifted by the tile's width, so nothing stops at its seam
-      const wrapped = (fn) => [-W, 0, W].forEach((dx) => { g.save(); g.translate(dx, 0); fn(); g.restore(); });
-      const blots = [];
-      for (let k = 0; k < 260; k++) blots.push([r() * W, r() * H, (0.4 + r() * 2.6) * ppm, r() < 0.55 ? '20,20,22' : '255,255,255', 0.03 + r() * 0.06]);
-      wrapped(() => blots.forEach((b) => blot(...b)));
-      // patched slabs: a few panels a shade darker or lighter than their neighbours
-      for (let k = 0; k < 6; k++) {
-        const x0 = Math.floor(r() * 8) * 5;
-        const z0 = [-1.5, 3.5, 8.5][Math.floor(r() * 3)];
-        g.fillStyle = r() < 0.6 ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.05)';
-        g.fillRect(X(x0 - LW / 2), Y(z0), 5 * ppm, 5 * ppm);
-      }
-      // the fast lane rubbered in where the wheels run
-      const rub = g.createLinearGradient(0, Y(8.6), 0, Y(13.2));
-      rub.addColorStop(0, 'rgba(10,10,12,0)');
-      rub.addColorStop(0.3, 'rgba(10,10,12,0.12)');
-      rub.addColorStop(0.7, 'rgba(10,10,12,0.12)');
-      rub.addColorStop(1, 'rgba(10,10,12,0)');
-      g.fillStyle = rub;
-      g.fillRect(0, Y(8.6), W, Y(13.2) - Y(8.6));
-      g.lineCap = 'round';
-      for (let k = 0; k < 70; k++) {
-        const z = 9.3 + r() * 3.2;
-        const wob = (r() - 0.5) * 0.4;
-        g.strokeStyle = `rgba(12,12,14,${0.025 + r() * 0.05})`;
-        g.lineWidth = (0.12 + r() * 0.2) * ppm;
-        g.beginPath();
-        g.moveTo(-ppm, Y(z));
-        g.bezierCurveTo(W * 0.33, Y(z + wob), W * 0.66, Y(z - wob), W + ppm, Y(z));
-        g.stroke();
-      }
-      // into the box from upstream and back out downstream, a pair of wheel tracks each time
-      wrapped(() => {
-        for (let k = 0; k < 9; k++) {
-          const j = (r() - 0.5) * 0.5;
-          g.lineWidth = (0.24 + r() * 0.1) * ppm;
-          for (const w of [-0.8, 0.8]) {
-            g.strokeStyle = `rgba(12,12,14,${0.03 + r() * 0.04})`;
-            g.beginPath();
-            g.moveTo(X(-17), Y(10.8 + j + w));
-            g.bezierCurveTo(X(-8), Y(10.6 + j + w), X(-5), Y(4 + w), X(-1.5), Y(4 + w * 0.95));
-            g.stroke();
-            g.beginPath();
-            g.moveTo(X(1.5), Y(4 + w * 0.95));
-            g.bezierCurveTo(X(5), Y(4 + w), X(8), Y(10.6 - j + w), X(17), Y(10.8 - j + w));
-            g.stroke();
-          }
-        }
-      });
-      // oil and coolant spots where the car stands in its box, and a few scattered down the lane
-      for (let k = 0; k < 16; k++) blot(X((r() - 0.5) * 3), Y(4 + (r() - 0.5) * 3), (0.08 + r() * 0.35) * ppm, '14,12,10', 0.12 + r() * 0.18);
-      wrapped(() => {
-        for (let k = 0; k < 22; k++) blot(r() * W, Y(1 + r() * 12), (0.05 + r() * 0.2) * ppm, '14,12,10', 0.08 + r() * 0.15);
-      });
-      // saw-cut joints: across the lane every 5 m, and along it between the slabs
-      g.strokeStyle = 'rgba(25,25,28,0.45)';
-      g.lineWidth = Math.max(1, 0.012 * ppm);
-      for (let x = 0; x <= LW; x += 5) {
-        g.beginPath();
-        g.moveTo(x * ppm + 0.5, 0);
-        g.lineTo(x * ppm + 0.5, H);
-        g.stroke();
-      }
-      for (const z of [3.5, 8.5]) {
-        g.beginPath();
-        g.moveTo(0, Y(z));
-        g.lineTo(W, Y(z));
-        g.stroke();
-      }
-      const tex = toTexture(cv);
-      tex.wrapT = THREE.ClampToEdgeWrapping;
-      tex.repeat.set(200 / LW, 1);
+    // The pit lane: scanned asphalt with years of rubber on it, the box's outline and the line along the
+    // garages, wet in places. The floor of the pit stop films, seen from above, so the film's last picture
+    // and this garage stand on the same ground. 32 m of it, mirrored along the lane.
+    const laneLoader = new THREE.TextureLoader();
+    const lanePicture = (name, srgb) => {
+      const tex = laneLoader.load(ASSET(name));
+      tex.wrapS = THREE.MirroredRepeatWrapping;
+      tex.repeat.set(200 / 32, 1);
+      tex.offset.set(0.5 - 100 / 32, 0);
+      tex.anisotropy = aniso;
+      if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
+      disposables.push(tex);
       return tex;
-    })();
-    const laneMat = std('#4b4e52', 0.9, 0, { map: laneTex });
+    };
+    const laneMat = std('#ccd6ea', 1, 0, { map: lanePicture('lane.webp', true), roughnessMap: lanePicture('lane-rough.webp', false) });
     outdoorMats.push(laneMat);
-    S(new THREE.PlaneGeometry(200, 16).rotateX(-Math.PI / 2), laneMat, 0, -0.02, 6.5, { cast: false });
+    S(new THREE.PlaneGeometry(200, 16).rotateX(-Math.PI / 2), laneMat, 0, -0.01, 6.5, { cast: false });
     S(new THREE.PlaneGeometry(200, 15).rotateX(-Math.PI / 2), mats.asphalt, 0, -0.03, 22.5, { cast: false });
     S(new THREE.PlaneGeometry(200, 40).rotateX(-Math.PI / 2), mats.grass, 0, -0.05, 50, { cast: false });
-    // the strip between this garage and the next ones, under the canopy
-    S(new THREE.PlaneGeometry(200, 1.2).rotateX(-Math.PI / 2), mats.concrete, 0, -0.015, -0.2, { cast: false });
     const line = (w, d, x, z) => S(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), mats.line, x, -0.008, z, { cast: false });
-    line(200, 0.15, 0, 0.8); // garage line
-    line(200, 0.15, 0, 7.2); // working lane / fast lane
     line(200, 0.2, 0, 15.6); // track edge
     line(200, 0.2, 0, 29.2);
-    // this team's pit box: the outline, the four wheel marks and the jack marks
-    const boxTex = (() => {
-      const ppm = 48;
-      const [cv, g] = makeCanvas(Math.round(5.6 * ppm), Math.round(5.4 * ppm));
-      const r = rng(5656);
-      g.fillStyle = '#ececec';
-      g.fillRect(0, 0, cv.width, cv.height);
-      // worn through to the concrete in flecks, most where the wheels stand and the car rolls in
-      for (let k = 0; k < 1400; k++) {
-        const x = r() * cv.width;
-        const y = r() * cv.height;
-        g.fillStyle = `rgba(${r() < 0.5 ? '255,255,255' : '40,40,44'},${0.05 + r() * 0.12})`;
-        g.fillRect(x, y, 1 + r() * 3, 1 + r() * 2);
-      }
-      for (const [u, v] of [[0.37, 0.13], [0.63, 0.13], [0.37, 0.8], [0.63, 0.8]]) {
-        const gr = g.createRadialGradient(u * cv.width, v * cv.height, 0, u * cv.width, v * cv.height, 0.5 * ppm);
-        gr.addColorStop(0, 'rgba(20,20,22,0.22)');
-        gr.addColorStop(1, 'rgba(20,20,22,0)');
-        g.fillStyle = gr;
-        g.fillRect(0, 0, cv.width, cv.height);
-      }
-      return toTexture(cv, { repeat: false });
-    })();
-    const boxMat = std('#3e4559', 0.8, 0, { map: boxTex });
-    outdoorMats.push(boxMat);
-    S(new THREE.PlaneGeometry(5.6, 5.4).rotateX(-Math.PI / 2), boxMat, 0, -0.012, 4.0, { cast: false });
-    for (const [x, z] of [[-0.8, 5.8], [0.8, 5.8], [-0.77, 2.2], [0.77, 2.2]]) {
-      line(0.6, 0.08, x * 1.35, z);
-      line(0.08, 0.5, x * 1.35, z);
-    }
-    line(0.5, 0.08, 0, 7.0);
-    line(0.5, 0.08, 0, 1.2);
     // pit wall with its debris fence
     box(200, 1.1, 0.5, mats.concrete, 0, 0, 14.0);
     const fenceTex = (() => {
@@ -2608,7 +2480,7 @@ export async function createGarageEngine({
       anchor: new THREE.Vector3(0, 4.0, 12.7),
       pose: pose(2.4, 2.4, 6.2, 0, 1.9, 12.7),
       update: (st, dt) => {
-        pitScreens.forEach((m) => (m.emissiveIntensity = damp(m.emissiveIntensity, (introLit ? 0.8 : 0) + st.s * 0.9, 6, dt)));
+        pitScreens.forEach((m) => (m.emissiveIntensity = damp(m.emissiveIntensity, 0.8 + st.s * 0.9, 6, dt)));
       }
     });
   }
@@ -2649,10 +2521,8 @@ export async function createGarageEngine({
   controls.minDistance = 0.6;
   controls.maxDistance = 20;
   controls.maxPolarAngle = Math.PI * 0.56;
-  const startPose = pose(9.5, 2.6, 15.5, -0.4, 1.4, -6.5);
-  const first = intro && !reducedMotion ? startPose : VIEWS.pitlane;
-  camera.position.copy(first.pos);
-  controls.target.copy(first.target);
+  camera.position.copy(VIEWS.pitlane.pos);
+  controls.target.copy(VIEWS.pitlane.target);
   controls.update();
 
   let tween = null;
@@ -2731,7 +2601,7 @@ export async function createGarageEngine({
   };
   resize();
   // the pit-lane pose depends on the window's shape, which is known only now
-  if (first !== startPose) flyTo(VIEWS.pitlane, 0);
+  flyTo(VIEWS.pitlane, 0);
   // a new window shape needs a new distance to frame the wall or fill the view with a screen, and a
   // camera resting in the pit-lane view takes the pose for the new shape
   const refit = () => {
@@ -2740,7 +2610,7 @@ export async function createGarageEngine({
       const e = projectScreens.find((s2) => s2.p.id === diving);
       if (e) flyTo(divePose(e), 0);
     } else if (focused === 'projects') flyTo(wallPose(), 0);
-    else if (!focused && view === 'pitlane' && introT > 50) flyTo(VIEWS.pitlane, 0);
+    else if (!focused && view === 'pitlane') flyTo(VIEWS.pitlane, 0);
   };
   const ro = new ResizeObserver(() => {
     resize();
@@ -2841,73 +2711,37 @@ export async function createGarageEngine({
   let paused = false;
   let time = 0;
   let hudClock = 0;
-  let introT = intro && !reducedMotion ? 0 : 99;
-  let introLit = introT > 50;
   let focused = null;
   let savedPose = null;
   let sway = null;
   const sessionStart = performance.now();
   const tyreT = [80.4, 79.8, 81.2, 80.6];
 
-  const updateIntro = (dt) => {
-    if (introT > 50) return;
-    introT += dt;
-    // LED rows flicker on from the back of the garage to the front
-    ledRows.forEach((m, r) => {
-      const t0 = 0.35 + (3 - r) * 0.22;
-      const k = introT - t0;
-      m.emissiveIntensity = k < 0 ? 0 : k < 0.14 ? (Math.sin(k * 160) > 0 ? LED_ON : 0.2) : LED_ON;
-    });
-    boxLed.emissiveIntensity = ledRows[2].emissiveIntensity;
-    const lit = smoothstep(introT, 0.4, 1.4);
-    rectLights.forEach((l) => (l.intensity = RECT_FULL * lit));
-    spill.intensity = SPILL_FULL * lit;
-    panelBeams.uniforms.uLevel.value = PANEL_BEAM * lit;
-    carSpot.intensity = SPOT_FULL * smoothstep(introT, 0.9, 1.6);
-    hemi.intensity = hemiFull * (0.4 + 0.6 * lit);
-    if (introT > 1.7 && !introLit) introLit = true;
-    // camera dollies in from the pit lane
-    const e = easeInOut(clamp(introT / 3.4, 0, 1));
-    if (!userTouchedIntro) {
-      camera.position.lerpVectors(startPose.pos, VIEWS.pitlane.pos, e);
-      controls.target.lerpVectors(startPose.target, VIEWS.pitlane.target, e);
-    }
-    if (introT > 3.6) introT = 99;
-  };
-  let userTouchedIntro = false;
-  const finishIntro = () => {
-    introT = 99;
-    introLit = true;
-    ledRows.forEach((m) => (m.emissiveIntensity = LED_ON));
-    boxLed.emissiveIntensity = LED_ON;
-    rectLights.forEach((l) => (l.intensity = RECT_FULL));
-    spill.intensity = SPILL_FULL;
-    panelBeams.uniforms.uLevel.value = PANEL_BEAM;
-    carSpot.intensity = SPOT_FULL;
-    hemi.intensity = hemiFull;
-  };
-  if (introT > 50) finishIntro();
+  // the garage is found lit: the pit stop in front of it ends on this very view
+  ledRows.forEach((m) => (m.emissiveIntensity = LED_ON));
+  boxLed.emissiveIntensity = LED_ON;
+  rectLights.forEach((l) => (l.intensity = RECT_FULL));
+  spill.intensity = SPILL_FULL;
+  panelBeams.uniforms.uLevel.value = PANEL_BEAM;
+  carSpot.intensity = SPOT_FULL;
+  hemi.intensity = hemiFull;
 
   const frustum = new THREE.Frustum();
   const viewProj = new THREE.Matrix4();
   const screensDue = [];
   const updateScreens = (dt) => {
     const wallHover = stations.get('projects')?.hover;
-    screenMats.forEach((s, k) => {
-      let want = 0;
-      if (introLit) {
-        if (s.project) {
-          const st = s.project.st;
-          // the screen being dived into stays at plain brightness so it does not glare when it fills the view
-          want = s.project.p.id === diving ? 1.0 : st.hover || wallHover ? 1.22 : 1.0;
-        } else want = s.level;
+    screenMats.forEach((s) => {
+      let want = s.level;
+      if (s.project) {
+        const st = s.project.st;
+        // the screen being dived into stays at plain brightness so it does not glare when it fills the view
+        want = s.project.p.id === diving ? 1.0 : st.hover || wallHover ? 1.22 : 1.0;
       }
-      // screens come on one after another once the lights are up
-      const lag = introT < 50 ? clamp((introT - 1.6 - k * 0.07) / 0.25, 0, 1) : 1;
-      s.mat.emissiveIntensity = damp(s.mat.emissiveIntensity, want * lag, 8, dt);
+      s.mat.emissiveIntensity = damp(s.mat.emissiveIntensity, want, 8, dt);
     });
     // the animations: smooth near the wall, a few frames a second from across the garage, only when in view
-    if (reducedMotion || !introLit) return;
+    if (reducedMotion) return;
     const near = focused === 'projects';
     viewProj.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
     frustum.setFromProjectionMatrix(viewProj);
@@ -2970,7 +2804,6 @@ export async function createGarageEngine({
   };
 
   const updateCamera = (dt, now) => {
-    if (introT < 50 && (down || tween)) userTouchedIntro = true;
     if (tween) {
       const tt = clamp((now - tween.start) / tween.ms, 0, 1);
       const e = easeInOut(tt);
@@ -2983,7 +2816,7 @@ export async function createGarageEngine({
       }
     }
     // when nobody touches it, the camera drifts slowly around where it is
-    const idle = introT > 50 && !reducedMotion && !focused && !tween && !down && now - lastInteraction > 7000;
+    const idle = !reducedMotion && !focused && !tween && !down && now - lastInteraction > 7000;
     if (idle) {
       if (sway === null) sway = { base: controls.getAzimuthalAngle(), t0: now };
       const want = sway.base + 0.12 * Math.sin(((now - sway.t0) / 1000) * 0.1);
@@ -3279,7 +3112,6 @@ export async function createGarageEngine({
       const f = lens.uFocus;
       f.value += (want - f.value) * Math.min(1, dt * 5);
     }
-    updateIntro(dt);
     updateStations(dt);
     updateScreens(dt);
     const rpm = updateCar(dt);
@@ -3463,12 +3295,10 @@ export async function createGarageEngine({
       savedPose = null;
       diving = null;
       lastInteraction = performance.now();
-      if (introT < 50) finishIntro();
       flyTo(VIEWS[name], 1300);
     },
     /** Flies to a project screen or a station; null flies back to where the camera was. */
     focus(id, { instant = false } = {}) {
-      if (introT < 50) finishIntro();
       lastInteraction = performance.now();
       diving = null;
       if (!id) {
@@ -3490,7 +3320,6 @@ export async function createGarageEngine({
     enterScreen(id, { onArrive = null, instant = false } = {}) {
       const e = projectScreens.find((s2) => s2.p.id === id);
       if (!e) return;
-      if (introT < 50) finishIntro();
       lastInteraction = performance.now();
       if (!focused) savedPose = { pos: camera.position.clone(), target: controls.target.clone() };
       focused = 'projects';
@@ -3551,12 +3380,6 @@ export async function createGarageEngine({
         tick(now, 1 / 60);
       }
       last = performance.now();
-    },
-    /** Lets the intro finish at once (used when coming back from a project page). */
-    skipIntro() {
-      if (introT > 50) return;
-      finishIntro();
-      flyTo(VIEWS.pitlane, 0);
     },
     dispose() {
       disposed = true;

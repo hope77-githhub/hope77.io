@@ -1,0 +1,174 @@
+// The rendered pictures of the home page's stage. Each set is one file: a length (4 bytes), a JSON list of
+// what is in it, then the WebP pictures one after another, in the order they are needed. The scroll
+// pictures come coarse to fine (first, last, middle, quarters ...), so an unfinished download already
+// covers the whole movement.
+
+/**
+ * Downloads a set and hands over each picture as soon as it is complete.
+ * @param {string} url
+ * @param {(item: object, blob: Blob) => (boolean|void)} onItem   return false to stop the download there
+ * @param {AbortSignal} [signal]
+ */
+export async function readPack(url, onItem, signal) {
+  const res = await fetch(url, { signal });
+  if (!res.ok || !res.body) throw new Error(`${url}: ${res.status}`);
+  const reader = res.body.getReader();
+  let buf = new Uint8Array(1 << 16);
+  let have = 0;
+  let items = null;
+  let next = 0;
+  let at = 0;
+  const grow = (size) => {
+    if (size <= buf.length) return;
+    const more = new Uint8Array(size);
+    more.set(buf.subarray(0, have));
+    buf = more;
+  };
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (value) {
+      grow(items ? have + value.length : Math.max(have + value.length, buf.length));
+      buf.set(value, have);
+      have += value.length;
+    }
+    if (!items && have >= 4) {
+      const head = new DataView(buf.buffer).getUint32(0, true);
+      if (have >= 4 + head) {
+        items = JSON.parse(new TextDecoder().decode(buf.subarray(4, 4 + head)));
+        at = 4 + head;
+        grow(at + items.reduce((sum, i) => sum + i.size, 0));
+      }
+    }
+    while (items && next < items.length && have >= at + items[next].size) {
+      const item = items[next];
+      const blob = new Blob([buf.subarray(at, at + item.size)], { type: 'image/webp' });
+      at += item.size;
+      next += 1;
+      if (onItem(item, blob) === false) {
+        reader.cancel().catch(() => {});
+        return;
+      }
+    }
+    if (done) break;
+  }
+  if (!items || next < items.length) throw new Error(`${url}: incomplete`);
+}
+
+/** A set of single pictures by name, all decoded: { name: ImageBitmap }, and what the list says of each. */
+export async function loadPack(url, signal) {
+  const found = {};
+  const about = {};
+  const jobs = [];
+  await readPack(
+    url,
+    (item, blob) => {
+      about[item.name] = item;
+      jobs.push(createImageBitmap(blob).then((bitmap) => (found[item.name] = bitmap)));
+    },
+    signal
+  );
+  await Promise.all(jobs);
+  return { pictures: found, about };
+}
+
+/** Every KEY-th picture stays decoded, so a fast scroll always finds one near. */
+const KEY = 9;
+
+/**
+ * A movement in pictures, scrubbed by the reader. Decoded pictures are large, so only the ones around the
+ * current place are kept, plus a few along the way.
+ */
+export class Strip {
+  constructor(count, around) {
+    this.count = count;
+    this.around = around;
+    this.blobs = new Array(count);
+    this.bitmaps = new Map();
+    this.busy = new Set();
+    this.at = 0;
+    this.dir = 1;
+    this.closed = false;
+    this.onPicture = null;
+  }
+
+  add(index, blob) {
+    this.blobs[index] = blob;
+    this.fill();
+  }
+
+  /** The reader is at picture i. */
+  seek(i) {
+    if (i === this.at) return;
+    this.dir = i > this.at ? 1 : -1;
+    this.at = i;
+    this.fill();
+  }
+
+  kept(i) {
+    const ahead = (i - this.at) * this.dir;
+    return i % KEY === 0 || i === this.count - 1 || (ahead <= this.around && ahead >= -Math.ceil(this.around / 2));
+  }
+
+  fill() {
+    if (this.closed) return;
+    for (const [i, bitmap] of this.bitmaps) {
+      if (!this.kept(i)) {
+        bitmap.close();
+        this.bitmaps.delete(i);
+      }
+    }
+    while (this.busy.size < 4) {
+      let best = -1;
+      let far = Infinity;
+      for (let i = 0; i < this.count; i++) {
+        if (!this.blobs[i] || this.bitmaps.has(i) || this.busy.has(i) || !this.kept(i)) continue;
+        const d = Math.abs(i - this.at) - ((i - this.at) * this.dir > 0 ? 0.5 : 0);
+        if (d < far) {
+          far = d;
+          best = i;
+        }
+      }
+      if (best < 0) return;
+      this.decode(best);
+    }
+  }
+
+  decode(i) {
+    this.busy.add(i);
+    createImageBitmap(this.blobs[i])
+      .then((bitmap) => {
+        if (this.closed || !this.kept(i)) bitmap.close();
+        else {
+          this.bitmaps.set(i, bitmap);
+          this.onPicture?.(i);
+        }
+      })
+      .catch(() => {
+        this.blobs[i] = undefined; // a broken picture is left out
+      })
+      .finally(() => {
+        this.busy.delete(i);
+        this.fill();
+      });
+  }
+
+  /** The decoded picture nearest to i, and which one it is. */
+  nearest(i) {
+    let best = null;
+    let far = Infinity;
+    for (const [k, bitmap] of this.bitmaps) {
+      const d = Math.abs(k - i);
+      if (d < far) {
+        far = d;
+        best = [bitmap, k];
+      }
+    }
+    return best;
+  }
+
+  close() {
+    this.closed = true;
+    this.bitmaps.forEach((b) => b.close());
+    this.bitmaps.clear();
+  }
+}

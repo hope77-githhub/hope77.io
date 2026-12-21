@@ -5,6 +5,7 @@ import { PROFILE } from '../../data/profileData';
 import { PROJECT_WORLDS, projectCard } from '../../data/projects';
 import RaceStart from './RaceStart';
 import ShootOut from './ShootOut';
+import { warmPitStop } from '../world/pitFilms';
 import stageWide from '../../assets/images/landing/stage-wide.webp';
 import stageTall from '../../assets/images/landing/stage-tall.webp';
 
@@ -16,9 +17,10 @@ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)'
 /**
  * Part 1. One round thing in the middle of the screen, half tyre and half football, cut along a slanted
  * seam that follows the pointer. Scrolling rolls it home and draws back to show where each half belongs:
- * car #77 on a start straight, and a ball in front of a goal, as five lights come on over each.
+ * car #77 on a start straight, and a ball in front of a goal, as five lights come on over each. The
+ * pictures were rendered ahead of time (see stage/stageEngine).
  *
- * From here the visitor either takes the start, which ends in the 3D garage (RaceStart), or takes a shot
+ * From here the visitor either takes the start, which leads through a pit stop into the 3D garage (RaceStart), or takes a shot
  * at the project screens hung in the goal (ShootOut). Both play on this same stage.
  */
 const LandingHero = forwardRef(function LandingHero({ canEnterGarage, onEnterGarage, onOpenProject }, ref) {
@@ -29,14 +31,14 @@ const LandingHero = forwardRef(function LandingHero({ canEnterGarage, onEnterGar
   const engineRef = useRef(null);
   const calls = useRef({}); // what the engine calls back, set by whichever game is on
   const still = useMemo(reducedMotion, []);
-  const playable = canEnterGarage && !still;
-  const [live, setLive] = useState(false); // the stage is drawn; until then its picture stands in
+  const playable = !still;
+  const [live, setLive] = useState(false); // the stage is drawn; until then its first picture stands in
   const [failed, setFailed] = useState(false);
   const [mode, setMode] = useState('tour'); // 'tour', 'race' or 'shoot'
   const modeRef = useRef(mode);
   modeRef.current = mode;
 
-  // ---------------------------------------------------------------- the 3D stage
+  // ---------------------------------------------------------------- the stage
   useEffect(() => {
     if (!playable) return undefined;
     let gone = false;
@@ -163,12 +165,16 @@ const LandingHero = forwardRef(function LandingHero({ canEnterGarage, onEnterGar
   // ---------------------------------------------------------------- the two games
   const enter = useCallback(
     (next) => {
-      if (!playable || failed) {
+      if (!playable || failed || (next === 'race' && !canEnterGarage)) {
         if (next === 'race' && canEnterGarage) onEnterGarage();
         else document.getElementById(next === 'race' ? 'race' : 'football')?.scrollIntoView({ block: 'start' });
         return;
       }
-      if (next === 'race') import('../world/garageEngine').catch(() => {});
+      if (next === 'race') {
+        // the garage and the pit stop in front of it are fetched while the lights come on
+        import('../world/garageEngine').catch(() => {});
+        warmPitStop();
+      }
       const r = stageRef.current.getBoundingClientRect();
       if (Math.abs(r.top) > 2) window.scrollTo({ top: 0, behavior: 'instant' });
       setMode(next);
@@ -234,6 +240,7 @@ const LandingHero = forwardRef(function LandingHero({ canEnterGarage, onEnterGar
       ? t('3D 개러지 들어가기', 'Enter the 3D garage')
       : t('3D 개러지로 출발', 'Race to the 3D garage')
     : t('레이스 프로젝트 보기', 'See the racing project');
+  const canRace = playable && canEnterGarage;
   const ballLabel = playable ? t('슛해서 프로젝트 열기', 'Shoot to open a project') : t('축구 프로젝트 보기', 'See the football projects');
 
   return (
@@ -249,12 +256,12 @@ const LandingHero = forwardRef(function LandingHero({ canEnterGarage, onEnterGar
       >
         <div className="ld-view">
           <picture>
-            <source media="(orientation: portrait)" srcSet={stageTall} width="1080" height="2340" />
+            <source media="(max-aspect-ratio: 4/5)" srcSet={stageTall} width="1080" height="2280" />
             <img
               className="ld-view-still"
               src={stageWide}
-              width="2520"
-              height="1080"
+              width="2560"
+              height="1440"
               alt={t(
                 '화면 가운데의 둥근 물체. 왼쪽 절반은 #77 레이스카의 타이어이고, 오른쪽 절반은 잔디 위의 축구공입니다.',
                 'One round object in the middle: its left half is the tyre of race car #77, its right half a football on grass.'
@@ -288,7 +295,7 @@ const LandingHero = forwardRef(function LandingHero({ canEnterGarage, onEnterGar
           <div className="ld-half ld-half--race" onPointerEnter={lean(-1)} onFocus={lean(-1)} onBlur={lean(0)}>
             <p className="ld-half-line">
               <span className="ld-half-name">{t('반은 레이스', 'Half racing')}</span>
-              {playable && <span className="ld-half-how">{t('빨간불 다섯 개가 모두 꺼지면 출발합니다.', 'Go when all five red lights are out.')}</span>}
+              {canRace && <span className="ld-half-how">{t('빨간불 다섯 개가 모두 꺼지면 출발합니다.', 'Go when all five red lights are out.')}</span>}
             </p>
             <button type="button" ref={raceButton} className="ld-btn ld-btn--primary" onClick={() => enter('race')}>
               {raceLabel}

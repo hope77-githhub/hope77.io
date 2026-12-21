@@ -297,6 +297,7 @@ html.ld-page .app-container {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
+    justify-content: flex-end; /* the two buttons stay level, however the words above them break */
     gap: clamp(12px, 2vh, 20px);
 }
 
@@ -361,8 +362,29 @@ html.ld-page .app-container {
     }
 
     .ld-hero-intro {
+        position: relative;
+        isolation: isolate;
         justify-self: start;
         width: min(100%, 24rem);
+        color: #dbe2ee;
+    }
+
+    /* here the words lie on the evening sky, so they bring their own shade and take it with them */
+    .ld-hero-intro::before {
+        content: '';
+        position: absolute;
+        z-index: -1;
+        top: calc(-18px - var(--ui-topbar-h));
+        bottom: -64px;
+        left: -20px;
+        width: 100vw;
+        background: linear-gradient(180deg, rgba(3, 5, 10, 0.72) 0%, rgba(3, 5, 10, 0.6) 58%, rgba(3, 5, 10, 0) 100%);
+        pointer-events: none;
+    }
+
+    .ld-hero-now,
+    .ld-hero-intro .ld-link {
+        color: inherit;
     }
 
     /* short lines keep the words on one side of the seam */
@@ -516,6 +538,19 @@ html.ld-page .app-container {
     animation: ld-say-in 200ms var(--ld-ease-out);
 }
 
+/* across from the speed: up in the middle it would lie over the start lights */
+@media (min-aspect-ratio: 4 / 5) {
+    .ld-race.is-launch .ld-game-say {
+        left: clamp(20px, 5vw, 80px);
+        top: auto;
+        bottom: clamp(24px, 6vh, 64px);
+        justify-items: start;
+        width: auto;
+        transform: none;
+        text-align: left;
+    }
+}
+
 .ld-race-time b {
     font-size: clamp(56px, 9vw, 116px);
     font-weight: 800;
@@ -549,7 +584,7 @@ html.ld-page .app-container {
     font-variant-numeric: tabular-nums;
 }
 
-/* into the tunnel: the garage's own loading picture carries on from this dark */
+/* the start ends in the dark, and the pit stop in front of the garage carries on from it */
 .ld-game-veil {
     position: absolute;
     inset: 0;
@@ -596,6 +631,13 @@ html.ld-page .app-container {
     pointer-events: auto;
 }
 
+/* beside the ball, which lies low in the middle on a wide window */
+@media (min-width: 761px) and (min-aspect-ratio: 29 / 25) {
+    .ld-shoot-aims {
+        justify-content: flex-start;
+    }
+}
+
 .ld-shoot-aims .is-found {
     border-color: rgba(242, 194, 48, 0.7);
 }
@@ -618,6 +660,13 @@ html.ld-page .app-container {
     outline: none;
     user-select: text;
     -webkit-user-select: text;
+}
+
+@media (min-width: 761px) {
+    .ld-shot-card.is-left {
+        right: auto;
+        left: clamp(16px, 5vw, 80px);
+    }
 }
 
 @keyframes ld-card-in {
@@ -696,6 +745,11 @@ html.ld-page .app-container {
 
     .ld-shot-actions .ld-btn {
         flex: 1 1 auto;
+    }
+
+    /* the card slides over these; not hidden outright, as the focus comes back to them */
+    .ld-shoot.has-card .ld-shoot-aims {
+        opacity: 0;
     }
 
     .ld-shoot-aims .ld-btn {

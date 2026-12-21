@@ -144,8 +144,9 @@ export default function ShootOut({ engine, calls, cards, onOpenProject, onBack }
         ))}
       </div>
 
+      {/* the second screen hangs on the right, where the card would cover it */}
       {card && (
-        <div className="ld-shot-card" ref={cardRef} tabIndex={-1} role="group" aria-labelledby="ld-shot-title">
+        <div className={`ld-shot-card${hit === 1 ? ' is-left' : ''}`} ref={cardRef} tabIndex={-1} role="group" aria-labelledby="ld-shot-title">
           <h2 className="ld-shot-title" id="ld-shot-title">
             {t(card.titleKo, card.titleEn)}
           </h2>
