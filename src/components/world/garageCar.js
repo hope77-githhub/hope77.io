@@ -418,10 +418,14 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
     return { w, h, data: g.getImageData(0, 0, w, h).data };
   };
   /** Any drawing, read back as pixels. */
-  const decalOf = (w, h, draw) => {
+  const decalOf = (w, h, draw, soft = 0.7) => {
     const [cv, g] = makeCanvas(w, h);
     draw(g, w, h);
-    return { w, h, data: g.getImageData(0, 0, w, h).data };
+    // softened by about the size of one of the body's own pixels, or its edges come out as steps
+    const [sc, sg] = makeCanvas(w, h);
+    sg.filter = `blur(${soft}px)`;
+    sg.drawImage(cv, 0, 0);
+    return { w, h, data: sg.getImageData(0, 0, w, h).data };
   };
   const smp = [0, 0, 0, 0];
   /** The decal's colour and cover at (u, v), filtered between its four nearest pixels; no cover outside it. */
@@ -521,7 +525,7 @@ export function buildCar({ makeCanvas, toTexture, font, lite = false }) {
       g.restore();
     });
     // one charging bull on each side of the engine cover, its back along the spine, its head at the sun
-    const bull = decalOf(512, 256, (g, w, h) => drawBull(g, w / 2, h / 2 + 2, w * 0.95, { outline: '#ffffff', line: 0.028 }));
+    const bull = decalOf(512, 256, (g, w, h) => drawBull(g, w / 2, h / 2 + 2, w * 0.95, { outline: '#ffffff', line: 0.028 }), 1.5);
     const fordOval = decalOf(160, 128, (g, w, h) => drawFordOval(g, w / 2, h / 2, w * 0.9));
     const rokt = decalOf(384, 160, (g, w, h) => drawRokt(g, w / 2, h / 2, 96, '#ffffff', font));
     const visa = decalOf(384, 128, (g, w, h) => drawVisa(g, w / 2, h / 2, 92, '#ffffff', font));

@@ -21,6 +21,8 @@ const SECTIONS = SECTION_ORDER.map((id) => STATIONS.find((s) => s.id === id)).fi
 const CAREER = (HISTORY_DATA.career || []).map(({ orgKo, orgEn, period }) => ({ orgKo, orgEn, period }));
 // how long the clicked thing moves before its panel opens over it
 const REACT_MS = 720;
+// how long the way out of the tunnel takes (matches .cw-loading.is-open in world.css)
+const TUNNEL_EXIT_MS = 760;
 const pad2 = (n) => String(n).padStart(2, '0');
 // how long the frame rate is watched, and where a dismissed suggestion is remembered for the visit
 const SLOW_SAMPLE_MS = 4000;
@@ -65,6 +67,8 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
   // back from a project's page: the garage opens on the wall of screens
   const returning = Boolean(focusProjectId && PROJECT_IDS.has(focusProjectId));
   const [status, setStatus] = useState('loading');
+  // the pit tunnel shown while the garage is built; once it is ready the view bursts out of its end
+  const [tunnel, setTunnel] = useState(true);
   const [hoverId, setHoverId] = useState(null);
   const [station, setStation] = useState(null); // the thing that was clicked and is now showing itself
   // the projects: looking at the wall, flying into a screen, inside one
@@ -92,6 +96,12 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
     document.documentElement.classList.add('is-world');
     return () => document.documentElement.classList.remove('is-world');
   }, []);
+
+  useEffect(() => {
+    if (status !== 'ready') return undefined;
+    const out = setTimeout(() => setTunnel(false), reducedMotion ? 0 : TUNNEL_EXIT_MS);
+    return () => clearTimeout(out);
+  }, [status, reducedMotion]);
 
   // ---------------------------------------------------------------- panels
   const openPanel = useCallback((kind) => {
@@ -643,12 +653,29 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
         </div>
       </div>
 
-      {status !== 'ready' && (
+      {tunnel && (
         <div
-          className="cw-loading"
+          className={`cw-loading${status === 'ready' ? ' is-open' : ''}`}
           role="status"
           style={{ '--cw-still-wide': `url(${stillWide})`, '--cw-still-tall': `url(${stillTall})` }}
         >
+          {status !== 'error' && (
+            <div className="cw-run" aria-hidden="true">
+              <div className="cw-run-side cw-run-side--left">
+                <i />
+              </div>
+              <div className="cw-run-side cw-run-side--right">
+                <i />
+              </div>
+              <div className="cw-run-deck cw-run-deck--floor">
+                <i />
+              </div>
+              <div className="cw-run-deck cw-run-deck--roof">
+                <i />
+              </div>
+              <div className="cw-run-door" />
+            </div>
+          )}
           {status === 'error' ? (
             <div className="cw-loading-box">
               <p>{t('이 브라우저에서는 3D 화면을 열 수 없습니다.', 'This browser could not open the 3D view.')}</p>
@@ -657,11 +684,8 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
               </button>
             </div>
           ) : (
-            <div className="cw-loading-box">
-              <span className="cw-lights" aria-hidden="true">
-                <i /> <i /> <i /> <i /> <i />
-              </span>
-              <p>{t('개러지 불을 켜는 중', 'Switching on the garage lights')}</p>
+            <div className="cw-loading-box cw-loading-box--run">
+              <p>{t('개러지로 들어가는 중', 'Driving into the garage')}</p>
               <button type="button" className="cw-loading-2d" onClick={onOpenList}>
                 {t('가벼운 2D 화면으로 보기', 'Use the light 2D view instead')}
               </button>

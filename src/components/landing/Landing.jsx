@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useLanguage } from '../../context/LanguageContext';
@@ -9,11 +9,13 @@ import LeadSection from './LeadSection';
 gsap.registerPlugin(ScrollTrigger);
 
 /**
- * The home page, in three parts: the garage seen from the pit lane, opening up as the reader scrolls;
- * the projects, each with its own working screen; and how to get in touch.
+ * The home page, in three parts: a start straight and a football pitch cut together, where the visitor can
+ * take the start or a shot; the projects by subject, each with something to move; and how to get in touch.
  */
 export default function Landing({ canEnterGarage, onEnterGarage, onOpenProject, onOpenRecord }) {
   const { lang } = useLanguage();
+  const heroRef = useRef(null);
+  const playable = canEnterGarage && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // The page goes dark behind the home page, and the scroll positions are measured again once the
   // web font and the pictures have arrived, since they change how tall each part is.
@@ -47,9 +49,13 @@ export default function Landing({ canEnterGarage, onEnterGarage, onOpenProject, 
 
   return (
     <div className="ld">
-      <LandingHero canEnterGarage={canEnterGarage} onEnterGarage={onEnterGarage} onOpenRecord={onOpenRecord} />
-      <ProjectShowcase onOpenProject={onOpenProject} />
-      <LeadSection onOpenRecord={onOpenRecord} />
+      <LandingHero ref={heroRef} canEnterGarage={canEnterGarage} onEnterGarage={onEnterGarage} onOpenProject={onOpenProject} />
+      <ProjectShowcase
+        onOpenProject={onOpenProject}
+        onRace={canEnterGarage ? () => heroRef.current?.race() : null}
+        onShoot={playable ? () => heroRef.current?.shoot() : null}
+      />
+      <LeadSection onOpenProject={onOpenProject} onOpenRecord={onOpenRecord} />
     </div>
   );
 }

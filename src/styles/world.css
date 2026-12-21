@@ -726,30 +726,148 @@ html.is-world body {
     background: var(--cw-bg);
 }
 
-/* the garage as the home page showed it, dimmed, while the 3D one gets ready */
-.cw-loading::before {
+.cw-loading.is-open {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 380ms ease 360ms;
+}
+
+/* The pit tunnel: four long planes in one perspective, each with a strip that slides towards the viewer
+   by one period and starts over. Only transforms move, so it stays smooth while the browser is busy
+   building the garage. */
+.cw-run {
+    --half: 440px;
+    --deep: 4600px;
+    --step: 640px;
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    perspective: 520px;
+    perspective-origin: 50% 47%;
+    background: #04060b;
+    transform-origin: 50% 47%;
+}
+
+.cw-loading.is-open .cw-run {
+    transform: scale(7);
+    transition: transform 740ms cubic-bezier(0.6, 0, 0.7, 0.4);
+}
+
+.cw-run-side,
+.cw-run-deck {
+    position: absolute;
+    left: 50%;
+    top: 47%;
+    overflow: hidden;
+    transform-origin: 0 0;
+}
+
+.cw-run-side {
+    width: var(--deep);
+    height: 470px;
+}
+
+.cw-run-side--left {
+    transform: translate3d(calc(var(--half) * -1), -280px, 500px) rotateY(90deg);
+}
+
+.cw-run-side--right {
+    transform: translate3d(var(--half), -280px, 500px) rotateY(90deg);
+}
+
+.cw-run-deck {
+    width: calc(var(--half) * 2);
+    height: var(--deep);
+}
+
+.cw-run-deck--floor {
+    transform: translate3d(calc(var(--half) * -1), 190px, 500px) rotateX(-90deg);
+}
+
+.cw-run-deck--roof {
+    transform: translate3d(calc(var(--half) * -1), -280px, 500px) rotateX(-90deg);
+}
+
+.cw-run i {
+    position: absolute;
+    inset: 0;
+    will-change: transform;
+}
+
+.cw-run-side i {
+    right: calc(var(--step) * -1);
+    animation: cw-run-x 420ms linear infinite;
+    /* the lit line at head height, the boards along the bottom, and the wall's joints */
+    background:
+        linear-gradient(90deg, #e9f0ff 0 62%, transparent 62%) 0 92px / var(--step) 9px repeat-x,
+        linear-gradient(90deg, #d5231c 0 33.3%, #14255f 33.3% 66.6%, #0b0e16 66.6%) 0 100% / var(--step) 118px repeat-x,
+        linear-gradient(90deg, #05070c 0 14px, #131a2b 14px 60%, #0e1422 60%) 0 0 / calc(var(--step) / 2) 100%;
+}
+
+.cw-run-deck i {
+    bottom: calc(var(--step) * -1);
+    animation: cw-run-y 420ms linear infinite;
+}
+
+.cw-run-deck--floor i {
+    background:
+        linear-gradient(180deg, #f2f5fb 0 46%, transparent 46%) 50% 0 / 12px var(--step) repeat-y,
+        linear-gradient(90deg, #d5231c 0 8px, transparent 8px calc(100% - 8px), #d5231c calc(100% - 8px)),
+        linear-gradient(180deg, #161b27 0 50%, #11151f 50%) 0 0 / 100% calc(var(--step) / 2);
+}
+
+.cw-run-deck--roof i {
+    background:
+        linear-gradient(180deg, #fff 0 34%, transparent 34%) 50% 0 / 300px calc(var(--step) / 2) repeat-y,
+        #090d16;
+}
+
+/* the far end is lost in the dark, and the near end in speed */
+.cw-run-side::after,
+.cw-run-deck::after {
     content: '';
     position: absolute;
     inset: 0;
-    background:
-        linear-gradient(rgba(6, 9, 18, 0.72), rgba(6, 9, 18, 0.72)),
-        var(--cw-still-wide, none) 60% 50% / cover no-repeat;
-    pointer-events: none;
+    background: linear-gradient(90deg, transparent 12%, rgba(4, 6, 11, 0.65) 45%, #04060b 86%);
 }
 
-@media (orientation: portrait) {
-    .cw-loading::before {
-        background:
-            linear-gradient(rgba(6, 9, 18, 0.72), rgba(6, 9, 18, 0.72)),
-            var(--cw-still-tall, none) 50% 50% / cover no-repeat;
+.cw-run-deck::after {
+    background: linear-gradient(180deg, transparent 12%, rgba(4, 6, 11, 0.65) 45%, #04060b 86%);
+}
+
+/* the garage's open door */
+.cw-run-door {
+    position: absolute;
+    left: 50%;
+    top: 47%;
+    width: 112px;
+    height: 60px;
+    margin: -34px 0 0 -56px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, #f6f9ff 0%, #b9c9ea 58%, #6d7ea6 100%);
+    box-shadow: 0 0 40px 12px rgba(190, 210, 255, 0.55), 0 0 160px 60px rgba(120, 150, 230, 0.35);
+}
+
+@keyframes cw-run-x {
+    to {
+        transform: translate3d(calc(var(--step) * -1), 0, 0);
+    }
+}
+
+@keyframes cw-run-y {
+    to {
+        transform: translate3d(0, calc(var(--step) * -1), 0);
+    }
+}
+
+@media (max-width: 700px) {
+    .cw-run {
+        --half: 250px;
     }
 }
 
 .cw-loading-box {
     position: relative;
-}
-
-.cw-loading-box {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -758,31 +876,50 @@ html.is-world body {
     color: var(--cw-ink-2);
 }
 
+.cw-loading-box--run {
+    align-self: end;
+    gap: 4px;
+    margin-bottom: clamp(24px, 7vh, 72px);
+    padding: 14px 20px 8px;
+    border-radius: 16px;
+    background: rgba(4, 6, 11, 0.9);
+    font-size: 16px;
+    font-weight: 600;
+    color: #fff;
+}
+
+.cw-loading.is-open .cw-loading-box {
+    opacity: 0;
+    transition: opacity 120ms ease;
+}
+
 .cw-loading-box p {
     margin: 0;
 }
 
-.cw-lights {
-    display: flex;
-    gap: 8px;
+/* without motion: the garage's own picture, dimmed, in place of the tunnel */
+@media (prefers-reduced-motion: reduce) {
+    .cw-run {
+        display: none;
+    }
+
+    .cw-loading {
+        background:
+            linear-gradient(rgba(6, 9, 18, 0.72), rgba(6, 9, 18, 0.72)),
+            var(--cw-still-wide, none) 60% 50% / cover no-repeat;
+    }
+
+    .cw-loading.is-open {
+        transition: none;
+    }
 }
 
-.cw-lights i {
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: #3a1116;
-    animation: cw-light 1.25s steps(1, end) infinite;
-}
-
-.cw-lights i:nth-child(2) { animation-delay: 0.2s; }
-.cw-lights i:nth-child(3) { animation-delay: 0.4s; }
-.cw-lights i:nth-child(4) { animation-delay: 0.6s; }
-.cw-lights i:nth-child(5) { animation-delay: 0.8s; }
-
-@keyframes cw-light {
-    0% { background: #3a1116; }
-    20%, 80% { background: #ff2d2d; }
+@media (prefers-reduced-motion: reduce) and (orientation: portrait) {
+    .cw-loading {
+        background:
+            linear-gradient(rgba(6, 9, 18, 0.72), rgba(6, 9, 18, 0.72)),
+            var(--cw-still-tall, none) 50% 50% / cover no-repeat;
+    }
 }
 
 /* --------------------------------------------------------------------------

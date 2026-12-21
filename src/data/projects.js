@@ -107,4 +107,17 @@ export const PROJECT_CARDS = ORDERED_CASE_STUDIES.map((cs, idx) => {
   };
 });
 
+/**
+ * The home page shows the projects by subject rather than by rank: what comes from racing, what comes
+ * from football, and the research and tools beside them. The football ones hang in the goal in this order:
+ * top left, top right, low in the middle.
+ */
+export const PROJECT_WORLDS = {
+  race: ['log-entry-f1'],
+  football: ['log-entry-fco-liveboost', 'log-entry-fco-trait', 'entry-data-quality-guard'],
+  tools: ['log-entry-com-study', 'log-entry-neis']
+};
+
+export const projectCard = (id) => PROJECT_CARDS.find((p) => p.id === id);
+
 export const DEFAULT_PROJECT_ID = PROJECT_ORDER[0];
