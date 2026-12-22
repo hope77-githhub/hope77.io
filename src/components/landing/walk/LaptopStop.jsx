@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { projectCard } from '../../../data/projects';
+import { indexOf } from './stops';
 import Words from './Words';
 
 const NEIS = projectCard('log-entry-neis');
@@ -22,7 +23,7 @@ export default function LaptopStop({ surface, near, onOpenProject, ...words }) {
   const last = chars.slice(-SHOWN);
 
   const screen = (
-    <div className="ld-surf" ref={surface('laptop', { stop: 4 })}>
+    <div className="ld-surf" ref={surface('laptop', { stop: indexOf('laptop') })}>
       <div className="ld-scr ld-scr--laptop">
         <div className="ld-bytes">
           <label className="ld-bytes-label" htmlFor="ld-bytes-text">

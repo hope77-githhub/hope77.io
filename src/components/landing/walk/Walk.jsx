@@ -11,6 +11,7 @@ import { LAST, LENGTH, STOPS, indexOf, placeAt, screensTo } from './stops';
 import HeroStop from './HeroStop';
 import TelemetryStop from './TelemetryStop';
 import BoardStop from './BoardStop';
+import ReviewStop from './ReviewStop';
 import VoiceStop from './VoiceStop';
 import LaptopStop from './LaptopStop';
 import WindowStop from './WindowStop';
@@ -23,12 +24,13 @@ const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home
 const REST_MS = 80;
 const LIFT_MS = 34;
 /** What the visitor can press in the first picture, and where it leads. */
-const LEADS_TO = { low: 'telemetry', high: 'telemetry', order: 'telemetry', board: 'board', voice: 'voice', laptop: 'laptop' };
+const LEADS_TO = { low: 'telemetry', high: 'telemetry', order: 'telemetry', board: 'board', review: 'review', voice: 'voice', laptop: 'laptop' };
 
 /**
  * The home page's walk: one room at night, beside the garage. Scrolling walks the camera from thing to
- * thing, and each of them works: the monitors show a lap, the tactics board's magnets move, the laptop
- * counts. The last stop is the glass in front of the garage, where the start lights lead inside.
+ * thing, and each of them works: the monitors show a lap, the tactics board's magnets move, the review
+ * screen replays a move, the laptop counts. The last stop is the glass in front of the garage, where the
+ * start lights lead inside.
  *
  * The room is a film of rendered pictures (see walkEngine). What is on its screens and on the board is
  * live, and stays where it hangs while the camera moves.
@@ -380,6 +382,7 @@ const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onOpenPro
           <HeroStop {...stop('hero')} pins={layout?.pins} width={layout?.w} onGo={(id) => goTo(indexOf(id))} onKick={still ? null : () => play('shoot')} />
           <TelemetryStop {...stop('telemetry')} surface={surface} still={still} onOpenProject={onOpenProject} />
           <BoardStop {...stop('board')} surface={surface} still={still} onOpenProject={onOpenProject} />
+          <ReviewStop {...stop('review')} surface={surface} tall={shape === 'tall'} still={still} onOpenProject={onOpenProject} />
           <VoiceStop {...stop('voice')} surface={surface} onOpenProject={onOpenProject} />
           <LaptopStop {...stop('laptop')} surface={surface} onOpenProject={onOpenProject} />
           <WindowStop {...stop('window')} canEnterGarage={canEnterGarage} still={still} onStart={() => play('race')} onEnter={onEnterGarage} onRecord={onOpenRecord} />

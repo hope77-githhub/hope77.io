@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { projectCard } from '../../../data/projects';
+import { indexOf } from './stops';
 import Words from './Words';
 
 const STUDY = projectCard('log-entry-com-study');
@@ -53,7 +54,7 @@ export default function VoiceStop({ surface, near, onOpenProject, ...words }) {
   };
 
   const screen = (
-    <div className="ld-surf" ref={surface('voice', { stop: 3 })}>
+    <div className="ld-surf" ref={surface('voice', { stop: indexOf('voice') })}>
       <div className="ld-scr ld-scr--voice">
         <div className={`ld-voices${done ? ' is-quiet' : ''}`} aria-hidden="true">
           {VOICES.map((v, k) => (

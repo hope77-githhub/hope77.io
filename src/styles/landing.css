@@ -1857,6 +1857,377 @@ html.ld-page .app-container {
     cursor: default;
 }
 
+/* ---------- the review screen ---------- */
+
+.ld-scr--review {
+    background: #05070c;
+}
+
+.ld-film,
+.ld-film img,
+.ld-film video,
+.ld-judge,
+.ld-judge svg,
+.ld-judge img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.ld-film {
+    cursor: pointer;
+}
+
+.ld-film img,
+.ld-film video {
+    object-fit: cover;
+}
+
+.ld-film video {
+    visibility: hidden;
+}
+
+.ld-film .is-on {
+    visibility: visible;
+}
+
+/* what is judged, drawn on the grass; the players are laid over it again, so it runs under their feet */
+.ld-judge {
+    pointer-events: none;
+    animation: ld-judge 180ms ease 40ms backwards;
+}
+
+@keyframes ld-judge {
+    from {
+        opacity: 0;
+    }
+}
+
+.ld-judge path {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.ld-judge .is-rear {
+    fill: rgba(242, 194, 48, 0.2);
+    stroke: var(--ld-yellow);
+}
+
+.ld-judge .is-stance {
+    fill: rgba(255, 255, 255, 0.24);
+}
+
+.ld-judge .is-facing {
+    stroke-width: 4;
+}
+
+.ld-judge .is-pass,
+.ld-judge .is-strike {
+    stroke: #fff;
+    stroke-width: 4;
+}
+
+.ld-judge .is-pass {
+    stroke: var(--ld-yellow);
+}
+
+.ld-judge .is-pass-head {
+    fill: var(--ld-yellow);
+    stroke: var(--ld-yellow);
+}
+
+.ld-judge .is-strike-head {
+    fill: #fff;
+}
+
+.ld-judge span {
+    position: absolute;
+    padding: 5px 9px;
+    border-radius: 6px;
+    background: #070a12;
+    font-size: max(12px, 1.5cqw);
+    font-weight: 700;
+    line-height: 1.2;
+    color: #fff;
+    white-space: nowrap;
+    transform: translate(var(--in), -50%); /* the further to a side, the more it leans inwards: never over the edge */
+}
+
+.ld-judge .is-lead-rear,
+.ld-judge .is-lead-pass {
+    stroke: var(--ld-yellow);
+}
+
+.ld-judge span.is-rear,
+.ld-judge span.is-pass {
+    color: var(--ld-yellow);
+}
+
+.ld-film-note {
+    position: absolute;
+    left: 0;
+    top: 0;
+    margin: 0;
+    padding: 7px 11px;
+    border-radius: 0 0 8px 0;
+    background: rgba(5, 7, 12, 0.92);
+    font-size: max(12px, 1.4cqw);
+    font-weight: 600;
+    line-height: 1.3;
+    color: #d3dae7;
+    pointer-events: none;
+}
+
+.ld-desk {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template: auto 1fr auto / auto 1fr auto;
+    align-items: center;
+    pointer-events: none;
+}
+
+/* the desk's own strip, under the picture's foot */
+.ld-desk::before {
+    content: '';
+    grid-area: 3 / 1 / 4 / 4;
+    align-self: stretch;
+    background: rgba(5, 7, 12, 0.86);
+}
+
+.ld-desk > * {
+    pointer-events: auto;
+}
+
+.ld-desk-keys {
+    grid-area: 3 / 1;
+    display: flex;
+    gap: 2px;
+    padding: 8px 6px 8px 10px;
+}
+
+.ld-desk button {
+    border: 0;
+    background: none;
+    font: inherit;
+    color: #e8edf7;
+    cursor: pointer;
+    transition: transform 160ms var(--ld-ease-out), background-color 160ms ease, color 160ms ease;
+}
+
+.ld-desk button:active {
+    transform: scale(0.97);
+}
+
+.ld-desk button:disabled {
+    color: #56617a;
+    cursor: default;
+}
+
+.ld-desk-keys button {
+    width: 42px;
+    height: 44px;
+    border-radius: 10px;
+    font-size: 16px;
+}
+
+.ld-desk-keys .ld-desk-play {
+    width: 48px;
+    background: #f1f4fa;
+    color: #0c1120;
+}
+
+.ld-desk-line {
+    grid-area: 3 / 2;
+    position: relative;
+    display: grid;
+    align-content: end;
+    height: 44px;
+    margin-inline: 12px;
+}
+
+.ld-desk-line input {
+    grid-area: 1 / 1;
+    width: calc(100% + 16px);
+    height: 24px;
+    margin: 0 -8px;
+    background: none;
+    appearance: none;
+    cursor: pointer;
+    touch-action: pan-y;
+}
+
+/* the line is drawn between the knob's two last places, so that the knob stands exactly on a moment */
+.ld-desk-line input::-webkit-slider-runnable-track {
+    height: 4px;
+    background: linear-gradient(90deg, var(--ld-yellow) calc(var(--at) * 100%), rgba(214, 224, 255, 0.28) 0) 8px 0 / calc(100% - 16px) 100% no-repeat;
+}
+
+.ld-desk-line input::-moz-range-track {
+    height: 4px;
+    background: linear-gradient(90deg, var(--ld-yellow) calc(var(--at) * 100%), rgba(214, 224, 255, 0.28) 0) 8px 0 / calc(100% - 16px) 100% no-repeat;
+}
+
+.ld-desk-line input::-webkit-slider-thumb {
+    width: 16px;
+    height: 16px;
+    margin-top: -6px;
+    border: 0;
+    border-radius: 50%;
+    background: #fff;
+    appearance: none;
+}
+
+.ld-desk-line input::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border: 0;
+    border-radius: 50%;
+    background: #fff;
+}
+
+/* the moments, over their places on the line */
+.ld-desk .ld-desk-mark {
+    position: absolute;
+    left: calc(var(--to) * 100%);
+    top: 0;
+    padding: 3px 7px 4px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: #b7c0d1;
+    white-space: nowrap;
+    translate: -50% 0;
+}
+
+.ld-desk .ld-desk-mark::after {
+    content: '';
+    position: absolute;
+    left: calc(50% - 1px);
+    top: 100%;
+    width: 2px;
+    height: 6px;
+    background: currentColor;
+}
+
+.ld-desk .ld-desk-mark.is-on {
+    color: var(--ld-yellow);
+}
+
+.ld-desk-clock {
+    grid-area: 3 / 3;
+    display: grid;
+    margin: 0;
+    padding: 0 16px 0 4px;
+    font-size: 12px;
+    line-height: 1.3;
+    color: #aab4c7;
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.ld-desk-clock b {
+    font-size: 17px;
+    font-weight: 700;
+    color: #fff;
+}
+
+.ld-desk-clock span {
+    min-width: 8.6em;
+}
+
+.ld-desk-cams {
+    grid-area: 1 / 2 / 2 / 4;
+    justify-self: end;
+    display: flex;
+    gap: 2px;
+    margin: 8px;
+    padding: 3px;
+    border-radius: 10px;
+    background: rgba(5, 7, 12, 0.92);
+}
+
+.ld-desk-cams button {
+    min-height: 34px;
+    padding: 0 12px;
+    border-radius: 7px;
+    font-size: 13.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.ld-desk-cams .is-on {
+    background: #f1f4fa;
+    color: #0c1120;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .ld-desk-keys button:not(:disabled, .ld-desk-play):hover,
+    .ld-desk-cams button:not(.is-on):hover {
+        background: rgba(214, 224, 255, 0.14);
+    }
+
+    .ld-desk-keys .ld-desk-play:hover {
+        background: #fff;
+    }
+
+    .ld-desk .ld-desk-mark:not(.is-on):hover {
+        color: #fff;
+    }
+}
+
+/* a small screen: a phone on its side */
+@container (max-width: 560px) {
+    .ld-desk-keys {
+        padding: 4px 2px 4px 6px;
+    }
+
+    .ld-desk-keys button {
+        width: 34px;
+        height: 36px;
+    }
+
+    .ld-desk-keys .ld-desk-play {
+        width: 38px;
+    }
+
+    .ld-desk-line {
+        height: 40px;
+        margin-right: 18px;
+    }
+
+    .ld-desk-clock {
+        display: none;
+    }
+
+    .ld-desk-cams {
+        margin: 4px;
+    }
+
+    .ld-desk-cams button {
+        min-height: 30px;
+        padding: 0 9px;
+        font-size: 12.5px;
+    }
+
+    .ld-film-note {
+        padding: 5px 8px;
+    }
+
+    /* too small a picture for labels: the list beside it names the lines, in their colours */
+    .ld-judge span,
+    .ld-judge .is-lead {
+        display: none;
+    }
+}
+
 /* ---------- at the glass ---------- */
 
 /* five lamps that come on as the button is pointed at */
@@ -1934,6 +2305,23 @@ html.ld-page .app-container {
     }
 }
 
+/* the names of all the stops are wider than the window: they slide sideways, as on an upright phone */
+@media (max-width: 900px) {
+    .is-wide .ld-steps {
+        right: 0;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+        padding-right: 14px;
+        -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent 100%);
+        mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent 100%);
+    }
+
+    .is-wide .ld-steps button {
+        flex: none;
+    }
+}
+
 /* a phone on its side */
 @media (max-height: 480px) {
     .is-wide {
@@ -1967,7 +2355,8 @@ html.ld-page .app-container {
     .is-wide .ld-more,
     .is-wide .ld-stop--telemetry .ld-small,
     .is-wide .ld-stop--board .ld-words-title,
-    .is-wide .ld-stop--board .ld-words-text {
+    .is-wide .ld-stop--board .ld-words-text,
+    .is-wide .ld-stop--review .ld-words-text {
         display: none;
     }
 
@@ -2018,6 +2407,11 @@ html.ld-page .app-container {
         font-size: 13px;
     }
 
+    /* like the half circle and the arrow on the replay, which have no labels here */
+    .is-wide .ld-stop--review .is-rear b {
+        color: var(--ld-yellow);
+    }
+
     .is-wide .ld-try--two {
         min-height: 2.9em;
     }
@@ -2046,6 +2440,15 @@ html.ld-page .app-container {
 
 @media (max-height: 480px) and (max-width: 800px) {
     .is-wide .ld-now span {
+        display: none;
+    }
+
+    /* only the names of the conditions, beside the screen */
+    .is-wide .ld-stop--review .ld-words {
+        width: calc(var(--ld-left, 50vw) - var(--ld-pad) - 14px);
+    }
+
+    .is-wide .ld-stop--review .ld-checks span {
         display: none;
     }
 
@@ -2213,9 +2616,6 @@ html.ld-page .app-container {
 
 .is-tall .ld-steps button {
     flex: none;
-}
-
-.is-tall .ld-steps button {
     min-height: 44px;
     padding: 0 clamp(5px, 2vw, 14px);
     font-size: 12.5px;
@@ -2300,6 +2700,99 @@ html.ld-page .app-container {
 /* the chosen tab already names the project */
 .is-tall .ld-stop--board .ld-words-title,
 .is-tall .ld-stop--board .ld-words-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.is-tall .ld-judge path {
+    stroke-width: 1.5;
+}
+
+.is-tall .ld-judge :is(.is-facing, .is-pass, .is-strike) {
+    stroke-width: 2.5;
+}
+
+/* on a phone the review desk lies under its screen, where a thumb reaches it */
+.is-tall .ld-desk {
+    position: static;
+    flex: none;
+    grid-template: auto auto / auto 1fr;
+    gap: 4px 10px;
+    width: 100%;
+}
+
+/* it is part of the words here, and like them it takes no hand while the visitor stands somewhere else */
+.is-tall :is(.ld-desk, .ld-desk > *) {
+    pointer-events: inherit;
+}
+
+.is-tall .ld-desk::before,
+.is-tall .ld-desk-clock {
+    display: none;
+}
+
+.is-tall .ld-desk-line {
+    grid-area: 1 / 1 / 2 / 3;
+    height: 46px;
+    margin-inline: 8px;
+}
+
+.is-tall .ld-desk-line input {
+    height: 28px;
+}
+
+.is-tall .ld-desk .ld-desk-mark {
+    font-size: 13px;
+}
+
+.is-tall .ld-desk .ld-desk-mark::before {
+    content: '';
+    position: absolute;
+    inset: -8px -4px 0;
+}
+
+.is-tall .ld-desk-keys {
+    grid-area: 2 / 1;
+    gap: 4px;
+    padding: 0;
+}
+
+.is-tall .ld-desk-keys button {
+    width: 44px;
+}
+
+.is-tall .ld-desk-keys .ld-desk-play {
+    width: 52px;
+}
+
+.is-tall .ld-desk-cams {
+    grid-area: 2 / 2;
+    justify-self: stretch;
+    margin: 0;
+    background: rgba(214, 224, 255, 0.08);
+}
+
+.is-tall .ld-desk-cams button {
+    flex: 1 1 auto;
+    min-height: 38px;
+    padding: 0 4px;
+    font-size: 13px;
+}
+
+.is-tall .ld-stop--review .ld-words-title {
+    font-size: 20px;
+}
+
+.is-tall .ld-stop--review .ld-try {
+    min-height: 0;
+}
+
+/* with more than one clip, the chosen tab names it */
+.is-tall .ld-stop--review .ld-tabs ~ .ld-words-title,
+.is-tall .ld-stop--review .ld-words-text {
     position: absolute;
     width: 1px;
     height: 1px;
