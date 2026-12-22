@@ -1,41 +1,21 @@
-import React, { useEffect, useRef } from 'react';
-import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { useLanguage } from '../../context/LanguageContext';
-import LandingHero from './LandingHero';
-import ProjectShowcase from './ProjectShowcase';
+import React, { useCallback, useEffect } from 'react';
+import Walk from './walk/Walk';
 import LeadSection from './LeadSection';
 
-gsap.registerPlugin(ScrollTrigger);
+/** The stop the visitor was last at, so that the way back from a project ends where it began. */
+let lastStop = 0;
 
 /**
- * The home page, in three parts: a start straight and a football pitch cut together, where the visitor can
- * take the start or a shot; the projects by subject, each with something to move; and how to get in touch.
+ * The home page: a walk through an analysis room beside the garage, where each project is a thing that
+ * works (see walk/Walk), and then how to get in touch.
  */
-export default function Landing({ canEnterGarage, onEnterGarage, onOpenProject, onOpenRecord }) {
-  const { lang } = useLanguage();
-  const heroRef = useRef(null);
-  const playable = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  // The page goes dark behind the home page, and the scroll positions are measured again once the
-  // web font and the pictures have arrived, since they change how tall each part is.
+export default function Landing({ canEnterGarage, resume, onEnterGarage, onOpenProject, onOpenRecord }) {
+  // The page goes dark behind the home page.
   useEffect(() => {
     const root = document.documentElement;
     root.classList.add('ld-page');
-    const refresh = () => ScrollTrigger.refresh();
-    document.fonts?.ready.then(refresh);
-    window.addEventListener('load', refresh);
-    return () => {
-      root.classList.remove('ld-page');
-      window.removeEventListener('load', refresh);
-    };
+    return () => root.classList.remove('ld-page');
   }, []);
-
-  // the other language sets longer or shorter lines, which moves every section below the hero
-  useEffect(() => {
-    const id = requestAnimationFrame(() => ScrollTrigger.refresh());
-    return () => cancelAnimationFrame(id);
-  }, [lang]);
 
   // The 3D garage's code is large: fetch it once the page is idle on a computer, so entering is quick.
   useEffect(() => {
@@ -43,17 +23,23 @@ export default function Landing({ canEnterGarage, onEnterGarage, onOpenProject, 
     const slow = navigator.connection && (navigator.connection.saveData || /2g/.test(navigator.connection.effectiveType || ''));
     if (slow || !window.matchMedia('(pointer: fine)').matches) return undefined;
     const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1));
-    const timer = setTimeout(() => idle(() => import('../world/garageEngine')), 3500);
+    const timer = setTimeout(() => idle(() => import('../world/garageEngine')), 6000);
     return () => clearTimeout(timer);
   }, [canEnterGarage]);
 
+  const onStop = useCallback((i) => {
+    lastStop = i;
+  }, []);
+
   return (
     <div className="ld">
-      <LandingHero ref={heroRef} canEnterGarage={canEnterGarage} onEnterGarage={onEnterGarage} onOpenProject={onOpenProject} />
-      <ProjectShowcase
+      <Walk
+        startAt={resume ? lastStop : 0}
+        canEnterGarage={canEnterGarage}
+        onEnterGarage={onEnterGarage}
         onOpenProject={onOpenProject}
-        onRace={canEnterGarage ? () => heroRef.current?.race() : null}
-        onShoot={playable ? () => heroRef.current?.shoot() : null}
+        onOpenRecord={onOpenRecord}
+        onStop={onStop}
       />
       <LeadSection onOpenProject={onOpenProject} onOpenRecord={onOpenRecord} />
     </div>

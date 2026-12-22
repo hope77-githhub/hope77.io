@@ -76,6 +76,11 @@ export default function App() {
   // When the reader comes back from a project, the garage opens on that project's screen
   const [garageFocus, setGarageFocus] = useState(null);
 
+  // Back on the home page from a project, the reader stands where the project was opened from
+  const [resumeHome, setResumeHome] = useState(false);
+  // The page a project was opened from, for the way back at its top
+  const [openedFrom, setOpenedFrom] = useState(null);
+
   const latest = useRef({ page: currentPage, projectId: selectedProjectId });
   latest.current = { page: currentPage, projectId: selectedProjectId };
 
@@ -85,6 +90,7 @@ export default function App() {
       const { page, id } = readHash();
       if (page === latest.current.page) return;
       setGarageFocus(latest.current.page === 'projects' && page === 'overview' ? latest.current.projectId : null);
+      setResumeHome(latest.current.page !== 'home' && page === 'home');
       setCurrentPage(page);
       if (id) setSelectedProjectId(id);
     };
@@ -97,7 +103,9 @@ export default function App() {
     markFirstRenderDone();
   }, []);
 
-  const navigateTo = (page, projectId) => {
+  const navigateTo = (page, projectId, resume = false) => {
+    setResumeHome(resume);
+    if (page === 'projects') setOpenedFrom(currentPage === 'projects' ? openedFrom : currentPage);
     setGarageFocus(currentPage === 'projects' && page === 'overview' ? selectedProjectId : null);
     setCurrentPage(page);
     if (projectId) setSelectedProjectId(projectId);
@@ -152,6 +160,7 @@ export default function App() {
         {isHome && (
           <Landing
             canEnterGarage={hasWebGL}
+            resume={resumeHome}
             onEnterGarage={() => switchView('3d')}
             onOpenProject={(projectId) => navigateTo('projects', projectId)}
             onOpenRecord={() => navigateTo('list')}
@@ -203,6 +212,8 @@ export default function App() {
           <>
             <ProjectsPage
               selectedProjectId={selectedProjectId}
+              openedFrom={openedFrom}
+              onBack={() => navigateTo(openedFrom, undefined, true)}
               onSelectProject={(id) => {
                 setSelectedProjectId(id);
                 window.location.hash = `#/projects?id=${id}`;

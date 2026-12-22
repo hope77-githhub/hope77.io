@@ -1,4 +1,4 @@
-// The rendered pictures of the home page's stage. Each set is one file: a length (4 bytes), a JSON list of
+// The rendered pictures of the home page. Each set is one file: a length (4 bytes), a JSON list of
 // what is in it, then the WebP pictures one after another, in the order they are needed. The scroll
 // pictures come coarse to fine (first, last, middle, quarters ...), so an unfinished download already
 // covers the whole movement.
@@ -8,8 +8,9 @@
  * @param {string} url
  * @param {(item: object, blob: Blob) => (boolean|void)} onItem   return false to stop the download there
  * @param {AbortSignal} [signal]
+ * @param {(items: object[]) => void} [onList]   gets the list itself, ahead of the first picture
  */
-export async function readPack(url, onItem, signal) {
+export async function readPack(url, onItem, signal, onList) {
   const res = await fetch(url, { signal });
   if (!res.ok || !res.body) throw new Error(`${url}: ${res.status}`);
   const reader = res.body.getReader();
@@ -35,6 +36,7 @@ export async function readPack(url, onItem, signal) {
       const head = new DataView(buf.buffer).getUint32(0, true);
       if (have >= 4 + head) {
         items = JSON.parse(new TextDecoder().decode(buf.subarray(4, 4 + head)));
+        onList?.(items);
         at = 4 + head;
         grow(at + items.reduce((sum, i) => sum + i.size, 0));
       }
@@ -71,17 +73,16 @@ export async function loadPack(url, signal) {
   return { pictures: found, about };
 }
 
-/** Every KEY-th picture stays decoded, so a fast scroll always finds one near. */
-const KEY = 9;
-
 /**
  * A movement in pictures, scrubbed by the reader. Decoded pictures are large, so only the ones around the
- * current place are kept, plus a few along the way.
+ * current place are kept, plus every `key`-th one, so that a fast scroll always finds one near.
  */
 export class Strip {
-  constructor(count, around) {
+  constructor(count, { around, key, always = [] }) {
+    this.key = key;
     this.count = count;
     this.around = around;
+    this.always = new Set(always); // pictures that stay decoded wherever the reader is
     this.blobs = new Array(count);
     this.bitmaps = new Map();
     this.busy = new Set();
@@ -106,7 +107,7 @@ export class Strip {
 
   kept(i) {
     const ahead = (i - this.at) * this.dir;
-    return i % KEY === 0 || i === this.count - 1 || (ahead <= this.around && ahead >= -Math.ceil(this.around / 2));
+    return i % this.key === 0 || i === this.count - 1 || this.always.has(i) || (ahead <= this.around && ahead >= -Math.ceil(this.around / 2));
   }
 
   fill() {

@@ -1,14 +1,8 @@
-// The home page's stage: two places shown at once and cut together along a slanted seam. Left of it, car
-// #77 on a start straight at dusk; right of it, a football on a night pitch. Both were rendered ahead of
-// time with the same camera move, the football one at the scale of a ball to a car's wheel, so the wheel
-// and the ball cover the very same disc on the screen and the seam cuts through one round thing that is
-// half tyre, half football.
-//
-// Scrolling (setScroll) turns the pictures: the disc rolls home and the view draws back while the lights
-// come on. From there the visitor can take the start (race) or a shot (shoot); each has its own pictures.
-// Everything is drawn on one 2D canvas, and only when something on it has changed.
+// The two things to play on the home page: the start, with five red lights over car #77, and the free kick
+// at the goal the projects' screens hang in. Both places were rendered ahead of time; the pictures are
+// drawn on one 2D canvas, and only when something on it has changed.
 import { paintScreenBase, paintScreenScene } from '../../world/projectScreens';
-import { Strip, loadPack, readPack } from './plates';
+import { loadPack } from './plates';
 import {
   BALL_R,
   GOAL_FAR,
@@ -20,14 +14,8 @@ import {
   TARGET_W,
   clamp,
   lerp,
-  pitchView,
-  ramp,
   shootView
 } from './view';
-import carWide from '../../../assets/stage/car-wide.bin?url';
-import carTall from '../../../assets/stage/car-tall.bin?url';
-import ballWide from '../../../assets/stage/ball-wide.bin?url';
-import ballTall from '../../../assets/stage/ball-tall.bin?url';
 import raceWide from '../../../assets/stage/race-wide.bin?url';
 import raceTall from '../../../assets/stage/race-tall.bin?url';
 import shootWide from '../../../assets/stage/shoot-wide.bin?url';
@@ -36,18 +24,14 @@ import goWide from '../../../assets/video/start/go-wide.mp4';
 import goTall from '../../../assets/video/start/go-tall.mp4';
 
 const URLS = {
-  wide: { car: carWide, ball: ballWide, race: raceWide, shoot: shootWide, go: goWide },
-  tall: { car: carTall, ball: ballTall, race: raceTall, shoot: shootTall, go: goTall }
+  wide: { race: raceWide, shoot: shootWide, go: goWide },
+  tall: { race: raceTall, shoot: shootTall, go: goTall }
 };
 
-const FRAMES = 64;
 const G = 9.81;
 /** Seconds before the first red light, and between one and the next. */
 const LIGHTS_AFTER = 1;
 const LIGHT_GAP = 0.72;
-/** How long a game's picture takes to sweep over the page's, and back. */
-const SWEEP_IN = 0.95;
-const SWEEP_OUT = 0.6;
 /** Where the ball meets the goal's plane, in the goal's axes. */
 const PLANE_Z = BALL_R;
 /** The projects' screens are painted at this size. */
@@ -56,10 +40,6 @@ const SCREEN_H = 360;
 /** The race picture moves this much around its middle, like a camera held by hand. */
 const HELD = 0.0035;
 
-const easeInOut = (t) => {
-  const x = clamp(t, 0, 1);
-  return x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
-};
 const makeCanvas = (w, h) => {
   const canvas = document.createElement('canvas');
   canvas.width = w;
@@ -70,13 +50,12 @@ const makeCanvas = (w, h) => {
 /**
  * @param {object} opts
  * @param {HTMLElement} opts.container
+ * @param {'race'|'shoot'} opts.kind
  * @param {Array} opts.targets        the project cards whose screens hang in the goal
  * @param {string} opts.lang
- * @param {object} opts.callbacks     onLights(n), onLightsOut(), onSpeed(kmh), onLaunched(), onShot({ kind, index })
+ * @param {object} opts.callbacks     onReady(), onLights(n), onLightsOut(), onSpeed(kmh), onLaunched(), onShot({ kind, index })
  */
-export async function createStage({ container, targets: cards = [], lang = 'ko', callbacks = {} }) {
-  const thrifty = Boolean(navigator.connection?.saveData);
-  const phone = window.matchMedia('(pointer: coarse)').matches;
+export function createStage({ container, kind, targets: cards = [], lang = 'ko', callbacks = {} }) {
   let language = lang;
   let disposed = false;
   const stopped = new AbortController();
@@ -88,43 +67,7 @@ export async function createStage({ container, targets: cards = [], lang = 'ko',
   let px = 1; // canvas pixels to one of the page's
   let dirty = true;
 
-  // ------------------------------------------------------------------ the pictures of the scroll
-  /** Both halves' pictures in one shape; ready once each half has one to show. */
-  const openTour = (shape) => {
-    const halves = ['car', 'ball'].map((name) => {
-      const strip = new Strip(FRAMES, phone ? 4 : 7);
-      const ready = new Promise((resolve, reject) => {
-        strip.onPicture = () => {
-          dirty = true;
-          resolve();
-        };
-        readPack(
-          URLS[shape][name],
-          (item, blob) => {
-            // someone saving data gets every fourth picture, which is enough to see the movement
-            if (thrifty && item.i % 4 !== 0 && item.i !== FRAMES - 1) return false;
-            strip.add(item.i, blob);
-            return true;
-          },
-          stopped.signal
-        ).catch(reject); // a download that breaks off later leaves the pictures that arrived
-      });
-      return { strip, ready };
-    });
-    const [car, ball] = halves.map((h) => h.strip);
-    return {
-      shape,
-      car,
-      ball,
-      ready: Promise.all(halves.map((h) => h.ready)),
-      close: () => [car, ball].forEach((s) => s.close())
-    };
-  };
-  const tourShape = () => (window.innerWidth / window.innerHeight < 0.8 ? 'tall' : 'wide');
-  let tour = openTour(tourShape());
-  await tour.ready;
-
-  // ------------------------------------------------------------------ the pictures of the two games
+  // ------------------------------------------------------------------ the pictures
   const openFilm = (url) => {
     const film = document.createElement('video');
     film.muted = true;
@@ -134,13 +77,13 @@ export async function createStage({ container, targets: cards = [], lang = 'ko',
     film.load();
     return film;
   };
-  const games = {};
-  /** A game's pictures in one shape: fetched when they are first wanted, then kept. */
-  const game = (kind, shape) => {
-    const key = `${kind}-${shape}`;
-    if (games[key]) return games[key];
+  const sets = {};
+  let now = null; // the set being shown
+  /** The pictures in one shape: fetched when they are first wanted, then kept. */
+  const fetchSet = (shape) => {
+    if (sets[shape]) return;
     const entry = { ready: false };
-    games[key] = entry;
+    sets[shape] = entry;
     loadPack(URLS[shape][kind], stopped.signal)
       .then(({ pictures, about }) => {
         Object.assign(entry, { pictures, about });
@@ -152,32 +95,31 @@ export async function createStage({ container, targets: cards = [], lang = 'ko',
       .catch((err) => {
         if (disposed) return;
         console.error(err);
-        setTimeout(() => delete games[key], 3000); // asked for again if it is still wanted
+        setTimeout(() => delete sets[shape], 3000); // asked for again if it is still wanted
       });
-    return entry;
   };
   // the whole goal has to fit across the picture, so the upright one takes over earlier there
-  const gameShape = (kind) => (W / H < (kind === 'shoot' ? 1.16 : 0.8) ? 'tall' : 'wide');
+  const shapeNow = () => (W / H < (kind === 'shoot' ? 1.16 : 0.8) ? 'tall' : 'wide');
 
   // ------------------------------------------------------------------ the projects' screens in the goal
   const screens = TARGETS.map(() => {
     const [c, cg] = makeCanvas(SCREEN_W, SCREEN_H);
     return { canvas: c, g: cg, based: false, swing: 0, swingV: 0, version: 0 };
   });
-  const paintTarget = (i, now) => {
+  const paintTarget = (i, at) => {
     const p = cards[i];
     const s = screens[i];
     if (!p) return;
     if (!s.based) {
-      paintScreenBase(s.g, SCREEN_W, SCREEN_H, p, { lang: language, index: p.rank, total: 6, t: now });
+      paintScreenBase(s.g, SCREEN_W, SCREEN_H, p, { lang: language, index: p.rank, total: 6, t: at });
       s.based = true;
     } else {
-      paintScreenScene(s.g, SCREEN_W, SCREEN_H, p, now, { lang: language });
+      paintScreenScene(s.g, SCREEN_W, SCREEN_H, p, at, { lang: language });
     }
     s.version += 1;
     dirty = true;
   };
-  screens.forEach((_, i) => paintTarget(i, 3));
+  if (kind === 'shoot') screens.forEach((_, i) => paintTarget(i, 3));
 
   /** Gets the shooting picture ready: its camera, and each cut-out target with its place for the screen. */
   function hang(entry) {
@@ -196,18 +138,9 @@ export async function createStage({ container, targets: cards = [], lang = 'ko',
   }
 
   // ------------------------------------------------------------------ state
-  let scroll = 0; // where the reader is
-  let shown = 0; // where the picture is
-  let mode = 'tour';
-  let pointer = 0; // -1 (left half) to 1 (right half)
-  let seam = 0.5; // where the cut crosses the disc's middle, 0 (left edge) to 1 (right edge)
-  let seamV = 0;
-  let seamHold = null; // a finger holding the cut
   let time = 0;
-  let introT = -1; // seconds since the stage was shown
   let painted = -1;
-  const cover = { kind: null, k: 0, entry: null }; // the game's picture sweeping over the page's
-  const race = { phase: 'idle', t: 0, lit: 0, hold: 1, outAt: 0, v: 0, done: false, filming: false };
+  const race = { phase: 'wait', t: 0, lit: 0, hold: 1, outAt: 0, v: 0, done: false, filming: false };
   const shot = { phase: 'idle', t: 0 };
   let ball = [0, BALL_R, GOAL_FAR]; // in the goal's axes, once it has been struck
   let vel = [0, 0, 0];
@@ -220,7 +153,7 @@ export async function createStage({ container, targets: cards = [], lang = 'ko',
   const armRace = () => Object.assign(race, { phase: 'wait', t: 0, lit: 0, v: 0, filming: false, hold: 0.7 + Math.random() * 1.9 });
   const launch = () => {
     Object.assign(race, { phase: 'launch', t: 0, lit: 0, done: false, filming: false });
-    const film = cover.entry?.film;
+    const film = now?.film;
     if (!film) return;
     film.currentTime = 0;
     film.play().then(
@@ -231,7 +164,7 @@ export async function createStage({ container, targets: cards = [], lang = 'ko',
     );
   };
   const stepRace = (dt) => {
-    if (race.phase === 'idle' || cover.kind !== 'race' || cover.k < 1) return;
+    if (kind !== 'race' || !now) return;
     race.t += dt;
     if (race.phase === 'wait') {
       const n = race.t < LIGHTS_AFTER ? 0 : Math.min(5, 1 + Math.floor((race.t - LIGHTS_AFTER) / LIGHT_GAP));
@@ -247,7 +180,7 @@ export async function createStage({ container, targets: cards = [], lang = 'ko',
       // held back by grip at first, then by power
       race.v += Math.min(13, 620 / Math.max(20, race.v)) * dt * Math.min(1, race.t / 0.12);
       callbacks.onSpeed?.(race.v * 3.6);
-      const film = cover.entry?.film;
+      const film = now?.film;
       const over = race.filming ? film.ended || film.currentTime > film.duration - 0.12 : race.t > 1.2;
       if ((over || race.t > 4) && !race.done) {
         race.done = true;
@@ -266,8 +199,8 @@ export async function createStage({ container, targets: cards = [], lang = 'ko',
   };
   let early = null; // a shot asked for before the goal was there
   const kick = (x, y, how = {}) => {
-    if (mode !== 'shoot' || shot.phase === 'fly') return false;
-    if (cover.kind !== 'shoot' || cover.k < 1) {
+    if (kind !== 'shoot' || shot.phase === 'fly') return false;
+    if (!now) {
       early = [x, y, how];
       return true;
     }
@@ -382,87 +315,6 @@ export async function createStage({ container, targets: cards = [], lang = 'ko',
     const k = Math.max(W / w, H / h) * zoom;
     return [(W - w * k) / 2 + dx, (H - h * k) / 2 + dy, w * k, h * k];
   };
-  const slant = () => (W / H < 0.8 ? 0.3 : 0.14);
-  /** Keeps what follows to the right of a cut, or to the left of it. */
-  const clipBeyond = (x, pivot, right) => {
-    const at = (y) => (x - (y / H - pivot) * slant()) * W;
-    const edge = right ? W + 2 : -2;
-    g.beginPath();
-    g.moveTo(at(-2), -2);
-    g.lineTo(edge, -2);
-    g.lineTo(edge, H + 2);
-    g.lineTo(at(H + 2), H + 2);
-    g.closePath();
-    g.clip();
-  };
-  let shade = null;
-  /** The cut itself: a hairline of light with a little shade either side, like the gap between two prints. */
-  const drawCut = (x, pivot) => {
-    const wide = 60 * px;
-    if (!shade) {
-      shade = g.createLinearGradient(-wide, 0, wide, 0);
-      for (let i = -10; i <= 10; i++) shade.addColorStop((i + 10) / 20, `rgba(0,0,0,${(0.45 * Math.exp((-Math.abs(i) * 6) / 16)).toFixed(3)})`);
-    }
-    g.save();
-    g.transform(1, 0, (-slant() * W) / H, 1, (x + pivot * slant()) * W, 0);
-    g.fillStyle = shade;
-    g.fillRect(-wide, 0, wide * 2, H);
-    g.fillStyle = 'rgba(237, 246, 255, 0.94)';
-    g.fillRect(-0.85 * px, 0, 1.7 * px, H);
-    g.restore();
-  };
-
-  /** Puts a picture on a surface seen at an angle; at(s, t) says where each part of it lands. */
-  const lay = (picture, at, columns) => {
-    const w = picture.width / columns;
-    const h = picture.height;
-    for (let c = 0; c < columns; c++) {
-      const a = at(c / columns, 0);
-      const b = at((c + 1) / columns, 0);
-      const d = at(c / columns, 1);
-      const more = c < columns - 1 ? 1.5 : 0; // a sliver under the next one, so no gap shows
-      g.save();
-      g.transform((b[0] - a[0]) / w, (b[1] - a[1]) / w, (d[0] - a[0]) / h, (d[1] - a[1]) / h, a[0], a[1]);
-      g.drawImage(picture, c * w, 0, w + more, h, 0, 0, w + more, h);
-      g.restore();
-    }
-  };
-
-  const drawTour = () => {
-    const f = shown * (FRAMES - 1);
-    const reach = slant() * 0.6 + 0.02;
-    const car = tour.car.nearest(f);
-    const grass = tour.ball.nearest(f);
-    if (!car || !grass) return;
-    const p = grass[1] / (FRAMES - 1);
-    const view = pitchView(p, grass[0].width / grass[0].height);
-    const [ox, oy, ow, oh] = covering(grass[0]);
-    const place = ([u, v]) => [ox + u * ow, oy + v * oh];
-    const [ballX, ballY] = place(view.ball);
-    const pivot = ballY / H; // the cut turns about the disc's middle
-    if (seam > -reach) g.drawImage(car[0], ...covering(car[0]));
-    if (seam < 1 + reach) {
-      g.save();
-      if (seam > -reach) clipBeyond(seam, pivot, true);
-      g.drawImage(grass[0], ox, oy, ow, oh);
-      // the projects' screens light up in the goal as the reader arrives, behind the ball
-      const lit = ramp(0.3, 0.75, p);
-      if (lit > 0) {
-        g.beginPath();
-        g.rect(0, 0, W, H);
-        g.moveTo(ballX + view.ballR * oh, ballY);
-        g.arc(ballX, ballY, view.ballR * oh, 0, Math.PI * 2);
-        g.clip('evenodd');
-        g.globalAlpha = lit * 0.94;
-        TARGETS.forEach((at, i) => {
-          if (cards[i]) lay(screens[i].canvas, (s, t) => place(view.goal(at.x + (s - 0.5) * TARGET_W, at.y + (0.5 - t) * TARGET_H)), 6);
-        });
-      }
-      g.restore();
-    }
-    if (seam > -reach && seam < 1 + reach) drawCut(seam, pivot);
-  };
-
   const drawRace = (entry) => {
     // held by hand: the picture is a touch larger than the window and drifts inside it
     const dx = (Math.sin(time * 0.9) * 0.6 + Math.sin(time * 2.3) * 0.2) * HELD * W;
@@ -582,7 +434,7 @@ export async function createStage({ container, targets: cards = [], lang = 'ko',
     if (behind) drawMoving();
     drawTargets(entry, to);
     if (!resting && !behind) drawMoving();
-    if (aim && resting && cover.k === 1) {
+    if (aim && resting) {
       const [u, v, depth] = entry.view.project(aim.x, aim.y, 0);
       const r = Math.max((0.165 / depth / entry.view.tan / 2) * to[3], 9 * px);
       g.beginPath();
@@ -596,79 +448,32 @@ export async function createStage({ container, targets: cards = [], lang = 'ko',
     }
   };
 
+  let begun = false;
   const draw = () => {
-    if (cover.k < 1) drawTour();
-    if (!cover.entry || cover.k <= 0) return;
-    const paint = cover.kind === 'race' ? drawRace : drawShoot;
-    if (cover.k === 1) {
-      paint(cover.entry);
-      return;
-    }
-    const reach = slant() * 0.6 + 0.04;
-    const e = easeInOut(cover.k);
-    const x = cover.kind === 'race' ? lerp(-reach, 1 + reach, e) : lerp(1 + reach, -reach, e);
-    g.save();
-    clipBeyond(x, 0.5, cover.kind === 'shoot');
-    paint(cover.entry);
-    g.restore();
-    drawCut(x, 0.5);
+    if (!now) return;
+    (kind === 'race' ? drawRace : drawShoot)(now);
+    if (begun) return;
+    begun = true;
+    callbacks.onReady?.();
   };
 
   // ------------------------------------------------------------------ one frame
   const tick = (dt) => {
     time += dt;
-    if (introT >= 0) introT += dt;
-
-    if (shown !== scroll) {
-      shown += (scroll - shown) * Math.min(1, dt * 14);
-      if (Math.abs(scroll - shown) < 0.0008) shown = scroll;
-      const f = Math.round(shown * (FRAMES - 1));
-      tour.car.seek(f);
-      tour.ball.seek(f);
+    const shape = shapeNow();
+    fetchSet(shape);
+    if (sets[shape].ready && sets[shape] !== now) {
+      now = sets[shape];
       dirty = true;
     }
-
-    // the cut: the half the visitor points at gets more room
-    let target = seamHold ?? 0.5 - pointer * 0.17;
-    // the opening: the cut swings once each way, so it is plain that it moves
-    if (introT > 0.15 && introT < 0.75) target = 0.68;
-    else if (introT >= 0.75 && introT < 1.35) target = 0.34;
-    if (mode === 'race') target = 1.45;
-    if (mode === 'shoot') target = -0.45;
-    if (seam !== target || seamV) {
-      const stiff = seamHold != null ? 260 : mode === 'tour' ? 42 : 30;
-      seamV += ((target - seam) * stiff - seamV * 2 * Math.sqrt(stiff)) * dt;
-      seam += seamV * dt;
-      if (Math.abs(target - seam) < 0.0002 && Math.abs(seamV) < 0.001) {
-        seam = target;
-        seamV = 0;
-      }
-      dirty = true;
-    }
-
-    // the game's picture sweeps in once it is here, and out again
-    const wanted = mode === 'tour' ? 0 : 1;
-    if (wanted) {
-      if (cover.kind !== mode) Object.assign(cover, { kind: mode, k: 0, entry: null });
-      const entry = game(mode, gameShape(mode));
-      if (entry.ready && entry !== cover.entry) {
-        cover.entry = entry;
-        dirty = true;
-      }
-    }
-    if (cover.entry && cover.k !== wanted) {
-      cover.k = clamp(cover.k + (wanted ? dt / SWEEP_IN : -dt / SWEEP_OUT), 0, 1);
-      dirty = true;
-    }
-    if (cover.kind === 'race' && cover.k > 0) dirty = true;
-
-    if (early && cover.kind === 'shoot' && cover.k === 1) kick(...early);
-
+    if (!now) return;
+    if (kind === 'race') dirty = true;
+    else if (early) kick(...early);
     stepRace(dt);
     stepShot(dt);
 
     // the projects' own pictures, one at a time, while they can be seen
-    if ((cover.kind === 'shoot' && cover.k > 0) || (cover.k < 1 && shown > 0.3 && seam < 1)) {
+    if (kind === 'shoot') {
       const i = Math.floor(time * 45) % 6;
       if (i < screens.length && i !== painted) paintTarget(i, time);
       painted = i;
@@ -676,7 +481,6 @@ export async function createStage({ container, targets: cards = [], lang = 'ko',
   };
 
   // ------------------------------------------------------------------ size
-  let coming = null; // the other shape's pictures, on their way
   const resize = () => {
     const w = Math.max(1, container.clientWidth);
     const h = Math.max(1, container.clientHeight);
@@ -684,32 +488,7 @@ export async function createStage({ container, targets: cards = [], lang = 'ko',
     W = canvas.width = Math.round(w * px);
     H = canvas.height = Math.round(h * px);
     g.imageSmoothingQuality = 'high'; // a canvas forgets its settings when its size changes
-    shade = null;
     dirty = true;
-    if (tourShape() === tour.shape || coming) return; // a window being dragged asks many times over
-    const next = openTour(tourShape());
-    coming = next;
-    const at = () => Math.round(shown * (FRAMES - 1));
-    next.car.seek(at());
-    next.ball.seek(at());
-    next.ready.then(
-      () => {
-        coming = null;
-        if (disposed || tourShape() !== next.shape) {
-          next.close();
-          return;
-        }
-        tour.close();
-        tour = next;
-        tour.car.seek(at());
-        tour.ball.seek(at());
-        dirty = true;
-      },
-      () => {
-        coming = null;
-        next.close();
-      }
-    );
   };
 
   // ------------------------------------------------------------------ the loop
@@ -719,9 +498,9 @@ export async function createStage({ container, targets: cards = [], lang = 'ko',
   let visible = true;
   const loop = () => {
     raf = requestAnimationFrame(loop);
-    const now = performance.now();
-    tick(Math.min(0.05, (now - last) / 1000));
-    last = now;
+    const at = performance.now();
+    tick(Math.min(0.05, (at - last) / 1000));
+    last = at;
     if (!dirty) return;
     dirty = false;
     draw();
@@ -748,7 +527,7 @@ export async function createStage({ container, targets: cards = [], lang = 'ko',
   container.appendChild(canvas);
   resize();
   document.fonts?.ready.then(() => {
-    if (disposed) return;
+    if (disposed || kind !== 'shoot') return;
     screens.forEach((s, i) => {
       s.based = false;
       paintTarget(i, 3);
@@ -759,39 +538,16 @@ export async function createStage({ container, targets: cards = [], lang = 'ko',
   ro.observe(container);
   draw();
   run();
-  // the two games' pictures follow once the page has settled
-  const later = setTimeout(() => {
-    if (disposed || thrifty) return;
-    game('race', gameShape('race'));
-    game('shoot', gameShape('shoot'));
-  }, 4000);
-
   /** Where a point on the stage (0 to 1 each way) falls in the goal's mouth. */
   const goalPoint = (sx, sy) => {
-    const entry = cover.kind === 'shoot' ? cover.entry : null;
-    if (!entry) return null;
-    const [x, y, w, h] = covering(entry.pictures.with);
-    const hit = entry.view.cast((sx * W - x) / w, (sy * H - y) / h);
+    if (kind !== 'shoot' || !now) return null;
+    const [x, y, w, h] = covering(now.pictures.with);
+    const hit = now.view.cast((sx * W - x) / w, (sy * H - y) / h);
     if (!hit) return null;
     return { x: clamp(hit[0], -GOAL_W / 2 - 1.6, GOAL_W / 2 + 1.6), y: clamp(hit[1], 0.1, GOAL_H + 1.6) };
   };
 
   const api = {
-    /** The stage is on screen: the cut swings once each way. */
-    begin: () => {
-      if (introT < 0) introT = 0;
-    },
-    setScroll: (p) => {
-      scroll = clamp(p, 0, 1);
-    },
-    /** -1: the visitor points at the racing half, 1: at the football half. */
-    setPointer: (x) => {
-      pointer = clamp(x, -1, 1);
-    },
-    /** A finger holds the cut at x (0 to 1), or lets go (null). */
-    holdSeam: (x) => {
-      seamHold = x == null ? null : clamp(x, 0.08, 0.92);
-    },
     setLanguage: (next) => {
       if (next === language) return;
       language = next;
@@ -799,10 +555,6 @@ export async function createStage({ container, targets: cards = [], lang = 'ko',
         s.based = false;
         paintTarget(i, time || 3);
       });
-    },
-    enterRace: () => {
-      mode = 'race';
-      armRace();
     },
     /** A press on the start screen: too early, or how many milliseconds after the lights went out. */
     press: (stamp = performance.now()) => {
@@ -815,12 +567,6 @@ export async function createStage({ container, targets: cards = [], lang = 'ko',
       return { kind: 'go', ms: Math.max(0, stamp - race.outAt) };
     },
     launch,
-    enterShoot: () => {
-      mode = 'shoot';
-      shot.phase = 'idle';
-      turned = tilt = 0;
-      early = null;
-    },
     /** Shows where a point on the stage falls in the goal; no point, no ring. */
     setAim: (sx, sy) => {
       aim = sx == null ? null : goalPoint(sx, sy);
@@ -833,46 +579,20 @@ export async function createStage({ container, targets: cards = [], lang = 'ko',
       const t = TARGETS[i];
       return t ? kick(t.x, t.y, { curve: t.x ? -Math.sign(t.x) * 1.1 : 0.5, time: 0.78 }) : false;
     },
-    leave: () => {
-      mode = 'tour';
-      Object.assign(race, { phase: 'idle', v: 0, lit: 0, filming: false });
-      cover.entry?.film?.pause();
-      shot.phase = 'idle';
-      Object.assign(net, { push: 0, v: 0 });
-      aim = null;
-    },
     dispose: () => {
       disposed = true;
       stopped.abort();
-      clearTimeout(later);
       cancelAnimationFrame(raf);
       document.removeEventListener('visibilitychange', run);
       seen.disconnect();
       ro.disconnect();
       canvas.remove();
-      tour.close();
-      coming?.close();
-      Object.values(games).forEach((entry) => {
+      Object.values(sets).forEach((entry) => {
         Object.values(entry.pictures || {}).forEach((b) => b.close());
         entry.film?.removeAttribute('src');
         entry.film?.load();
       });
     }
   };
-  if (import.meta.env.DEV) {
-    api.dbg = {
-      race,
-      shot,
-      cover,
-      screens,
-      games,
-      state: () => ({ seam, shown, mode, shape: tour.shape, decoded: [...tour.car.bitmaps.keys()], ball, W, H }),
-      setSeam: (x) => {
-        seam = x;
-        seamHold = x;
-        seamV = 0;
-      }
-    };
-  }
   return api;
 }

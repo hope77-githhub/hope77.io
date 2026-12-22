@@ -462,7 +462,14 @@ function CaseStudy({ project, prevProject, nextProject, onOpenProject, onNavigat
   );
 }
 
-export default function ProjectsPage({ selectedProjectId, onSelectProject, onNavigateToOverview }) {
+/** Where the reader came from, as the way back is labelled. */
+const BACK_TO = {
+  home: ['분석실로 돌아가기', 'Back to the room'],
+  overview: ['개러지로 돌아가기', 'Back to the garage'],
+  list: ['소개로 돌아가기', 'Back to the overview']
+};
+
+export default function ProjectsPage({ selectedProjectId, onSelectProject, openedFrom, onBack, onNavigateToOverview }) {
   const { t, lang } = useLanguage();
   const tabsRef = useRef(null);
 
@@ -517,6 +524,12 @@ export default function ProjectsPage({ selectedProjectId, onSelectProject, onNav
       </nav>
 
       <div className="cx-wrap">
+        {BACK_TO[openedFrom] && (
+          <button type="button" className="pj-back" onClick={onBack}>
+            <i className="fas fa-arrow-left" aria-hidden="true"></i>
+            {t(...BACK_TO[openedFrom])}
+          </button>
+        )}
         <CaseStudy
           key={currentProject.id}
           project={currentProject}

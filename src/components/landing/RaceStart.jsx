@@ -6,7 +6,7 @@ const BEST_KEY = 'hope77.start';
 const PATIENCE_MS = 2600;
 const FADE_MS = 260;
 
-const readBest = () => {
+export const readBest = () => {
   try {
     const v = Number(window.localStorage.getItem(BEST_KEY));
     return v > 0 ? v : null;

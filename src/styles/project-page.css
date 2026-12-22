@@ -15,6 +15,30 @@
     padding-top: 8px;
 }
 
+/* The way back to where the project was opened */
+.pj-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    margin: 4px 0 -4px;
+    padding: 0 4px;
+    border: 0;
+    background: none;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--ui-text-2);
+    cursor: pointer;
+    transition: color var(--ui-dur) var(--ui-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .pj-back:hover {
+        color: var(--ui-primary);
+    }
+}
+
 /* Same width rules for the tabs and the content, so their edges line up */
 .cx-wrap {
     width: 100%;
