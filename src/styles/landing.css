@@ -1226,10 +1226,6 @@ html.ld-page .app-container {
     border-radius: 50%;
 }
 
-.ld-mag.is-bad::before {
-    border-color: #ef7a00;
-}
-
 .ld-mag:focus-visible::before {
     border-color: #1f5fe0;
 }
@@ -1249,6 +1245,24 @@ html.ld-page .app-container {
 .ld-line--pass {
     stroke: #c92318;
     stroke-width: 9;
+}
+
+.ld-line--shot {
+    stroke: #c92318;
+    stroke-width: 7;
+    stroke-dasharray: 18 16;
+}
+
+.ld-plan,
+.ld-shot,
+.ld-inks {
+    transition: opacity 180ms ease;
+}
+
+.ld-shot:not(.is-on),
+.ld-plan.is-gone,
+.ld-inks.is-gone {
+    opacity: 0;
 }
 
 .is-off .ld-line--pass {
@@ -1277,6 +1291,11 @@ html.ld-page .app-container {
     stroke: rgba(201, 35, 24, 0.6);
     stroke-width: 3;
     stroke-dasharray: 12 10;
+    transition: fill 160ms ease;
+}
+
+.is-fired .ld-zone {
+    fill: rgba(201, 35, 24, 0.34);
 }
 
 .is-off .ld-zone {
@@ -1290,6 +1309,219 @@ html.ld-page .app-container {
     stroke-width: 7;
     stroke-linecap: round;
     stroke-linejoin: round;
+}
+
+/* what the guard finds is ringed with a marker, and the rows it reads are joined up */
+.ld-ring,
+.ld-rows polyline {
+    fill: none;
+    stroke: #e06c00;
+    stroke-width: 7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 1.02;
+    opacity: 0;
+    transition: opacity 160ms ease, stroke-dashoffset 0s 160ms;
+}
+
+.ld-rows polyline {
+    stroke: #20242c;
+    stroke-width: 6;
+}
+
+.ld-rows .is-short {
+    stroke: #e06c00;
+}
+
+.ld-ring.is-on,
+.ld-rows .is-on {
+    stroke-dashoffset: 0;
+    opacity: 1;
+    transition: opacity 60ms linear, stroke-dashoffset 340ms var(--ld-ease-out);
+}
+
+.ld-empty {
+    fill: rgba(224, 108, 0, 0.08);
+    stroke: #e06c00;
+    stroke-width: 4;
+    stroke-dasharray: 11 10;
+    opacity: 0;
+    transition: opacity 160ms ease;
+}
+
+.ld-empty.is-on {
+    opacity: 1;
+    transition: opacity 200ms ease 220ms;
+}
+
+/* magnetic strips with something written on them */
+.ld-strip {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+}
+
+.ld-strip > div {
+    position: absolute;
+    display: grid;
+    width: max-content;
+    font-size: max(10.5px, 2.5cqw);
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.14);
+    transition: opacity 120ms ease, transform 120ms ease;
+}
+
+.ld-strip--under > div {
+    top: calc(var(--mag) * 0.6 + 0.2em);
+}
+
+.ld-strip--right > div {
+    transform: translate(0, -50%) scale(1.14);
+    transform-origin: 0 50%;
+}
+
+.ld-strip--left > div {
+    transform: translate(-100%, -50%) scale(1.14);
+    transform-origin: 100% 50%;
+}
+
+.ld-strip.is-on > div {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+    transition: opacity 90ms ease, transform 200ms var(--ld-ease-out);
+}
+
+.ld-strip--right.is-on > div {
+    transform: translate(0, -50%);
+}
+
+.ld-strip--left.is-on > div {
+    transform: translate(-100%, -50%);
+}
+
+/* on a tall page the tools lie over the board's lower edge, so the keeper's strip goes beside him */
+.is-tall .is-keeper > div {
+    top: 0;
+    left: calc(var(--mag) * -1.34);
+}
+
+.ld-strip span {
+    grid-area: 1 / 1;
+    padding: 0.32em 0.5em 0.34em;
+    border-radius: 0.24em;
+    background: #f3f5f7;
+    box-shadow: 0 0.06em 0.1em rgba(16, 20, 30, 0.45), 0 0.2em 0.5em rgba(16, 20, 30, 0.22), inset 0 0.06em 0 rgba(255, 255, 255, 0.8);
+    color: #39414f;
+    text-align: center;
+}
+
+.ld-strip b {
+    margin-right: 0.36em;
+    font-weight: 800;
+    color: #11151d;
+}
+
+.ld-strip em {
+    font-style: normal;
+}
+
+/* a board as small as a sideways phone's has room for the change only, not for its odds */
+@container (max-width: 235px) {
+    .ld-strip em {
+        display: none;
+    }
+
+    .ld-strip b:has(+ em) {
+        margin-right: 0;
+    }
+}
+
+.ld-strip .is-none {
+    background: #dfe3e8;
+    font-weight: 600;
+    color: #5b6473;
+}
+
+.ld-strip .is-up {
+    background: #d5f2e0;
+    color: #0d6b3c;
+}
+
+.ld-strip .is-up b {
+    color: #07532c;
+}
+
+.ld-strip .is-hit,
+.ld-strip .is-green {
+    background: #14794a;
+    box-shadow: 0 0.06em 0.1em rgba(16, 20, 30, 0.45), 0 0.2em 0.5em rgba(16, 20, 30, 0.22);
+    color: #fff;
+}
+
+.ld-strip .is-hit b {
+    color: #fff;
+}
+
+.ld-strip .is-miss,
+.ld-strip .is-amber {
+    background: #ffe3c4;
+    color: #8c4100;
+}
+
+.ld-strip .is-miss b {
+    color: #7a3600;
+}
+
+.ld-strip .is-red {
+    background: #c92318;
+    box-shadow: 0 0.06em 0.1em rgba(16, 20, 30, 0.45), 0 0.2em 0.5em rgba(16, 20, 30, 0.22);
+    color: #fff;
+}
+
+/* turned over for the announcement: the front goes up out of sight, then the back comes round */
+.ld-strip--under span {
+    transition: transform 110ms ease-out 110ms;
+}
+
+.ld-strip--under span + span {
+    transform: rotateX(-90deg);
+    transition: transform 110ms ease-in;
+}
+
+.ld-strip--under.is-told span:not(:only-child) {
+    transform: rotateX(90deg);
+    transition: transform 110ms ease-in;
+}
+
+.ld-strip--under.is-told span + span:not(:only-child) {
+    transform: none;
+    transition: transform 160ms var(--ld-ease-out) 110ms;
+}
+
+/* a laser level's line, going over the record */
+.ld-laser {
+    position: absolute;
+    left: 0;
+    top: -1.6cqw;
+    z-index: 3;
+    width: 100%;
+    height: 3.2cqw;
+    background: linear-gradient(rgba(18, 200, 84, 0), rgba(18, 200, 84, 0.2) 34%, rgba(18, 200, 84, 0.34) 45%, #0fd257 46%, #c9ffdc 50%, #0fd257 54%, rgba(18, 200, 84, 0.34) 55%, rgba(18, 200, 84, 0.2) 66%, rgba(18, 200, 84, 0));
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 160ms ease;
+}
+
+.ld-laser.is-on {
+    opacity: 1;
 }
 
 /* the pen and the wiper lie beside the board */
@@ -1375,8 +1607,7 @@ html.ld-page .app-container {
     gap: 6px;
 }
 
-.ld-tabs button,
-.ld-chips button {
+.ld-tabs button {
     min-height: 40px;
     padding: 0 14px;
     border: 1px solid rgba(214, 224, 255, 0.18);
@@ -1391,30 +1622,75 @@ html.ld-page .app-container {
     transition: transform 160ms var(--ld-ease-out), background-color 160ms ease, color 160ms ease;
 }
 
-.ld-tabs button:active,
-.ld-chips button:active {
+.ld-tabs button:active {
     transform: scale(0.97);
 }
 
-.ld-tabs .is-on,
-.ld-chips .is-on {
+.ld-tabs .is-on {
     border-color: transparent;
     background: #f1f4fa;
     color: #0c1120;
 }
 
 @media (hover: hover) and (pointer: fine) {
-    .ld-tabs button:not(.is-on):hover,
-    .ld-chips button:not(.is-on):hover {
+    .ld-tabs button:not(.is-on):hover {
         background: rgba(214, 224, 255, 0.1);
         color: #fff;
     }
+}
+
+/* the three projects' words lie in one place, so the tabs above them never move */
+.ld-panels {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: inherit;
+    width: 100%;
+}
+
+.ld-panel {
+    display: flex;
+    grid-area: 1 / 1;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: inherit;
+    min-width: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 120ms ease, visibility 0s 120ms;
+}
+
+.ld-panel.is-on {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 200ms ease 70ms, visibility 0s;
 }
 
 .ld-live {
     display: grid;
     gap: 12px;
     width: 100%;
+}
+
+/* the longest a text can get is laid out unseen under what it says now */
+.ld-longest {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.ld-longest > span,
+.ld-longest::after {
+    grid-area: 1 / 1;
+    min-width: 0;
+}
+
+.ld-longest::after {
+    content: attr(data-longest);
+    visibility: hidden;
+}
+
+/* its two lines are kept free, so the button below stays put */
+.ld-try--two {
+    min-height: 3em;
 }
 
 .ld-checks {
@@ -1455,6 +1731,23 @@ html.ld-page .app-container {
     clip-path: path('M9 0a9 9 0 1 0 0 18A9 9 0 0 0 9 0ZM12.6 6.6 10.3 9l2.3 2.4-1.2 1.2L9 10.3l-2.4 2.3-1.2-1.2L7.7 9 5.4 6.6l1.2-1.2L9 7.7l2.4-2.3Z');
 }
 
+.ld-checks li::before {
+    transition: background-color 160ms ease;
+}
+
+.ld-checks .is-waiting {
+    color: #7f8aa0;
+}
+
+.ld-checks .is-waiting b {
+    color: #aeb8ca;
+}
+
+.ld-checks .is-waiting::before {
+    background: #56617a;
+    clip-path: path('M9 0a9 9 0 1 0 0 18A9 9 0 0 0 9 0ZM9 2.2a6.8 6.8 0 1 1 0 13.6A6.8 6.8 0 0 1 9 2.2Z');
+}
+
 /* the wide page has room for every check's own line */
 .ld-fault {
     display: none;
@@ -1474,16 +1767,6 @@ html.ld-page .app-container {
     line-height: 1;
     letter-spacing: -0.03em;
     color: #fff;
-    font-variant-numeric: tabular-nums;
-}
-
-.ld-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-}
-
-.ld-chips button {
     font-variant-numeric: tabular-nums;
 }
 
@@ -1653,6 +1936,10 @@ html.ld-page .app-container {
         font-size: 13px;
     }
 
+    .is-wide .ld-try--two {
+        min-height: 2.9em;
+    }
+
     .is-wide .ld-formation b {
         font-size: 30px;
     }
@@ -1663,8 +1950,7 @@ html.ld-page .app-container {
         font-size: 14px;
     }
 
-    .is-wide .ld-tabs button,
-    .is-wide .ld-chips button {
+    .is-wide .ld-tabs button {
         min-height: 36px;
         padding-inline: 10px;
         font-size: 13px;
@@ -1863,17 +2149,11 @@ html.ld-page .app-container {
     width: 100%;
 }
 
-.is-tall .ld-tabs button,
-.is-tall .ld-chips button {
+.is-tall .ld-tabs button {
     flex: 1 1 auto;
     min-height: 38px;
     padding: 0 6px;
     font-size: 13px;
-}
-
-.is-tall .ld-chips {
-    flex-wrap: nowrap;
-    width: 100%;
 }
 
 /* the chosen tab already names the project */
@@ -1904,6 +2184,11 @@ html.ld-page .app-container {
     width: 18px;
     margin: 0 -2px 0 0;
     scale: 0.8;
+}
+
+/* the buttons keep one place, whichever project is on */
+.is-tall .ld-panel .ld-actions {
+    margin-top: auto;
 }
 
 .is-tall .ld-checks span {
@@ -1947,6 +2232,7 @@ html.ld-page .app-container {
 
     .is-tall .ld-fault {
         display: block;
+        min-height: 1.4em;
         font-size: 13px;
         line-height: 1.4;
         color: #c3ccdb;
@@ -1969,13 +2255,21 @@ html.ld-page .app-container {
         min-height: 42px;
     }
 
-    .is-tall .ld-tabs button,
-    .is-tall .ld-chips button {
+    .is-tall .ld-tabs button {
         min-height: 34px;
     }
 }
 
 @media (max-width: 380px) {
+    .is-tall .ld-tabs {
+        gap: 4px;
+    }
+
+    .is-tall .ld-tabs button {
+        padding: 0 4px;
+        font-size: 12px;
+    }
+
     .is-tall .ld-lamps {
         display: none;
     }
@@ -1986,6 +2280,15 @@ html.ld-page .app-container {
 
     .is-tall .ld-try {
         font-size: 13.5px;
+    }
+
+    .is-tall .ld-try--two {
+        min-height: 2.6em;
+        line-height: 1.3;
+    }
+
+    .is-tall .ld-formation b {
+        font-size: 24px;
     }
 }
 
@@ -2655,7 +2958,11 @@ html.ld-page .app-container {
     .ld-btn,
     .ld-need,
     .ld-mag span,
-    .ld-steps button::before {
+    .ld-steps button::before,
+    .ld-strip--under > div > span,
+    .ld-strip > div,
+    .ld-ring,
+    .ld-rows polyline {
         transition: none;
     }
 }
