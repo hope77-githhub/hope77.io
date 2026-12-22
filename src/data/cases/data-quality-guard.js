@@ -1,5 +1,5 @@
 // =========================================================================
-// 2. Game Data Quality Guard (게임 경기 데이터 품질 관리 툴)
+// 2. Game Data Quality Checker (게임 데이터 품질 검증 도구)
 //    예시는 모두 넥슨 Open API의 FC Online 매치 상세 데이터로 설명
 // =========================================================================
 const dataQualityGuard = {
@@ -9,10 +9,10 @@ const dataQualityGuard = {
   badgeTextKo: '진행 중',
   badgeTextEn: 'In Progress',
   badgeType: 'info',
-  titleKo: '게임 데이터 품질 가드 — 경기 기록 데이터가 정확하게 쌓이도록 지키는 자동 검증 툴',
-  titleEn: 'Game Data Quality Guard — Keeping Match Data Accurate, Automatically',
-  tabLabelKo: '데이터 품질 가드',
-  tabLabelEn: 'Data Quality Guard',
+  titleKo: '게임 데이터 품질 검증 도구 — 경기 기록이 정확하게 쌓였는지 자동으로 확인',
+  titleEn: 'Game Data Quality Checker — Checking Automatically That Match Records Are Accurate',
+  tabLabelKo: '데이터 품질 검증 도구',
+  tabLabelEn: 'Data Quality Checker',
   oneLinerKo: '경기 기록이 빠짐없이, 형식에 맞게, 모순 없이 쌓였는지 자동 확인하는 도구입니다.',
   oneLinerEn: 'A tool that checks, instead of a person, that game match data is complete, well-formed, and free of contradictions.',
   heroMetrics: [2, 3, 1],

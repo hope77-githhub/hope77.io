@@ -2,11 +2,12 @@
 // the board's own things: the magnets, the ball, the marker, strips stuck on it and a laser line.
 //   linker  the proposed trait: the pass in, the heel behind his back, the runner's shot
 //   boost   BoostLab: a line-up gets its Live Boost predictions, and then the announcement tells which held
-//   record  the Data Quality Guard: a laser line goes over the record four times, once for each criterion
+//   record  the Data Quality Checker: a goal from a corner as it was recorded, and then a laser line that goes
+//           over that record four times, once for each criterion
 // Everything on the board is a value in `scene`, and every act starts from the values as they are, so any of
 // them can be broken off at any moment by the next one or by a hand on a magnet.
 import gsap from 'gsap';
-import { BOOSTS, BOOST_LINES, BOOST_ORDER, CHECKS, IDS, PITCH, SETS, atFeet, checkRecord, keep, linkerOf, nearestNavy, shotOf } from './tactics';
+import { BOOSTS, BOOST_LINES, BOOST_ORDER, CHECKS, CORNER, HEADER, IDS, PITCH, SETS, atFeet, checkRecord, keep, linkerOf, nearestNavy, shotOf } from './tactics';
 
 const copy = (at) => Object.fromEntries(IDS.map((id) => [id, { x: at[id].x, y: at[id].y }]));
 const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -34,7 +35,8 @@ export function createDirector({ still, onFrame }) {
     // BoostLab: so many of the team have their prediction, and so many the announcement
     tagged: 0,
     told: 0,
-    // the guard: so many criteria are through
+    // the checker: whether the goal is down in the record, and how many criteria are through
+    goal: false,
     step: 0,
     laser: LASER[0],
     lit: false,
@@ -96,7 +98,7 @@ export function createDirector({ still, onFrame }) {
       Object.assign(scene, { plan: null, fired: false, shot: false, play: scene.play === 'on' ? null : scene.play });
     },
     boost: () => Object.assign(scene, { tagged: BOOST_ORDER.length, told: scene.told ? BOOST_ORDER.length : 0 }),
-    record: () => Object.assign(scene, { step: CHECKS.length, lit: false })
+    record: () => Object.assign(scene, { goal: true, step: CHECKS.length, lit: false })
   };
   /** Ends the act early: its marks are all there at once, and the magnets go where they were bound for. */
   const settle = (except = null, secs = [0.25, 0.5]) => {
@@ -200,7 +202,12 @@ export function createDirector({ still, onFrame }) {
       lineByLine(line, tagged + 1.15, 'told');
     },
     record: (line, stand) => {
-      Object.assign(scene, { step: 0, lit: false, passed: false, laser: LASER[0] });
+      Object.assign(scene, { goal: false, step: 0, lit: false, passed: false, laser: LASER[0] });
+      // the move as the record has it: the corner, a header by nobody, and a goal
+      line.to(scene.at.ball, { ...HEADER, duration: 0.5, ease: 'power1.out' }, stand + 0.12);
+      line.to(scene.at.ball, { ...home.ball, duration: 0.3, ease: 'power2.out' }, stand + 0.6);
+      cue(line, stand + 0.8, { goal: true });
+      stand += 1.45;
       cue(line, stand - 0.05, { lit: true });
       CHECKS.forEach((_, i) => {
         const from = stand + 0.1 + i * (SWEEP + 0.14);
@@ -242,7 +249,8 @@ export function createDirector({ still, onFrame }) {
       seen = true;
       home = SETS[scene.tab]();
       // even with nothing to move, the last act's marks need a moment to go
-      enter[scene.tab](line, Math.max(0.32, slide(line, home, { moving })), again);
+      const first = scene.tab === 'record' ? { ...home, ball: CORNER } : home;
+      enter[scene.tab](line, Math.max(0.32, slide(line, first, { moving })), again);
     });
 
   return {
@@ -318,8 +326,8 @@ export function createDirector({ still, onFrame }) {
         rest.record();
         home = SETS.clean();
         const found = checkRecord(scene.at);
-        const first = [...found.whole.missing, ...(found.valid.ok ? [] : ['ball']), ...(found.agree.pair || []).filter((id) => far(scene.at[id], home[id]) > 30)];
-        const queue = [...new Set(first), ...IDS.filter((id) => !first.includes(id))].filter((id) => far(scene.at[id], home[id]) > 0.5);
+        const first = Object.entries({ whole: 'r9', valid: 'r7', match: 'ball', agree: 'b5' }).filter(([k]) => !found[k].ok).map(([, id]) => id);
+        const queue = [...first, ...IDS.filter((id) => !first.includes(id))].filter((id) => far(scene.at[id], home[id]) > 0.5);
         let when = 0.05;
         let end = when;
         for (const id of queue) {

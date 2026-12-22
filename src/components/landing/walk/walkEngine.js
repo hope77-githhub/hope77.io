@@ -1,8 +1,10 @@
 // The walk through the analysis room: a film of rendered pictures that the scroll runs back and forth, with
 // the live things (the screens, the tactics board) laid over it. Every picture comes with the four corners
-// of each of those surfaces, so what is on them stays where it hangs while the camera moves.
+// of each of those surfaces, so what is on them stays where it hangs while the camera moves. The camera is
+// never held to the pictures: the places between two of them are drawn from both (see film.js).
 import { Strip, readPack } from '../stage/plates';
 import { clamp, lerp } from '../stage/view';
+import { createFilm } from './film';
 import wideUrl from '../../../assets/walk/walk-wide.bin?url';
 import tallUrl from '../../../assets/walk/walk-tall.bin?url';
 
@@ -18,6 +20,14 @@ const LOW = 480;
 const DROP = [16, 34];
 /** A screen's live picture takes over from the rendered one within this many pictures of its stop. */
 const NEAR = 9;
+/**
+ * The camera follows the scroll as if on a spring that never swings over: this many seconds behind, with a mouse
+ * or trackpad and with a finger. A wheel scrolls in steps, and this makes one movement of them.
+ */
+const BEHIND = [0.17, 0.1];
+/** While pictures are missing: how far apart the two that are drawn may lie, and how far one alone is moved on. */
+const GAP = 8;
+const REACH = 3;
 
 /** The matrix that lays a w by h rectangle onto four corners (top left, top right, bottom right, bottom left). */
 function matrixOnto(w, h, [x0, y0, x1, y1, x2, y2, x3, y3]) {
@@ -53,17 +63,17 @@ export const shapeOf = (w, h) => (w / h < 1.3 ? 'tall' : 'wide');
  * @param {() => void} opts.onReady       the first picture is on the canvas
  */
 export function createWalk({ stage, canvas, still = false, onPlace, onReady }) {
-  const g = canvas.getContext('2d');
+  const film = createFilm(canvas, () => (dirty = true));
   const thrifty = Boolean(navigator.connection?.saveData);
   const phone = window.matchMedia('(pointer: coarse)').matches;
   const surfaces = new Map(); // name -> { el, w, h, shown }
   let W = 1; // the stage, in the page's pixels
   let H = 1;
-  let px = 1;
   let reel = null; // the pictures being shown
   let coming = null;
   let want = 0; // where the reader is: a stop, or on the way to the next (1.5 is halfway from the second to the third)
   let shown = 0;
+  let speed = 0; // of `shown`, in stops a second
   let dirty = true;
   let ready = false;
   let disposed = false;
@@ -75,9 +85,9 @@ export function createWalk({ stage, canvas, still = false, onPlace, onReady }) {
     r.ready = new Promise((resolve, reject) => {
       readPack(
         URLS[shape],
-        (item, blob) => {
+        (item, blob, depth) => {
           if (!r.stops.includes(item.i) && (still || (thrifty && item.i % 3))) return true; // left out, the rest goes on
-          r.strip.add(item.i, blob);
+          r.strip.add(item.i, blob, still ? null : depth);
           return true;
         },
         stopped.signal,
@@ -85,7 +95,7 @@ export function createWalk({ stage, canvas, still = false, onPlace, onReady }) {
           items.forEach((it) => (r.list[it.i] = it));
           r.about = items[0];
           r.stops = r.list.filter((it) => it.stop).map((it) => it.i);
-          r.strip = new Strip(items.length, { around: phone ? 5 : 8, key: phone ? 18 : 9, always: r.stops });
+          r.strip = new Strip(items.length, { around: phone ? 5 : 8, key: phone ? 20 : 12, always: r.stops });
           r.strip.onPicture = () => {
             dirty = true;
             resolve();
@@ -122,7 +132,8 @@ export function createWalk({ stage, canvas, still = false, onPlace, onReady }) {
     const w = h * shape;
     const half = aim(at, 'half') * h; // half the width of the thing looked at
     const u = aim(at, W / H < SLIM ? 'slim' : 'u');
-    const to = reel.shape === 'tall' ? 0.5 : Math.min(aim(at, 'to'), 1 - (half + W * 0.025) / W);
+    // as far right as it fits, but never closer to the left edge than the words can do with
+    const to = reel.shape === 'tall' ? 0.5 : Math.max(Math.min(aim(at, 'to'), 1 - (half + W * 0.025) / W), aim(at, 'words') + half / W);
     const left = (W - boxW) / 2;
     const x = clamp(left + boxW * to - u * w, left + boxW - w, left);
     const y = (H - h) * (reel.shape === 'tall' ? 0.2 : 0.5) + (reel.shape === 'wide' && H <= LOW ? lerp(...DROP, clamp(at, 0, 1)) : 0);
@@ -164,52 +175,65 @@ export function createWalk({ stage, canvas, still = false, onPlace, onReady }) {
     s.h = Math.round((q[7] - q[1]) * l.h);
     s.el.style.width = `${s.w}px`;
     s.el.style.height = `${s.h}px`;
+    // what the window's right edge takes off it: its contents keep clear of that part
+    const cut = clamp(l.x + Math.max(q[2], q[4]) * l.w - W, 0, s.w / 2);
+    s.el.style.setProperty('--ld-cut', `${Math.round(cut)}px`);
   };
 
   // ------------------------------------------------------------------ drawing
   let fade = null; // with still pictures: the one that is leaving
-  let drawn = -1;
+  let drawn = -1; // the picture on show, or the nearer one of two
+  let spot = 0; // the exact place on show
+  const picture = (i) => ({ key: `${reel.shape}${i}`, ...reel.strip.bitmaps.get(i), nearest: reel.list[i].near, view: reel.list[i].view });
+  /** Where the camera stands at place f on the film. */
+  const viewAt = (f) => {
+    const a = reel.list[Math.floor(f)].view;
+    const b = reel.list[Math.ceil(f)].view;
+    const v = a.map((n, k) => lerp(n, b[k], f % 1));
+    for (let k = 0; k < 9; k += 3) {
+      const long = Math.hypot(v[k], v[k + 1], v[k + 2]);
+      for (let c = 0; c < 3; c++) v[k + c] /= long;
+    }
+    return v;
+  };
+  /** What to draw for place f on the film: the pictures on either side of it, or the nearest one moved towards it. */
+  const around = (f) => {
+    const [a, b] = reel.strip.beside(f);
+    if (a == null && b == null) return null;
+    if (film.blends && !still && a != null && b != null && b - a <= GAP) return { a, b: b > a ? b : null, part: b > a ? (f - a) / (b - a) : 0, f };
+    const near = a == null ? b : b == null ? a : f - a < b - f ? a : b;
+    return { a: near, b: null, part: 0, f: film.blends && !still ? near + clamp(f - near, -REACH, REACH) : near };
+  };
   const draw = (now) => {
     if (!reel?.strip) return;
-    const f = still ? reel.stops[Math.round(clamp(shown, 0, reel.stops.length - 1))] : Math.round(frameAt(shown));
-    const found = reel.strip.nearest(f);
+    const found = around(still ? reel.stops[Math.round(clamp(shown, 0, reel.stops.length - 1))] : frameAt(shown));
     if (!found) return;
-    const [picture, i] = found;
     // the pictures' own place, not the reader's: they may be a few apart while a download runs
-    const at = placeOf(i);
+    const at = placeOf(found.f);
     const l = lie(at);
-    g.setTransform(px, 0, 0, px, 0, 0);
-    if (l.y > 0) g.clearRect(0, 0, W, l.y);
+    const one = picture(found.a);
+    const two = found.b == null ? null : picture(found.b);
+    const from = found.f === found.a ? null : viewAt(found.f);
+    film.clear();
     if (l.boxW < W) {
       // the margins beside an upright picture carry on in the dark
       const k = Math.max(W / l.w, 1);
-      g.drawImage(picture, (W - l.w * k) / 2, (H - l.h * k) / 2, l.w * k, l.h * k);
-      g.fillStyle = 'rgba(5, 7, 12, 0.86)';
-      g.fillRect(0, 0, W, H);
-      g.save();
-      g.beginPath();
-      g.rect(l.left, 0, l.boxW, H);
-      g.clip();
-      g.drawImage(picture, l.x, l.y, l.w, l.h);
-      g.restore();
-    } else {
-      g.drawImage(picture, l.x, l.y, l.w, l.h);
-    }
-    if (still && drawn !== i && drawn >= 0) {
-      fade = { from: reel.strip.bitmaps.get(drawn), at: placeOf(drawn), t0: now };
-    }
+      const back = { x: (W - l.w * k) / 2, y: (H - l.h * k) / 2, w: l.w * k, h: l.h * k };
+      film.put(one, two, found.part, back, { dim: 0.14, from });
+      film.put(one, two, found.part, l, { clip: [l.left, l.boxW], from });
+    } else film.put(one, two, found.part, l, { from });
+    const i = Math.round(found.f);
+    if (still && drawn !== i && drawn >= 0 && reel.strip.bitmaps.has(drawn)) fade = { from: drawn, at: placeOf(drawn), t0: now };
     drawn = i;
-    if (fade?.from) {
+    spot = found.f;
+    if (fade) {
       const k = (now - fade.t0) / 240;
-      if (k < 1) {
-        const o = lie(fade.at);
-        g.globalAlpha = 1 - k;
-        g.drawImage(fade.from, o.x, o.y, o.w, o.h);
-        g.globalAlpha = 1;
+      if (k < 1 && reel.strip.bitmaps.has(fade.from)) {
+        film.put(picture(fade.from), null, 0, lie(fade.at), { alpha: 1 - k });
         dirty = true;
       } else fade = null;
     }
-    lay(i, l);
+    lay(found, l);
     if (!ready) {
       ready = true;
       onReady?.();
@@ -222,14 +246,19 @@ export function createWalk({ stage, canvas, still = false, onPlace, onReady }) {
     return n + (i - s[n]) / (s[n + 1] - s[n]);
   };
 
-  /** Puts every live surface where it is in picture i. */
-  const lay = (i, l) => {
+  /** Puts every live surface where it is at the place on show. */
+  const lay = ({ f }, l) => {
+    const i = Math.floor(f);
     const it = reel.list[i];
+    const next = reel.list[Math.ceil(f)];
+    const u = f - i;
     for (const [name, s] of surfaces) {
-      const q = it.s[name];
+      const from = it.s[name];
+      const to = next.s[name];
+      const q = from && to ? from.map((v, k) => v + (to[k] - v) * u) : u < 0.5 ? from : to;
       const home = reel.stops[s.stop];
       let alpha = q ? 1 : 0;
-      if (q && !s.always) alpha = it.hid?.includes(name) ? 0 : clamp(1.6 - Math.abs(i - home) / NEAR, 0, 1);
+      if (q && !s.always) alpha = it.hid?.includes(name) || next.hid?.includes(name) ? 0 : clamp(1.6 - Math.abs(f - home) / NEAR, 0, 1);
       if (alpha > 0) {
         const c = q.map((v, k) => (k % 2 ? l.y + v * l.h : l.x + v * l.w));
         const [x0, y0, x1, y1] = boxOf(c);
@@ -257,6 +286,7 @@ export function createWalk({ stage, canvas, still = false, onPlace, onReady }) {
         coming = null;
         reel?.close();
         reel = next;
+        film.forget();
         drawn = -1;
         fade = null;
         place();
@@ -271,10 +301,7 @@ export function createWalk({ stage, canvas, still = false, onPlace, onReady }) {
   const resize = () => {
     W = Math.max(1, stage.clientWidth);
     H = Math.max(1, stage.clientHeight);
-    px = Math.min(window.devicePixelRatio || 1, 2, 2600 / W);
-    canvas.width = Math.round(W * px);
-    canvas.height = Math.round(H * px);
-    g.imageSmoothingQuality = 'high';
+    film.resize(W, H, Math.min(window.devicePixelRatio || 1, 2, 2600 / W));
     choose();
     if (reel) {
       place();
@@ -287,13 +314,25 @@ export function createWalk({ stage, canvas, still = false, onPlace, onReady }) {
   let last = 0;
   let running = false;
   let visible = true;
+  const follow = (dt) => {
+    const pull = 2 / BEHIND[phone ? 1 : 0];
+    const x = pull * dt;
+    const fades = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
+    const off = shown - want;
+    const step = (speed + pull * off) * dt;
+    speed = (speed - pull * step) * fades;
+    shown = want + (off + step) * fades;
+    if (still || (Math.abs(want - shown) < 0.0004 && Math.abs(speed) < 0.004)) {
+      shown = want;
+      speed = 0;
+    }
+  };
   const loop = (now) => {
     raf = requestAnimationFrame(loop);
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     if (shown !== want) {
-      shown = still ? want : shown + (want - shown) * Math.min(1, dt * 13);
-      if (Math.abs(want - shown) < 0.0006) shown = want;
+      follow(dt);
       reel?.strip?.seek(Math.round(frameAt(shown)));
       dirty = true;
     }
@@ -325,9 +364,11 @@ export function createWalk({ stage, canvas, still = false, onPlace, onReady }) {
     /** Where the reader is: 0 at the first stop, 1 at the second, and between them on the way. */
     walkTo: (at, jump = false) => {
       want = at;
-      if (jump) shown = at;
-      if (jump) reel?.strip?.seek(Math.round(frameAt(shown)));
-      if (jump) dirty = true;
+      if (!jump) return;
+      shown = at;
+      speed = 0;
+      reel?.strip?.seek(Math.round(frameAt(shown)));
+      dirty = true;
     },
     /** Hangs an element on a surface of the room. It is seen near its stop, or always. */
     hang: (name, el, { stop, always = false }) => {
@@ -346,7 +387,7 @@ export function createWalk({ stage, canvas, still = false, onPlace, onReady }) {
       }
       return null;
     },
-    state: () => ({ want, shown, drawn, shape: reel?.shape, stops: reel?.stops, have: reel?.strip?.blobs.filter(Boolean).length, decoded: reel?.strip?.bitmaps.size, W, H }),
+    state: () => ({ want, shown, drawn, spot, shape: reel?.shape, stops: reel?.stops, have: reel?.strip?.blobs.filter(Boolean).length, decoded: reel?.strip?.bitmaps.size, W, H }),
     dispose: () => {
       disposed = true;
       cancelAnimationFrame(raf);
@@ -355,6 +396,7 @@ export function createWalk({ stage, canvas, still = false, onPlace, onReady }) {
       ro.disconnect();
       reel?.close();
       coming?.close();
+      film.close();
       surfaces.clear();
     }
   };

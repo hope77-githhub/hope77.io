@@ -9,7 +9,7 @@ import traitCover from '../assets/images/fco-trait/01_icon_heel_impact.png';
  * site (overview cards, project tabs, previous / next links).
  *
  *   1. RTS (LoL) research — arXiv paper (2nd author)
- *   2. Data Quality Guard — automated data quality checks, full-stack tool
+ *   2. Data Quality Checker — automated data quality checks, full-stack tool
  *   3. F125 Tool          — real-time system, shipped as a v1.0 app
  *   4. BoostLab           — 5-tab fan service, load-tested, launch-ready
  *   5. New trait proposal — own game-design idea, Nexon contest winner

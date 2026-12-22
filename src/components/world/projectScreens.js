@@ -99,6 +99,15 @@ function wrapLines(g, text, maxW, maxLines) {
   return kept;
 }
 
+/** Two lines of about the same length, so that a title's last word does not stand alone. */
+function evenOut(g, lines) {
+  if (lines.length !== 2) return lines;
+  const [first, second] = lines.map((l) => l.split(' '));
+  const wide = (words) => g.measureText(words.join(' ')).width;
+  while (first.length > 1 && wide([first[first.length - 1], ...second]) <= wide(first)) second.unshift(first.pop());
+  return [first.join(' '), second.join(' ')];
+}
+
 /** The dark backdrop with the project's colour glowing behind the title (painted, clipped, every frame). */
 function backdrop(g, tone) {
   const bg = g.createLinearGradient(0, 0, 0, REF_H);
@@ -136,7 +145,7 @@ export function paintScreenBase(g, W, H, p, { lang = 'ko', font = SCREEN_FONT, i
   // title, up to three lines
   g.fillStyle = INK;
   g.font = `800 42px ${font}`;
-  const lines = wrapLines(g, T(p.titleKo, p.titleEn), MAXW, 3);
+  const lines = evenOut(g, wrapLines(g, T(p.titleKo, p.titleEn), MAXW, 3));
   lines.forEach((l, i) => g.fillText(l, X, 112 + i * 52));
   let y = 112 + (lines.length - 1) * 52;
 
@@ -408,7 +417,7 @@ function comms(g, w, h, t, { T, F, tone }) {
   );
 }
 
-// ------------------------------------------------------------------ 2. Data Quality Guard
+// ------------------------------------------------------------------ 2. Data Quality Checker
 // A match's records, checked row by row against three rules; the problems it finds light up.
 function quality(g, w, h, t, { T, F, tone }) {
   const L = 8;

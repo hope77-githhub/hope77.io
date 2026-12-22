@@ -1,47 +1,67 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import { PROFILE, PROFILE_STATS } from '../../data/profileData';
-import { projectCard } from '../../data/projects';
+import { PROJECT_CARDS } from '../../data/projects';
 import SubBoard from './SubBoard';
 
-/** What Jahoon can come on for: the word that goes off the board, and a project that shows it. */
-const NEEDS = [
-  {
-    id: 'quality',
-    ko: '데이터 품질 검사',
-    en: 'Data quality checks',
-    outKo: '누락',
-    outEn: 'GAPS',
-    whatKo: '빠지거나 서로 맞지 않는 값을 사람 대신 찾는 일입니다.',
-    whatEn: 'Finding missing and contradictory values so that nobody has to look for them.',
-    project: 'entry-data-quality-guard'
-  },
-  {
-    id: 'tools',
-    ko: '자동화 도구',
-    en: 'Automation tools',
-    outKo: '반복',
-    outEn: 'REPEAT',
-    whatKo: '매번 손으로 하던 일을 한 번 누르면 끝나는 도구로 바꾸는 일입니다.',
-    whatEn: 'Turning work done by hand every time into a tool that takes one click.',
-    project: 'log-entry-neis'
-  },
-  {
-    id: 'games',
+/** What Jahoon can come on for, one for every project: the word that goes off the board, and what the work is. */
+const WORK = {
+  'log-entry-com-study': {
     ko: '게임 데이터 분석',
     en: 'Game data analysis',
     outKo: '추측',
     outEn: 'GUESS',
     whatKo: '경기 기록과 대화를 맞춰 보고 무엇이 달랐는지 숫자로 설명하는 일입니다.',
-    whatEn: 'Lining up match logs with what was said, and explaining the difference in numbers.',
-    project: 'log-entry-com-study'
+    whatEn: 'Lining up match logs with what was said, and explaining the difference in numbers.'
+  },
+  'entry-data-quality-guard': {
+    ko: '데이터 품질 검사',
+    en: 'Data quality checks',
+    outKo: '누락',
+    outEn: 'GAPS',
+    whatKo: '빠지거나 서로 맞지 않는 값을 사람 대신 찾는 일입니다.',
+    whatEn: 'Finding missing and contradictory values so that nobody has to look for them.'
+  },
+  'log-entry-f1': {
+    ko: '실시간 데이터 앱',
+    en: 'Real-time data apps',
+    outKo: '지연',
+    outEn: 'DELAY',
+    whatKo: '1초에 수십 번 들어오는 값을 읽고, 지금 필요한 것을 바로 알려 주는 일입니다.',
+    whatEn: 'Reading values that arrive dozens of times a second, and saying at once what matters now.'
+  },
+  'log-entry-fco-liveboost': {
+    ko: '웹 서비스 개발',
+    en: 'Web services',
+    outKo: '오류',
+    outEn: 'ERROR',
+    whatKo: '흩어진 정보를 한곳에 모으고, 여러 사람이 함께 써도 오류가 나지 않게 만드는 일입니다.',
+    whatEn: 'Bringing scattered information into one place, and keeping it free of errors with many people on it.'
+  },
+  'log-entry-fco-trait': {
+    ko: '게임 콘텐츠 기획',
+    en: 'Game content design',
+    outKo: '빈틈',
+    outEn: 'BLANK',
+    whatKo: '사용률 데이터에서 비어 있는 곳을 찾아 새 콘텐츠를 제안하는 일입니다.',
+    whatEn: 'Finding what is missing in the usage data, and proposing new content for it.'
+  },
+  'log-entry-neis': {
+    ko: '업무 자동화 도구',
+    en: 'Automation tools',
+    outKo: '반복',
+    outEn: 'REPEAT',
+    whatKo: '매번 손으로 하던 일을 한 번 누르면 끝나는 도구로 바꾸는 일입니다.',
+    whatEn: 'Turning work done by hand every time into a tool that takes one click.'
   }
-];
+};
+/** In the site's own order of the projects, so that none is left out. */
+const NEEDS = PROJECT_CARDS.filter((p) => WORK[p.id]).map((p) => ({ ...WORK[p.id], id: p.id, project: p }));
 
 /**
  * Part 3. The substitution: the visitor picks what they need, the fourth official's board shows what goes
- * off and that number 77 comes on, and the mail is started with that subject. Below, the address itself
- * and the record behind it.
+ * off and that number 77 comes on, and the mail is started with that subject. There is one choice for every
+ * project. Below, the address itself and the record behind it.
  */
 export default function LeadSection({ onOpenProject, onOpenRecord }) {
   const { t } = useLanguage();
@@ -71,11 +91,11 @@ export default function LeadSection({ onOpenProject, onOpenRecord }) {
 
   const subject = t(`${need.ko} 문의`, `About ${need.en.toLowerCase()}`);
   const body = t(
-    `안녕하세요, 포트폴리오를 보고 연락드립니다.\n\n필요한 일: ${need.ko}\n지금 상황: \n원하는 시기: \n`,
-    `Hello, I am writing after seeing your portfolio.\n\nWhat I need: ${need.en}\nWhere things stand: \nWhen: \n`
+    `안녕하세요, 포트폴리오를 보고 연락드립니다.\n\n필요한 일: ${need.ko}\n참고한 프로젝트: ${need.project.titleKo}\n지금 상황: \n원하는 시기: \n`,
+    `Hello, I am writing after seeing your portfolio.\n\nWhat I need: ${need.en}\nProject I saw: ${need.project.titleEn}\nWhere things stand: \nWhen: \n`
   );
   const mail = `mailto:${PROFILE.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  const project = projectCard(need.project);
+  const { project } = need;
   const out = t(need.outKo, need.outEn);
 
   return (
@@ -91,7 +111,10 @@ export default function LeadSection({ onOpenProject, onOpenRecord }) {
             {NEEDS.map((n) => (
               <label key={n.id} className={`ld-need${n.id === need.id ? ' is-on' : ''}`}>
                 <input type="radio" name="ld-need" value={n.id} checked={n.id === need.id} onChange={() => setNeed(n)} />
-                <span>{t(n.ko, n.en)}</span>
+                <span className="ld-need-words">
+                  <b>{t(n.ko, n.en)}</b>
+                  <span>{t(n.project.titleKo, n.project.titleEn)}</span>
+                </span>
               </label>
             ))}
           </div>

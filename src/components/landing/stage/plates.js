@@ -1,12 +1,13 @@
 // The rendered pictures of the home page. Each set is one file: a length (4 bytes), a JSON list of
-// what is in it, then the WebP pictures one after another, in the order they are needed. The scroll
+// what is in it, then the WebP pictures one after another, in the order they are needed. A picture may be
+// led by a small one that says how near everything in it is (`lead` says how many bytes that takes). The scroll
 // pictures come coarse to fine (first, last, middle, quarters ...), so an unfinished download already
 // covers the whole movement.
 
 /**
  * Downloads a set and hands over each picture as soon as it is complete.
  * @param {string} url
- * @param {(item: object, blob: Blob) => (boolean|void)} onItem   return false to stop the download there
+ * @param {(item: object, blob: Blob, lead: Blob|null) => (boolean|void)} onItem   return false to stop the download there
  * @param {AbortSignal} [signal]
  * @param {(items: object[]) => void} [onList]   gets the list itself, ahead of the first picture
  */
@@ -43,10 +44,12 @@ export async function readPack(url, onItem, signal, onList) {
     }
     while (items && next < items.length && have >= at + items[next].size) {
       const item = items[next];
-      const blob = new Blob([buf.subarray(at, at + item.size)], { type: 'image/webp' });
+      const lead = item.lead || 0;
+      const blob = new Blob([buf.subarray(at + lead, at + item.size)], { type: 'image/webp' });
+      const before = lead ? new Blob([buf.subarray(at, at + lead)], { type: 'image/webp' }) : null;
       at += item.size;
       next += 1;
-      if (onItem(item, blob) === false) {
+      if (onItem(item, blob, before) === false) {
         reader.cancel().catch(() => {});
         return;
       }
@@ -73,6 +76,11 @@ export async function loadPack(url, signal) {
   return { pictures: found, about };
 }
 
+const shut = ({ picture, depth }) => {
+  picture.close();
+  depth?.close();
+};
+
 /**
  * A movement in pictures, scrubbed by the reader. Decoded pictures are large, so only the ones around the
  * current place are kept, plus every `key`-th one, so that a fast scroll always finds one near.
@@ -84,7 +92,7 @@ export class Strip {
     this.around = around;
     this.always = new Set(always); // pictures that stay decoded wherever the reader is
     this.blobs = new Array(count);
-    this.bitmaps = new Map();
+    this.bitmaps = new Map(); // number -> { picture, depth }
     this.busy = new Set();
     this.at = 0;
     this.dir = 1;
@@ -92,8 +100,8 @@ export class Strip {
     this.onPicture = null;
   }
 
-  add(index, blob) {
-    this.blobs[index] = blob;
+  add(index, blob, lead = null) {
+    this.blobs[index] = [blob, lead];
     this.fill();
   }
 
@@ -112,9 +120,9 @@ export class Strip {
 
   fill() {
     if (this.closed) return;
-    for (const [i, bitmap] of this.bitmaps) {
+    for (const [i, shot] of this.bitmaps) {
       if (!this.kept(i)) {
-        bitmap.close();
+        shut(shot);
         this.bitmaps.delete(i);
       }
     }
@@ -136,11 +144,14 @@ export class Strip {
 
   decode(i) {
     this.busy.add(i);
-    createImageBitmap(this.blobs[i])
-      .then((bitmap) => {
-        if (this.closed || !this.kept(i)) bitmap.close();
+    const [blob, lead] = this.blobs[i];
+    // the distances are numbers, not colours: they are taken as they are
+    Promise.all([createImageBitmap(blob), lead && createImageBitmap(lead, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })])
+      .then(([picture, depth]) => {
+        const shot = { picture, depth };
+        if (this.closed || !this.kept(i)) shut(shot);
         else {
-          this.bitmaps.set(i, bitmap);
+          this.bitmaps.set(i, shot);
           this.onPicture?.(i);
         }
       })
@@ -153,23 +164,20 @@ export class Strip {
       });
   }
 
-  /** The decoded picture nearest to i, and which one it is. */
-  nearest(i) {
-    let best = null;
-    let far = Infinity;
-    for (const [k, bitmap] of this.bitmaps) {
-      const d = Math.abs(k - i);
-      if (d < far) {
-        far = d;
-        best = [bitmap, k];
-      }
+  /** The decoded pictures on either side of a place between two: the last before (or at) it, the first after (or at) it. */
+  beside(f) {
+    let a = -1;
+    let b = Infinity;
+    for (const k of this.bitmaps.keys()) {
+      if (k <= f && k > a) a = k;
+      if (k >= f && k < b) b = k;
     }
-    return best;
+    return [a < 0 ? null : a, b === Infinity ? null : b];
   }
 
   close() {
     this.closed = true;
-    this.bitmaps.forEach((b) => b.close());
+    this.bitmaps.forEach(shut);
     this.bitmaps.clear();
   }
 }

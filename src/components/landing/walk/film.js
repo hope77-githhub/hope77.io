@@ -1,0 +1,368 @@
+// Draws the walk's pictures on its canvas. The film has a picture every few centimetres of the way, which is
+// too few for an even movement: shown one after another they stand still for several frames and then jump.
+// So every picture comes with how far away everything in it is, and with where the camera stood. From that a
+// picture can be seen from a place a little beside its own: it is laid on a fine net, and every knot of the net
+// goes to where that point of the room appears from there. For a place between two pictures both are moved to
+// it and one fades into the other. What one of them does not show, because something stood in front of it, is
+// torn open in its net, and there the other one is taken.
+
+/** Textures that stay on the graphics card: the two in use, and a few for turning round. */
+const KEPT = 6;
+
+const FLAT = `#version 300 es
+in vec2 corner;
+uniform vec4 box; // left, top, width, height, in shares of the canvas
+out vec2 at;
+void main() {
+  at = corner;
+  vec2 p = box.xy + corner * box.zw;
+  gl_Position = vec4(p.x * 2.0 - 1.0, 1.0 - p.y * 2.0, 1.0, 1.0);
+}`;
+
+const NET = `#version 300 es
+precision highp float;
+uniform highp sampler2D depth; // 1 / distance, as a share of the nearest one
+uniform vec4 box;
+uniform float nearest;
+uniform mat3 turn;             // from a place in the picture to where it is seen from the other place, were it endlessly far away
+uniform vec3 move;             // and how much further that goes for a thing one metre away
+out vec2 at;
+void main() {
+  ivec2 knots = textureSize(depth, 0);
+  ivec2 k = ivec2(gl_VertexID % knots.x, gl_VertexID / knots.x);
+  at = vec2(k) / vec2(knots - 1);
+  float near = texelFetch(depth, k, 0).r;
+  vec3 q = turn * vec3(at, 1.0) + move * (near * nearest);
+  vec2 p = box.xy + q.xy / max(q.z, 0.05) * box.zw;
+  gl_Position = vec4(p.x * 2.0 - 1.0, 1.0 - p.y * 2.0, 0.98 - near * 1.96, 1.0);
+}`;
+
+const PICTURE = `#version 300 es
+precision highp float;
+in vec2 at;
+uniform sampler2D picture;
+uniform float alpha;
+uniform float dim;
+out vec4 colour;
+void main() {
+  colour = vec4(texture(picture, at, -0.6).rgb * dim, 1.0) * alpha;
+}`;
+
+const MOVED = `#version 300 es
+precision highp float;
+in vec2 at;
+uniform sampler2D picture;
+uniform sampler2D under;  // the earlier picture, moved already; its alpha says how far it can be trusted
+uniform vec2 size;        // of the whole picture, in the canvas's pixels
+uniform float part;       // how much of this picture there is: below 0 it is the first one, kept for the second
+uniform float dim;
+out vec4 colour;
+void main() {
+  vec3 c = texture(picture, at, -0.6).rgb;
+  // where the net is torn open, a few of the picture's pixels cover many of the canvas's
+  vec2 x = dFdx(at) * size;
+  vec2 y = dFdy(at) * size;
+  float whole = clamp(abs(x.x * y.y - x.y * y.x), 0.0, 1.0);
+  float trust = max(whole * whole * whole, 0.008);
+  if (part < 0.0) {
+    colour = vec4(c, trust);
+    return;
+  }
+  vec4 a = texelFetch(under, ivec2(gl_FragCoord.xy), 0);
+  float wa = a.a * (1.0 - part);
+  float wb = trust * part;
+  colour = vec4((a.rgb * wa + c * wb) / (wa + wb) * dim, 1.0);
+}`;
+
+/** Puts the kept first picture on the canvas, for the places the second one does not reach. */
+const COPY = `#version 300 es
+precision highp float;
+uniform sampler2D under;
+uniform float dim;
+out vec4 colour;
+void main() {
+  colour = vec4(texelFetch(under, ivec2(gl_FragCoord.xy), 0).rgb * dim, 1.0);
+}`;
+
+/**
+ * What a camera sees of a picture taken by another one. A view is the camera's three axes, its place, and the
+ * picture's edges one metre in front of it (left, right, bottom, top): 16 numbers.
+ */
+function between(a, b) {
+  const [l, r, d, u] = a.slice(12);
+  const [L, R, D, U] = b.slice(12);
+  const dot = (i, v) => b[i * 3] * v[0] + b[i * 3 + 1] * v[1] + b[i * 3 + 2] * v[2];
+  // from what the second camera sees at (x, y, z) to a place in its picture, still to be divided by the last number
+  const seen = ([x, y, z]) => [(x + L * z) / (R - L), (-U * z - y) / (U - D), -z];
+  const into = (v) => seen([dot(0, v), dot(1, v), dot(2, v)]);
+  const axis = (x, y, z) => [0, 1, 2].map((k) => a[k] * x + a[3 + k] * y + a[6 + k] * z);
+  return {
+    turn: [...into(axis(r - l, 0, 0)), ...into(axis(0, d - u, 0)), ...into(axis(l, u, -1))],
+    move: into([a[9] - b[9], a[10] - b[10], a[11] - b[11]])
+  };
+}
+
+/**
+ * @param {HTMLCanvasElement} canvas
+ * @param {() => void} onLost   the pictures have to be drawn again
+ * @returns {{ blends: boolean, resize: Function, clear: Function, put: Function, forget: Function, close: Function }}
+ *   put(earlier, later, part, box, how) draws one picture ({ key, picture, depth, nearest, view }), or two seen from `how.from`
+ */
+export function createFilm(canvas, onLost) {
+  const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, depth: true, stencil: false });
+  return gl ? withWebgl(gl, canvas, onLost) : withCanvas(canvas.getContext('2d'), canvas);
+}
+
+function withWebgl(gl, canvas, onLost) {
+  const textures = new Map(); // key -> { picture, depth }
+  let programs = {};
+  let nets = null; // the triangles between the knots: { w, h, count }
+  let kept = null; // where the first picture waits for the second: { frame, texture, depth, w, h }
+  let W = 1;
+  let H = 1;
+  let px = 1;
+
+  const build = (vertex, fragment, units) => {
+    const program = gl.createProgram();
+    gl.bindAttribLocation(program, 0, 'corner');
+    for (const [type, source] of [
+      [gl.VERTEX_SHADER, vertex],
+      [gl.FRAGMENT_SHADER, fragment]
+    ]) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, source);
+      gl.compileShader(s);
+      gl.attachShader(program, s);
+    }
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      if (!gl.isContextLost()) console.error(gl.getProgramInfoLog(program));
+      return { program: null, at: {} };
+    }
+    gl.useProgram(program);
+    const at = {};
+    for (let i = 0; i < gl.getProgramParameter(program, gl.ACTIVE_UNIFORMS); i++) {
+      const { name } = gl.getActiveUniform(program, i);
+      at[name] = gl.getUniformLocation(program, name);
+      if (name in units) gl.uniform1i(at[name], units[name]);
+    }
+    return { program, at };
+  };
+  const UNITS = { picture: 0, depth: 1, under: 2 };
+  const start = () => {
+    textures.clear();
+    nets = null;
+    kept = null;
+    programs = { flat: build(FLAT, PICTURE, UNITS), net: build(NET, MOVED, UNITS), copy: build(FLAT, COPY, UNITS) };
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthFunc(gl.LEQUAL);
+  };
+
+  const texture = (fill, small, large = small) => {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    fill();
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, small);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, large);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return t;
+  };
+  const drop = (key) => {
+    const t = textures.get(key);
+    gl.deleteTexture(t.picture);
+    if (t.depth) gl.deleteTexture(t.depth);
+    textures.delete(key);
+  };
+  const loaded = ({ key, picture, depth }) => {
+    let t = textures.get(key);
+    if (t) {
+      // last in the list is the one used last
+      textures.delete(key);
+      textures.set(key, t);
+      return t;
+    }
+    gl.activeTexture(gl.TEXTURE0);
+    t = {
+      picture: texture(
+        () => {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture);
+          gl.generateMipmap(gl.TEXTURE_2D);
+        },
+        gl.LINEAR_MIPMAP_LINEAR,
+        gl.LINEAR
+      ),
+      depth: depth && texture(() => gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, depth), gl.NEAREST)
+    };
+    textures.set(key, t);
+    return t;
+  };
+  const bind = (unit, t) => {
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(gl.TEXTURE_2D, t);
+  };
+  const net = (w, h) => {
+    if (nets?.w === w && nets.h === h) return;
+    if (nets) gl.deleteBuffer(nets.buffer);
+    const at = new Uint32Array((w - 1) * (h - 1) * 6);
+    let n = 0;
+    for (let y = 0; y < h - 1; y++) {
+      for (let x = 0; x < w - 1; x++) {
+        const i = y * w + x;
+        at.set([i, i + 1, i + w, i + 1, i + w + 1, i + w], n);
+        n += 6;
+      }
+    }
+    nets = { w, h, count: n, buffer: gl.createBuffer() };
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, nets.buffer);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, at, gl.STATIC_DRAW);
+  };
+  const forgetKept = () => {
+    if (!kept) return;
+    gl.deleteFramebuffer(kept.frame);
+    gl.deleteTexture(kept.texture);
+    gl.deleteRenderbuffer(kept.depth);
+    kept = null;
+  };
+  const keep = () => {
+    const w = canvas.width;
+    const h = canvas.height;
+    if (kept?.w === w && kept.h === h) return;
+    forgetKept();
+    gl.activeTexture(gl.TEXTURE2);
+    kept = { w, h, frame: gl.createFramebuffer(), depth: gl.createRenderbuffer(), texture: texture(() => gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h), gl.NEAREST) };
+    gl.bindFramebuffer(gl.FRAMEBUFFER, kept.frame);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, kept.texture, 0);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, kept.depth);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, w, h);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, kept.depth);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  };
+  const setBox = (at, box) => gl.uniform4f(at.box, box.x / W, box.y / H, box.w / W, box.h / H);
+
+  /** One picture as it is. */
+  const flat = (t, box, alpha, dim) => {
+    const { program, at } = programs.flat;
+    gl.useProgram(program);
+    bind(0, t.picture);
+    setBox(at, box);
+    gl.uniform1f(at.alpha, alpha);
+    gl.uniform1f(at.dim, dim);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  };
+  /** One picture on its net, seen from another place. */
+  const moved = (shot, t, from, box, part, dim) => {
+    const { program, at } = programs.net;
+    const { turn, move } = between(shot.view, from);
+    net(shot.depth.width, shot.depth.height);
+    gl.useProgram(program);
+    bind(0, t.picture);
+    bind(1, t.depth);
+    setBox(at, box);
+    gl.uniform1f(at.nearest, shot.nearest);
+    gl.uniformMatrix3fv(at.turn, false, turn);
+    gl.uniform3fv(at.move, move);
+    gl.uniform2f(at.size, box.w * px, box.h * px);
+    gl.uniform1f(at.part, part);
+    gl.uniform1f(at.dim, dim);
+    gl.enable(gl.DEPTH_TEST);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.drawElements(gl.TRIANGLES, nets.count, gl.UNSIGNED_INT, 0);
+    gl.disable(gl.DEPTH_TEST);
+  };
+
+  const lost = (e) => e.preventDefault();
+  const back = () => {
+    start();
+    onLost();
+  };
+  canvas.addEventListener('webglcontextlost', lost);
+  canvas.addEventListener('webglcontextrestored', back);
+  start();
+
+  return {
+    blends: true,
+    resize: (w, h, scale) => {
+      W = w;
+      H = h;
+      px = scale;
+      canvas.width = Math.round(W * px);
+      canvas.height = Math.round(H * px);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+    },
+    clear: () => {
+      gl.disable(gl.SCISSOR_TEST);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+    },
+    put: (earlier, later, part, box, { alpha = 1, dim = 1, clip = null, from = null } = {}) => {
+      const a = loaded(earlier);
+      const b = later && loaded(later);
+      if (clip) {
+        gl.enable(gl.SCISSOR_TEST);
+        gl.scissor(Math.round(clip[0] * px), 0, Math.round(clip[1] * px), canvas.height);
+      } else gl.disable(gl.SCISSOR_TEST);
+      if (from && a.depth) {
+        keep();
+        bind(2, a.picture); // not the one that is drawn on
+        gl.bindFramebuffer(gl.FRAMEBUFFER, kept.frame);
+        flat(a, box, 0.004, 1 / 0.004); // hardly to be trusted, but better than nothing at the edges
+        moved(earlier, a, from, box, -1, 1);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        bind(2, kept.texture);
+        gl.useProgram(programs.copy.program);
+        setBox(programs.copy.at, box);
+        gl.uniform1f(programs.copy.at.dim, dim);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        if (b?.depth) moved(later, b, from, box, part, dim);
+      } else {
+        gl.enable(gl.BLEND);
+        flat(a, box, alpha, dim);
+        gl.disable(gl.BLEND);
+      }
+      while (textures.size > KEPT) drop(textures.keys().next().value);
+    },
+    forget: () => [...textures.keys()].forEach(drop),
+    close: () => {
+      canvas.removeEventListener('webglcontextlost', lost);
+      canvas.removeEventListener('webglcontextrestored', back);
+      [...textures.keys()].forEach(drop);
+      forgetKept();
+    }
+  };
+}
+
+/** Without WebGL: the pictures one after another. */
+function withCanvas(g, canvas) {
+  return {
+    blends: false,
+    resize: (w, h, px) => {
+      canvas.width = Math.round(w * px);
+      canvas.height = Math.round(h * px);
+      g.setTransform(px, 0, 0, px, 0, 0);
+      g.imageSmoothingQuality = 'high';
+    },
+    clear: () => g.clearRect(0, 0, canvas.width, canvas.height),
+    put: ({ picture }, _later, _part, box, { alpha = 1, dim = 1, clip = null } = {}) => {
+      g.save();
+      g.globalAlpha = alpha;
+      if (clip) {
+        g.beginPath();
+        g.rect(clip[0], 0, clip[1], canvas.height);
+        g.clip();
+      }
+      g.drawImage(picture, box.x, box.y, box.w, box.h);
+      if (dim < 1) {
+        g.fillStyle = `rgba(0, 0, 0, ${1 - dim})`;
+        g.fillRect(box.x, box.y, box.w, box.h);
+      }
+      g.restore();
+    },
+    forget: () => {},
+    close: () => {}
+  };
+}

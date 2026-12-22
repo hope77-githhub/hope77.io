@@ -1,26 +1,23 @@
 import React, { memo, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { PROJECT_WORLDS, projectCard } from '../../../data/projects';
-import { BOARD, BOOSTS, BOOST_ORDER, CHECKS, IDS, RECORD_SAYS, SETS, checkRecord, linkerOf, rowsOf, shotOf } from './tactics';
+import { BOARD, BOOSTS, BOOST_ORDER, CHECKS, HEADER, IDS, SETS, checkRecord, linkerOf, shotOf } from './tactics';
 import { createDirector, goneOver } from './boardActs';
-import { BoostWords, GuardWords, LinkerWords, Panel, boostTag, nameOf } from './BoardWords';
+import { BoostWords, CheckerWords, LinkerWords, Panel, boostTag, nameOf } from './BoardWords';
 import magnets from '../../../assets/images/landing/magnets.webp';
 import Words from './Words';
 
-const [BOOST, TRAIT, GUARD] = PROJECT_WORLDS.football.map(projectCard);
+const [BOOST, TRAIT, CHECKER] = PROJECT_WORLDS.football.map(projectCard);
 const TABS = [
   { id: 'linker', card: TRAIT },
   { id: 'boost', card: BOOST },
-  { id: 'record', card: GUARD }
+  { id: 'record', card: CHECKER }
 ];
 /** Where a magnet's own picture is on the sheet: red above, navy below, the ball at the end of the red row. */
 const cellOf = (id) => (id === 'ball' ? [11, 0] : [Number(id.slice(1)) - 1, id[0] === 'r' ? 0 : 1]);
 /** How far round a magnet a press still picks it up, in the page's pixels: as far as its own ::after goes. */
 const REACH = 7;
 const ARROWS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
-/** The record's own rows from the back, and where its magnets belong. */
-const EXPECTED = RECORD_SAYS.split('-').map(Number);
-const CLEAN = SETS.clean();
 
 /** To a place on the board, which is laid out in container units. */
 const place = (x, y) => ({ transform: `translate(${((x / BOARD.w) * 100).toFixed(3)}cqw, ${((y / BOARD.h) * 100).toFixed(3)}cqh)` });
@@ -236,38 +233,30 @@ export default function BoardStop({ surface, still, onOpenProject, ...words }) {
   const said = useRef({});
   if (!said.current.linker) {
     const plan = linkerOf(SETS.linker());
-    said.current = { linker: { plan }, boost: { at: SETS.boost(), tagged: 0, told: 0, busy: true }, record: { at: SETS.record(), found: checkRecord(SETS.record()), step: 0, lit: false, laser: 0, passed: false } };
+    said.current = { linker: { plan }, boost: { at: SETS.boost(), tagged: 0, told: 0, busy: true }, record: { at: SETS.record(), found: checkRecord(SETS.record()), goal: false, step: 0, lit: false, laser: 0, passed: false } };
   }
   if (tab === 'linker') said.current.linker = { plan: scene.plan || linkerOf(at) };
   if (tab === 'boost') said.current.boost = { at, tagged: scene.tagged, told: scene.told, busy: scene.busy };
   if (tab === 'record') {
-    const { step, lit, laser, passed } = scene;
-    said.current.record = { at: Object.fromEntries(IDS.map((id) => [id, { ...at[id] }])), found: checkRecord(at), step, lit, laser, passed };
+    const { goal, step, lit, laser, passed } = scene;
+    said.current.record = { at: Object.fromEntries(IDS.map((id) => [id, { ...at[id] }])), found: checkRecord(at), goal, step, lit, laser, passed };
   }
   const { linker, boost, record } = said.current;
   const { plan } = linker;
   const { found } = record;
   const wrong = CHECKS.filter((k) => !found[k].ok).length;
 
-  // the guard's marks: each stands where its fault is, and stays there while it is wiped off
-  const marks = useRef({ whole: { at: record.at.r7, r: 54, home: CLEAN.r7 }, valid: { at: record.at.ball, r: 46 }, agree: { at: record.at.r8, r: 78 } });
+  // the checker's marks: each stands where its fault is, and stays there while it is wiped off
+  const marks = useRef({ valid: record.at.r7, match: record.at.ball, agree: record.at.b5 });
   if (tab === 'record') {
     const m = marks.current;
-    const [gone] = found.whole.missing;
-    if (gone) m.whole = { at: record.at[gone], r: 54, home: CLEAN[gone] };
-    if (!found.valid.ok) m.valid = { at: record.at.ball, r: 46 };
-    if (found.agree.pair) {
-      const [a, b] = found.agree.pair.map((id) => record.at[id]);
-      m.agree = { at: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, r: 58 + Math.hypot(a.x - b.x, a.y - b.y) / 2 };
-    }
+    if (!found.valid.ok) m.valid = record.at.r7;
+    if (!found.match.ok) m.match = record.at.ball;
+    if (!found.agree.ok) m.agree = record.at.b5;
   }
-  const { whole, valid, agree } = marks.current;
-  const guard = tab === 'record';
-  const seen = { whole: guard && !found.whole.ok && goneOver(record, 0, whole.at.y), valid: guard && !found.valid.ok && goneOver(record, 1, valid.at.y), agree: guard && !found.agree.ok && goneOver(record, 3, agree.at.y) };
-  const rows = rowsOf(record.at);
-  const reading = record.step === 2 && record.lit;
-  const rowSeen = (row) => guard && (!found.match.ok || reading) && goneOver(record, 2, row[0].y);
-  const front = rows[rows.length - 1]?.at(-1);
+  const { valid, match, agree } = marks.current;
+  const checking = tab === 'record';
+  const seen = Object.fromEntries(CHECKS.map((k, i) => [k, checking && !found[k].ok && goneOver(record, i, { whole: HEADER, valid, match, agree }[k].y)]));
 
   // the trait's name goes on the side the ball does not, while there is room for it
   const linkerSide = plan.nine.x < 370 ? 'right' : plan.nine.x > 590 || plan.to.x > plan.nine.x ? 'left' : 'right';
@@ -284,19 +273,13 @@ export default function BoardStop({ surface, still, onOpenProject, ...words }) {
             ))}
           </defs>
           <LinkerLines plan={plan} draw={scene.draw} fired={scene.fired} shot={scene.shot} gone={tab !== 'linker'} />
-          <g className="ld-rows">
-            {EXPECTED.map((n, i) => {
-              const row = rows[i];
-              return <polyline key={i} className={`${row && rowSeen(row) ? 'is-on' : ''}${row && row.length !== n ? ' is-short' : ''}`} points={row ? row.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ') : ''} pathLength="1" />;
-            })}
-          </g>
-          <circle className={`ld-empty${seen.whole ? ' is-on' : ''}`} cx={whole.home.x} cy={whole.home.y} r="36" />
+          <circle className={`ld-empty${seen.whole ? ' is-on' : ''}`} cx={HEADER.x} cy={HEADER.y} r="38" />
           {[
-            ['whole', whole],
-            ['valid', valid],
-            ['agree', agree]
-          ].map(([k, m]) => (
-            <path key={k} className={`ld-ring${seen[k] ? ' is-on' : ''}`} d={ring(m.r)} pathLength="1" transform={`translate(${m.at.x.toFixed(1)} ${m.at.y.toFixed(1)})`} />
+            ['valid', valid, 43],
+            ['match', match, 42],
+            ['agree', agree, 54]
+          ].map(([k, p, r]) => (
+            <path key={k} className={`ld-ring${seen[k] ? ' is-on' : ''}`} d={ring(r)} pathLength="1" transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`} />
           ))}
           <g className={`ld-inks${ink.gone ? ' is-gone' : ''}`}>
             {ink.lines.map((line, i) => (
@@ -311,26 +294,29 @@ export default function BoardStop({ surface, still, onOpenProject, ...words }) {
           {BOOST_ORDER.map((id, i) => (
             <BoostStrip key={id} id={id} x={boost.at[id].x} y={boost.at[id].y} on={tab === 'boost' && i < boost.tagged} told={i < boost.told} none={t('없음', 'None')} />
           ))}
-          <Note x={whole.home.x} y={whole.home.y + 75} on={seen.whole} tone="is-amber">
-            {t('빈자리', 'Empty')}
+          <Note x={640} y={44} on={checking && record.goal} tone="is-red">
+            {t('골', 'Goal')}
           </Note>
-          <Note {...beside({ x: valid.at.x, y: Math.max(36, valid.at.y) }, valid.r + 14)} on={seen.valid} tone="is-amber">
+          <Note {...beside(HEADER, 48, 'left')} on={seen.whole} tone="is-amber">
+            {t('득점자 없음', 'No scorer')}
+          </Note>
+          <Note x={Math.max(100, Math.min(860, valid.x))} y={valid.y + (valid.y > 1180 ? -84 : 84)} on={seen.valid} tone="is-amber">
             {found.valid.axis} {found.valid.value}
           </Note>
-          <Note {...beside(front || CLEAN.r9, 62)} on={guard && !found.match.ok && record.step > 2} tone="is-amber">
-            {found.match.stands || '?'}
+          <Note {...beside(match, 54)} on={seen.match} tone="is-amber">
+            {t('골라인 앞', 'Not over the line')}
           </Note>
-          <Note x={Math.max(110, Math.min(850, agree.at.x))} y={agree.at.y + (agree.at.y > 1180 ? -1 : 1) * (agree.r + 36)} on={seen.agree} tone="is-amber">
-            {t('겹침', 'Overlap')}
+          <Note {...beside(agree, 68)} on={seen.agree} tone="is-amber">
+            {t('퇴장 선수', 'Sent off')}
           </Note>
-          <Note x={480} y={820} on={guard && record.passed && !wrong} tone="is-green">
+          <Note x={480} y={1000} on={checking && record.passed && !wrong} tone="is-green">
             {t('통과', 'Pass')}
           </Note>
         </div>
         {IDS.map((id) => (
           <Magnet key={id} id={id} x={at[id].x} y={at[id].y} up={up === id || scene.pop === id} label={nameOf(id, t)} tab={focus === id} onKey={onKey} onPick={onPick} />
         ))}
-        <div className={`ld-laser${guard && record.lit ? ' is-on' : ''}`} style={place(0, record.laser)} aria-hidden="true" />
+        <div className={`ld-laser${checking && record.lit ? ' is-on' : ''}`} style={place(0, record.laser)} aria-hidden="true" />
       </div>
       <p className="ld-sr" id="ld-board-help">
         {t('화살표 키로 옮기고, Enter 키로 다음 자석으로 갑니다.', 'Move it with the arrow keys; Enter goes to the next magnet.')}
@@ -356,8 +342,6 @@ export default function BoardStop({ surface, still, onOpenProject, ...words }) {
   );
 
   const open = () => onOpenProject(card.id);
-  const { missing } = found.whole;
-  const { pair } = found.agree;
   return (
     <Words
       id="board"
@@ -402,13 +386,13 @@ export default function BoardStop({ surface, still, onOpenProject, ...words }) {
         </Panel>
         <Panel
           on={tab === 'record'}
-          title={t(GUARD.titleKo, GUARD.titleEn)}
+          title={t(CHECKER.titleKo, CHECKER.titleEn)}
           text={t('경기 한 판의 값 수백 개가 빠짐없이, 모순 없이 쌓였는지 클릭 한 번으로 확인하는 도구입니다.', 'One click checks that the hundreds of values in a match are complete and do not contradict each other.')}
           action={wrong ? t('바로잡기', 'Put it right') : t('처음부터 보기', 'From the start')}
           onAct={() => (wrong ? director.mend() : choose('record'))}
           onOpen={open}
         >
-          <GuardWords step={record.step} wrong={wrong} wholeOk={found.whole.ok} missing={missing[0]} validOk={found.valid.ok} axis={found.valid.axis} value={found.valid.value} matchOk={found.match.ok} stands={found.match.stands} agreeOk={found.agree.ok} one={pair?.[0]} two={pair?.[1]} />
+          <CheckerWords step={record.step} wrong={wrong} scorer={found.whole.scorer} validOk={found.valid.ok} axis={found.valid.axis} value={found.valid.value} matchOk={found.match.ok} agreeOk={found.agree.ok} />
         </Panel>
       </div>
     </Words>

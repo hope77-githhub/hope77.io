@@ -19,10 +19,11 @@ import roomTall from '../../../assets/images/landing/room-tall.webp';
 
 const TARGET_CARDS = PROJECT_WORLDS.football.map(projectCard);
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
-/** The scrolling has to rest this long before the walk carries on by itself. */
-const REST_MS = 170;
+/** The scrolling has to rest this long before the walk carries on by itself, and this long once a finger lets go. */
+const REST_MS = 80;
+const LIFT_MS = 34;
 /** What the visitor can press in the first picture, and where it leads. */
-const LEADS_TO = { low: 'telemetry', high: 'telemetry', board: 'board', voice: 'voice', laptop: 'laptop' };
+const LEADS_TO = { low: 'telemetry', high: 'telemetry', order: 'telemetry', board: 'board', voice: 'voice', laptop: 'laptop' };
 
 /**
  * The home page's walk: one room at night, beside the garage. Scrolling walks the camera from thing to
@@ -110,10 +111,24 @@ const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onOpenPro
     if (here != null) onStop?.(here);
   }, [here, onStop]);
 
-  const travel = useRef(null);
+  // where the menu is wider than the window, the stop the visitor is at stays in sight
+  const stepsRef = useRef(null);
+  useEffect(() => {
+    const nav = stepsRef.current;
+    const on = nav.children[near];
+    if (!on || nav.scrollWidth <= nav.clientWidth) return;
+    nav.scrollTo({ left: on.offsetLeft + on.offsetWidth / 2 - nav.clientWidth / 2, behavior: still ? 'instant' : 'smooth' });
+  }, [near, lang, still]);
+
+  const travel = useRef(null); // the walking that nobody's hand does: towards a stop, on its own
+  const halt = useCallback(() => {
+    // let go of as well: a killed tween still calls itself active until its time is up
+    travel.current?.kill();
+    travel.current = null;
+  }, []);
   const goTo = useCallback(
-    (i, jump = false) => {
-      travel.current?.kill();
+    (i, jump = false, speed = 0) => {
+      halt();
       const top = window.scrollY + rootRef.current.getBoundingClientRect().top;
       const y = i > LAST ? top + LENGTH * screen() + screen() : top + screensTo(i) * screen();
       if (jump || still) {
@@ -122,68 +137,82 @@ const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onOpenPro
         return;
       }
       const from = { y: window.scrollY };
-      const far = Math.abs(y - from.y) / screen();
+      const far = Math.abs(y - from.y);
       travel.current = gsap.to(from, {
         y,
-        duration: gsap.utils.clamp(0.7, 2.4, 0.55 + far * 0.36),
-        ease: 'power2.inOut',
+        // carrying on from a scroll, it leaves about as fast as that was, and only slows down
+        ...(speed ? { duration: gsap.utils.clamp(0.7, 1.7, (3 * far) / speed), ease: 'power2.out' } : { duration: gsap.utils.clamp(0.7, 2.4, 0.55 + (far / screen()) * 0.36), ease: 'power2.inOut' }),
         onUpdate: () => window.scrollTo({ top: from.y, behavior: 'instant' })
       });
     },
-    [read, still]
+    [read, still, halt]
   );
   // a hand on the wheel, the glass or the keys takes over at once
   useEffect(() => {
-    const stop = () => travel.current?.kill();
-    const key = (e) => SCROLL_KEYS.has(e.key) && stop();
-    window.addEventListener('wheel', stop, { passive: true });
-    window.addEventListener('touchstart', stop, { passive: true });
+    const key = (e) => SCROLL_KEYS.has(e.key) && halt();
+    window.addEventListener('wheel', halt, { passive: true });
+    window.addEventListener('touchstart', halt, { passive: true });
     window.addEventListener('keydown', key);
     return () => {
-      stop();
-      window.removeEventListener('wheel', stop);
-      window.removeEventListener('touchstart', stop);
+      halt();
+      window.removeEventListener('wheel', halt);
+      window.removeEventListener('touchstart', halt);
       window.removeEventListener('keydown', key);
     };
-  }, []);
+  }, [halt]);
   // let go of on the way between two stops, the walk carries on to the next one in the same direction
   useEffect(() => {
     if (still) return undefined;
     let timer = 0;
     let last = window.scrollY;
     let onward = true;
+    let speed = 0; // of the scrolling, in pixels a second, a little evened out
+    let then = 0;
     let held = false;
     const settle = () => {
       if (held || travel.current?.isActive()) return;
       const i = Math.floor(at.current);
       const gone = at.current - i;
       if (gone < 0.004 || gone > 0.996) return;
-      goTo(onward ? (gone > 0.08 ? i + 1 : i) : gone < 0.92 ? i : i + 1);
+      goTo(onward ? i + 1 : i, false, Math.max(speed, screen() * 0.8));
     };
+    let touched = false;
     const wait = () => {
       clearTimeout(timer);
-      timer = setTimeout(settle, REST_MS);
+      timer = setTimeout(settle, touched ? LIFT_MS : REST_MS);
     };
     const onScroll = () => {
       const y = window.scrollY;
-      if (y !== last) onward = y > last;
+      const now = performance.now();
+      if (y !== last) {
+        onward = y > last;
+        const secs = (now - then) / 1000;
+        speed = secs > 0.2 ? 0 : speed + (Math.abs(y - last) / Math.max(secs, 0.004) - speed) * 0.2;
+      }
       last = y;
+      then = now;
       wait();
     };
     const hold = () => {
       held = true;
+      touched = true;
     };
     const release = () => {
       held = false;
       wait();
     };
     window.addEventListener('scroll', onScroll, { passive: true });
+    const roll = () => {
+      touched = false;
+    };
+    window.addEventListener('wheel', roll, { passive: true });
     window.addEventListener('touchstart', hold, { passive: true });
     window.addEventListener('touchend', release, { passive: true });
     window.addEventListener('touchcancel', release, { passive: true });
     return () => {
       clearTimeout(timer);
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('wheel', roll);
       window.removeEventListener('touchstart', hold);
       window.removeEventListener('touchend', release);
       window.removeEventListener('touchcancel', release);
@@ -234,12 +263,12 @@ const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onOpenPro
         warmPitStop();
       }
       opener.current = document.activeElement;
-      travel.current?.kill();
+      halt();
       const r = stageRef.current.getBoundingClientRect();
       if (r.top > 1 || r.bottom < screen() - 1) goTo(kind === 'race' ? LAST : 0, true);
       setGame(kind);
     },
-    [still, canEnterGarage, onEnterGarage, goTo]
+    [still, canEnterGarage, onEnterGarage, goTo, halt]
   );
   useEffect(() => {
     if (!game) return undefined;
@@ -333,8 +362,8 @@ const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onOpenPro
             width="1920"
             height="893"
             alt={t(
-              '밤의 분석실. 왼쪽 벽에 전술 보드, 가운데 책상에 모니터 두 대, 오른쪽에 노트북과 음성 분석 자리가 있고, 유리창 너머로 레이스카 #77이 선 개러지가 보입니다.',
-              'An analysis room at night: a tactics board on the left wall, two monitors on the desk, a laptop and a voice desk on the right, and through the glass a garage with race car #77.'
+              '밤의 분석실. 왼쪽 벽에 전술 보드, 가운데 책상에 모니터 세 대, 오른쪽에 노트북과 음성 분석 자리가 있고, 유리창 너머로 레이스카 #77이 선 개러지가 보입니다.',
+              'An analysis room at night: a tactics board on the left wall, three monitors on the desk, a laptop and a voice desk on the right, and through the glass a garage with race car #77.'
             )}
             fetchpriority="high"
           />
@@ -355,7 +384,7 @@ const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onOpenPro
           <LaptopStop {...stop('laptop')} surface={surface} onOpenProject={onOpenProject} />
           <WindowStop {...stop('window')} canEnterGarage={canEnterGarage} still={still} onStart={() => play('race')} onEnter={onEnterGarage} onRecord={onOpenRecord} />
 
-          <nav className="ld-steps" aria-label={t('분석실 안에서 이동', 'Move around the room')}>
+          <nav className="ld-steps" ref={stepsRef} aria-label={t('분석실 안에서 이동', 'Move around the room')}>
             {STOPS.map((s, i) => (
               <button key={s.id} type="button" className={near === i ? 'is-on' : ''} aria-current={near === i ? 'step' : undefined} onClick={() => goTo(i)}>
                 {t(s.ko, s.en)}

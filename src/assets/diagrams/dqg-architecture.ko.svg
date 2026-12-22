@@ -1,5 +1,5 @@
 <svg viewBox="0 0 1008 576" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="dqg-architecture-ko-title dqg-architecture-ko-desc">
-<title id="dqg-architecture-ko-title">데이터 품질 가드 시스템 구조</title>
+<title id="dqg-architecture-ko-title">데이터 품질 검증 도구 시스템 구조</title>
 <desc id="dqg-architecture-ko-desc">FC Online 매치 상세 데이터와 메타데이터를 품질 검사 실행기가 명세 · 규칙 모듈의 기준값으로 검사하고, 유사도 매칭과 시간 동기화를 거쳐 품질 리포트, 피치 시각화, 문제 장면 재생, 품질 추세 탭으로 보내는 구조.</desc>
 <defs>
 <marker id="dqg-architecture-ko-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#475569"/></marker>

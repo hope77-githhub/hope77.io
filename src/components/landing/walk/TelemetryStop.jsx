@@ -3,6 +3,7 @@ import { useLanguage } from '../../../context/LanguageContext';
 import { PROJECT_WORLDS, projectCard } from '../../../data/projects';
 import { CASE_STUDIES_DATA } from '../../../data/caseStudiesData';
 import { LAP, positionAt, sampleLap } from '../lapModel';
+import RunningOrder, { orderAt } from './RunningOrder';
 import Words from './Words';
 
 const F1 = projectCard(PROJECT_WORLDS.race[0]);
@@ -80,9 +81,11 @@ const THROTTLE_AREA = areaOf(LAP.throttle, 92, 16);
 const BRAKE_AREA = areaOf(LAP.brake, 114, 16);
 
 /**
- * The two monitors: a lap of Shanghai as the F125 Tool sees it. The upper one has the map and what the car
- * is doing, the lower one the engineer's radio and the graph. The car drives by itself; rubbing along the
- * graph (or the arrow keys on it) takes the lap back and forth, and it drives on from there.
+ * The three monitors: a lap of Shanghai as the F125 Tool sees it. The upper one has the map and what the car
+ * is doing, the lower one the engineer's radio and the graph, and the upright one beside them the running
+ * order (an upright window is too narrow for it: there its first rows are on the upper one). The car drives by
+ * itself; rubbing along the graph (or the arrow keys on it) takes the lap back and forth, and it drives on
+ * from there.
  */
 export default function TelemetryStop({ surface, near, still, onOpenProject, ...words }) {
   const { t } = useLanguage();
@@ -94,6 +97,7 @@ export default function TelemetryStop({ surface, near, still, onOpenProject, ...
   const lap = useRef({ f: still ? 0.24 : 0.02, held: false, parked: still });
   const [parked, setParked] = useState(still);
   const [call, setCall] = useState(() => callAt(lap.current.f));
+  const [order, setOrder] = useState(() => orderAt(lap.current.f));
 
   const show = useCallback((f) => {
     const s = sampleLap(f);
@@ -109,6 +113,10 @@ export default function TelemetryStop({ surface, near, still, onOpenProject, ...
     q.time.textContent = `${m}:${(s.time - m * 60).toFixed(1).padStart(4, '0')}`;
     rangeRef.current.value = String(Math.round(f * 1000));
     setCall(callAt(f));
+    setOrder((was) => {
+      const now = orderAt(f);
+      return now.gap === was.gap && now.ahead === was.ahead ? was : now;
+    });
   }, []);
 
   useEffect(() => {
@@ -172,16 +180,16 @@ export default function TelemetryStop({ surface, near, still, onOpenProject, ...
             </g>
           </g>
         </svg>
-        <div className="ld-dash" aria-hidden="true">
-          <p className="ld-dash-speed">
+        <div className="ld-dash">
+          <p className="ld-dash-speed" aria-hidden="true">
             <b ref={bind('speed')}>0</b>
             <span>km/h</span>
           </p>
-          <p className="ld-dash-gear">
+          <p className="ld-dash-gear" aria-hidden="true">
             <b ref={bind('gear')}>1</b>
             <span>{t('단', 'gear')}</span>
           </p>
-          <div className="ld-dash-pedals">
+          <div className="ld-dash-pedals" aria-hidden="true">
             <span>
               <i ref={bind('brake')} className="ld-is-brake" />
             </span>
@@ -189,9 +197,12 @@ export default function TelemetryStop({ surface, near, still, onOpenProject, ...
               <i ref={bind('throttle')} className="ld-is-throttle" />
             </span>
           </div>
-          <p className="ld-dash-clock" ref={bind('time')}>
+          <p className="ld-dash-clock" aria-hidden="true" ref={bind('time')}>
             0:00.0
           </p>
+          <div className="ld-dash-order">
+            <RunningOrder {...order} rows={4} />
+          </div>
         </div>
       </div>
     </div>
@@ -247,6 +258,14 @@ export default function TelemetryStop({ surface, near, still, onOpenProject, ...
     </div>
   );
 
+  const beside = (
+    <div className="ld-surf" ref={surface('order', { stop: 1 })}>
+      <div className="ld-scr ld-scr--order">
+        <RunningOrder {...order} />
+      </div>
+    </div>
+  );
+
   return (
     <Words
       id="telemetry"
@@ -256,6 +275,7 @@ export default function TelemetryStop({ surface, near, still, onOpenProject, ...
         <>
           {upper}
           {lower}
+          {beside}
         </>
       }
     >
@@ -267,7 +287,7 @@ export default function TelemetryStop({ surface, near, still, onOpenProject, ...
         <span>{t('게임 데이터로 판단해 무전하는 상황', 'race situations it judges from live game data')}</span>
       </p>
       <p className="ld-try">
-        {t('아래 모니터의 그래프를 문질러 보세요. 차와 무전이 그 지점으로 갑니다.', 'Rub along the lower graph: the car and the radio go to that point.')}
+        {t('아래 모니터의 그래프를 문질러 보세요. 차와 무전이 그 지점으로 갑니다.', 'Rub along the graph: car and radio follow.')}
       </p>
       <div className="ld-actions">
         <button type="button" className="ld-btn ld-btn--light" onClick={() => onOpenProject(F1.id)}>
@@ -275,7 +295,7 @@ export default function TelemetryStop({ surface, near, still, onOpenProject, ...
         </button>
         {DEMO && (
           <a className="ld-btn ld-btn--quiet" href={DEMO} target="_blank" rel="noopener noreferrer">
-            {t('데모 보기', 'Watch the demo')}
+            {t('데모 보기', 'Demo')}
           </a>
         )}
         <button type="button" className="ld-link" onClick={park}>

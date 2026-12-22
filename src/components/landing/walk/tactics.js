@@ -15,10 +15,13 @@ export const IDS = [...numbers.map((n) => `b${n}`), ...numbers.map((n) => `r${n}
 /** Red's places, number 1 to 11. */
 const SHAPES = {
   '4-2-3-1': [[480, 1290], [792, 1085], [592, 1120], [368, 1120], [168, 1085], [372, 925], [762, 760], [588, 925], [480, 575], [480, 770], [198, 760]],
-  '4-3-3': [[480, 1290], [792, 1085], [592, 1120], [368, 1120], [168, 1085], [480, 940], [768, 640], [690, 900], [480, 585], [270, 900], [192, 640]]
+  // up for a corner from the right
+  corner: [[480, 1290], [720, 860], [724, 334], [310, 140], [250, 860], [470, 690], [866, 111], [650, 566], [490, 236], [522, 398], [236, 650]]
 };
 /** Navy's, defending the top goal in two banks of four. */
 const NAVY = [[480, 152], [178, 330], [378, 305], [582, 305], [782, 330], [378, 478], [182, 500], [582, 478], [402, 668], [560, 690], [778, 500]];
+/** And defending the corner, with ten: number 5 was sent off. */
+const NAVY_CORNER = [[424, 138], [706, 224], [638, 302], [366, 334], [34, 560], [616, 440], [592, 212], [352, 546], [500, 830], [776, 500], [136, 556]];
 
 const named = (team, places) => Object.fromEntries(places.map(([x, y], i) => [`${team}${i + 1}`, { x, y }]));
 
@@ -34,39 +37,24 @@ export const SETS = {
   }),
   // red in their line-up, navy and the ball out of the way of what is stuck under each of them
   boost: () => ({ ...named('r', SHAPES['4-2-3-1']), ...named('b', NAVY), b9: { x: 290, y: 612 }, b10: { x: 670, y: 612 }, ball: { x: 604, y: 720 } }),
-  // a record as it should be, and the same one with four mistakes in it
-  clean: () => ({ ...named('r', SHAPES['4-3-3']), ...named('b', NAVY), ball: { x: 480, y: 720 } }),
+  // the record of a goal from a corner as it should be, and the same one with four mistakes in it: nobody is
+  // down as the scorer, the corner was taken off the pitch, the ball is not in the goal, and the man sent off plays on
+  clean: () => ({ ...named('r', SHAPES.corner), ...named('b', NAVY_CORNER), ball: { x: 508, y: 62 } }),
   record: () => ({
-    ...named('r', SHAPES['4-3-3']),
-    r7: { x: 914, y: 760 },
-    ...named('b', NAVY),
-    b9: { x: 676, y: 868 },
-    ball: { x: 400, y: 38 }
+    ...named('r', SHAPES.corner),
+    r7: { x: 912, y: 112 },
+    r9: { x: 922, y: 700 },
+    ...named('b', NAVY_CORNER),
+    b5: { x: 178, y: 430 },
+    ball: { x: 520, y: 132 }
   })
 };
+/** Where the ball is before the corner is taken, and where the header is made. */
+export const CORNER = { x: 876, y: 156 };
+export const HEADER = { x: 490, y: 236 };
 
 const inside = (p) => p.x >= PITCH.x0 && p.x <= PITCH.x1 && p.y >= PITCH.y0 && p.y <= PITCH.y1;
 const team = (at, t) => Object.entries(at).filter(([id]) => id[0] === t && id !== 'ball');
-
-/** The lines red's ten outfield players stand in, from the back: "4-2-3-1". */
-export function formationOf(at) {
-  const out = team(at, 'r').filter(([, p]) => inside(p)).map(([, p]) => p.y).sort((a, b) => b - a);
-  out.shift(); // the one nearest their own goal keeps it
-  if (out.length < 2) return '';
-  const lines = [1];
-  for (let i = 1; i < out.length; i++) {
-    if (out[i - 1] - out[i] > 70) lines.push(1);
-    else lines[lines.length - 1] += 1;
-  }
-  return lines.length > 5 ? '' : lines.join('-');
-}
-/** The same lines as rows of magnets, each from left to right, to be drawn on the board. */
-export function rowsOf(at) {
-  const out = team(at, 'r').map(([, p]) => p).filter(inside).sort((a, b) => b.y - a.y).slice(1);
-  const rows = [];
-  out.forEach((p, i) => (i && out[i - 1].y - p.y <= 70 ? rows[rows.length - 1].push(p) : rows.push([p])));
-  return rows.map((row) => row.sort((a, b) => a.x - b.x));
-}
 
 /** The runner ends his run this far on, towards the goal. */
 const RUN = 250;
@@ -123,36 +111,27 @@ export const BOOST_ORDER = BOOST_LINES.flat();
 /** Of the whole round, substitutes and second leg included. */
 export const BOOST_ROUND = { hit: 10, of: 13 };
 
-/** The record's own summary line, which the board is checked against. */
-export const RECORD_SAYS = '4-3-3';
-/** The Data Quality Guard's four criteria, in the order it goes through them. */
+/** The Data Quality Checker's four criteria, in the order it goes through them. */
 export const CHECKS = ['whole', 'valid', 'match', 'agree'];
 /** A place on the pitch as the record writes it, from 0 to 1. What lies outside never rounds back to 0 or 1. */
 const unit = (v, a, b) => {
   const n = (v - a) / (b - a);
   return n < 0 ? Math.min(n, -0.01) : n > 1 ? Math.max(n, 1.01) : n;
 };
-/** The four criteria, asked of the board. */
+/**
+ * The four criteria, asked of the board: is there a scorer where the header was made, was the corner taken on
+ * the pitch, is the ball in the goal the record has, and is the man sent off by one side's record gone from the other's.
+ */
 export function checkRecord(at) {
-  const missing = ['r', 'b'].flatMap((t) => team(at, t).filter(([, p]) => !inside(p)).map(([id]) => id));
-  const all = Object.entries(at).filter(([id]) => id !== 'ball');
-  let pair = null;
-  for (let i = 0; i < all.length && !pair; i++) {
-    for (let j = i + 1; j < all.length; j++) {
-      if (Math.hypot(all[i][1].x - all[j][1].x, all[i][1].y - all[j][1].y) < 52) {
-        pair = [all[i][0], all[j][0]];
-        break;
-      }
-    }
-  }
-  const stands = formationOf(at);
-  const x = unit(at.ball.x, PITCH.x0, PITCH.x1);
-  const y = unit(at.ball.y, PITCH.y0, PITCH.y1);
+  const near = (p) => Math.hypot(p.x - HEADER.x, p.y - HEADER.y);
+  const [scorer] = team(at, 'r').filter(([, p]) => near(p) < 60).sort((a, b) => near(a[1]) - near(b[1]));
+  const x = unit(at.r7.x, PITCH.x0, PITCH.x1);
+  const y = unit(at.r7.y, PITCH.y0, PITCH.y1);
   const across = x < 0 || x > 1; // over a touchline
   return {
-    whole: { ok: !missing.length, missing },
-    valid: { ok: inside(at.ball), axis: across ? 'x' : 'y', value: (across ? x : y).toFixed(2) },
-    match: { ok: stands === RECORD_SAYS, stands },
-    agree: { ok: !pair, pair }
+    whole: { ok: Boolean(scorer), scorer: scorer?.[0] },
+    valid: { ok: inside(at.r7), axis: across ? 'x' : 'y', value: (across ? x : y).toFixed(2) },
+    match: { ok: at.ball.y < PITCH.y0 && Math.abs(at.ball.x - GOAL.x) < 82 },
+    agree: { ok: !inside(at.b5) }
   };
 }

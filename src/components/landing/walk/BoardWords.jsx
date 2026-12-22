@@ -1,6 +1,6 @@
 import React, { memo } from 'react';
 import { useLanguage } from '../../../context/LanguageContext';
-import { BOOSTS, BOOST_ORDER, BOOST_ROUND, CHECKS, RECORD_SAYS } from './tactics';
+import { BOOSTS, BOOST_ORDER, BOOST_ROUND, CHECKS } from './tactics';
 
 /** What the magnets are called: red and navy with a number, and the ball. */
 export const nameOf = (id, t) =>
@@ -99,36 +99,36 @@ export const BoostWords = memo(function BoostWords({ tagged, told, busy, picked 
   );
 });
 
-/** The guard: its four criteria, each waiting its turn, passed or failed. */
-export const GuardWords = memo(function GuardWords({ step, wrong, wholeOk, missing, validOk, axis, value, matchOk, stands, agreeOk, one, two }) {
+/** The checker: its four criteria, each waiting its turn, passed or failed. */
+export const CheckerWords = memo(function CheckerWords({ step, wrong, scorer, validOk, axis, value, matchOk, agreeOk }) {
   const { t } = useLanguage();
   const rows = {
     whole: {
-      ok: wholeOk,
+      ok: Boolean(scorer),
       name: t('완전성', 'Complete'),
-      text: wholeOk ? t('22명 모두 경기장 안에 있습니다.', 'All 22 are on the pitch.') : t(`${nameOf(missing, t)}이 경기장 밖에 있어 위치가 비었습니다.`, `${nameOf(missing, t)} is off the pitch, leaving a gap.`)
+      text: scorer ? t(`골 기록에 득점자 ${nameOf(scorer, t)}이 있습니다.`, `The goal has its scorer, ${nameOf(scorer, t)}.`) : t('골 기록은 있는데 득점자가 비어 있습니다.', 'There is a goal, but no scorer.')
     },
     valid: {
       ok: validOk,
       name: t('유효성', 'Valid'),
-      text: validOk ? t('공 좌표가 0과 1 사이입니다.', 'The ball lies between 0 and 1.') : t(`공 좌표 ${axis}가 ${value}입니다. 0과 1 사이여야 합니다.`, `The ball’s ${axis} is ${value}, outside 0 to 1.`)
+      text: validOk ? t('코너킥 좌표가 0과 1 사이입니다.', 'The corner lies between 0 and 1.') : t(`코너킥 좌표 ${axis}가 ${value}입니다. 0과 1 사이여야 합니다.`, `The corner’s ${axis} is ${value}, outside 0 to 1.`)
     },
     match: {
       ok: matchOk,
       name: t('정합성', 'Matching'),
-      text: matchOk ? t(`요약의 ${RECORD_SAYS}과 배치가 같습니다.`, `The board matches the summary, ${RECORD_SAYS}.`) : t(`요약은 ${RECORD_SAYS}인데 배치는 ${stands || '알 수 없음'}입니다.`, `Summary says ${RECORD_SAYS}, board ${stands || 'unclear'}.`)
+      text: matchOk ? t('골로 적혔고, 공도 골라인을 넘었습니다.', 'Down as a goal, and over the line.') : t('골로 적혔는데 공이 골라인을 넘지 않았습니다.', 'Down as a goal, but short of the line.')
     },
     agree: {
       ok: agreeOk,
       name: t('일관성', 'Consistent'),
-      text: agreeOk ? t('같은 자리에 겹친 선수가 없습니다.', 'Nobody shares a place.') : t(`${nameOf(one, t)}과 ${nameOf(two, t)}이 같은 자리에 있습니다.`, `${nameOf(one, t)} and ${nameOf(two, t)} are in one place.`)
+      text: agreeOk ? t('두 팀 기록 모두 남색 5번은 퇴장입니다.', 'Both sides have Navy 5 sent off.') : t('빨강 기록은 남색 5번 퇴장, 남색 기록은 출전입니다.', 'Red’s record: Navy 5 is off. Navy’s: still on.')
     }
   };
   const longest = {
-    whole: t('남색 10번이 경기장 밖에 있어 위치가 비었습니다.', 'Navy 10 is off the pitch, leaving a gap.'),
-    valid: t('공 좌표 y가 -0.04입니다. 0과 1 사이여야 합니다.', 'The ball’s y is -0.04, outside 0 to 1.'),
-    match: t(`요약은 ${RECORD_SAYS}인데 배치는 4-2-3-1입니다.`, `Summary says ${RECORD_SAYS}, board 4-2-3-1.`),
-    agree: t('남색 10번과 남색 11번이 같은 자리에 있습니다.', 'Navy 10 and Navy 11 are in one place.')
+    whole: t('골 기록에 득점자 빨강 10번이 있습니다.', 'The goal has its scorer, Red 10.'),
+    valid: t('코너킥 좌표 x가 -0.04입니다. 0과 1 사이여야 합니다.', 'The corner’s x is -0.04, outside 0 to 1.'),
+    match: t('골로 적혔는데 공이 골라인을 넘지 않았습니다.', 'Down as a goal, but short of the line.'),
+    agree: t('빨강 기록은 남색 5번 퇴장, 남색 기록은 출전입니다.', 'Red’s record: Navy 5 is off. Navy’s: still on.')
   };
   const through = step >= CHECKS.length;
   const fault = CHECKS.slice(0, step).find((k) => !rows[k].ok);
@@ -138,7 +138,7 @@ export const GuardWords = memo(function GuardWords({ step, wrong, wholeOk, missi
         {!through
           ? t('기록을 네 가지 기준으로 검사하고 있습니다.', 'The record is going through four criteria.')
           : wrong
-            ? t(`이 보드에 오류가 ${wrong}건 있습니다. 자석을 옮겨 고쳐 보세요.`, wrong === 1 ? '1 error left. Move a magnet to fix it.' : `${wrong} errors here. Move the magnets to fix them.`)
+            ? t(`이 골 기록에 오류가 ${wrong}건 있습니다. 자석을 옮겨 고쳐 보세요.`, wrong === 1 ? '1 error left. Move a magnet to fix it.' : `${wrong} errors here. Move the magnets to fix them.`)
             : t('오류가 없습니다. 분석에 써도 되는 기록입니다.', 'No errors. This record is fit for analysis.')}
       </p>
       <ul className="ld-checks">

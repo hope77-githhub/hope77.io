@@ -246,6 +246,11 @@ html.ld-page .app-container {
     background: linear-gradient(90deg, rgba(4, 6, 11, 0.93) 0, rgba(4, 6, 11, 0.88) 26%, rgba(4, 6, 11, 0.5) 40%, rgba(4, 6, 11, 0) 54%);
 }
 
+/* the monitors begin further to the left than the other things do */
+.ld-room-shade.is-at-telemetry::before {
+    background: linear-gradient(90deg, rgba(4, 6, 11, 0.93) 0, rgba(4, 6, 11, 0.86) 24%, rgba(4, 6, 11, 0.42) 36%, rgba(4, 6, 11, 0) 45%);
+}
+
 .ld-room-shade::after {
     background: linear-gradient(0deg, rgba(4, 6, 11, 0.9) 0, rgba(4, 6, 11, 0.62) 24%, rgba(4, 6, 11, 0) 48%);
 }
@@ -668,6 +673,7 @@ html.ld-page .app-container {
 .ld-dash-speed b {
     display: inline-block;
     min-width: 1.72em;
+    margin-right: 0.07em;
     font-size: 15.5cqw;
     font-weight: 800;
     line-height: 0.86;
@@ -728,6 +734,93 @@ html.ld-page .app-container {
     font-weight: 700;
     color: #cdd5e3;
     font-variant-numeric: tabular-nums;
+}
+
+/* the running order: on the upright monitor, and its first rows on the upper one where that is out of view */
+.ld-scr--order {
+    padding: 2cqh calc(4.5cqw + var(--ld-cut, 0px)) 2cqh 4.5cqw;
+    container: order / inline-size;
+}
+
+
+.ld-order {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    font-size: max(11px, 5.8cqw);
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    color: #cdd5e3;
+    font-variant-numeric: tabular-nums;
+}
+
+.ld-order-rows {
+    position: relative;
+    flex: var(--rows);
+}
+
+.ld-order-row {
+    display: grid;
+    grid-template-columns: 2.4em 2.6em 1fr 3.6em;
+    align-items: center;
+    margin: 0;
+    padding: 0 0.5em;
+}
+
+.ld-order-row > :last-child {
+    text-align: right;
+}
+
+.ld-order-head {
+    flex: 1;
+    color: #97a2b7;
+}
+
+.ld-order-head span {
+    font-size: 0.86em;
+}
+
+.ld-order-rows .ld-order-row {
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(100% / var(--rows));
+    border-top: 1px solid #1a2336;
+    background: #070b14;
+    transition: transform 480ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+.ld-order-row b {
+    font-size: 1.12em;
+    font-weight: 800;
+    color: #fff;
+}
+
+.ld-order-rows .is-us {
+    z-index: 1;
+    border-color: transparent;
+    border-radius: 4px;
+    background: #17295c;
+    color: #fff;
+}
+
+.is-us b {
+    color: var(--ld-yellow);
+}
+
+/* too narrow for everything, or cut by the window's edge: without the lap times the rest is whole */
+@container order (max-width: 150px) {
+    .ld-order-lap {
+        display: none;
+    }
+
+    .ld-order-row {
+        grid-template-columns: 2.4em 1fr auto;
+    }
+}
+
+.ld-dash-order {
+    display: none;
 }
 
 /* lower monitor: the radio, and the graph to rub along */
@@ -1311,9 +1404,8 @@ html.ld-page .app-container {
     stroke-linejoin: round;
 }
 
-/* what the guard finds is ringed with a marker, and the rows it reads are joined up */
-.ld-ring,
-.ld-rows polyline {
+/* what the checker finds is ringed with a marker */
+.ld-ring {
     fill: none;
     stroke: #e06c00;
     stroke-width: 7;
@@ -1325,17 +1417,7 @@ html.ld-page .app-container {
     transition: opacity 160ms ease, stroke-dashoffset 0s 160ms;
 }
 
-.ld-rows polyline {
-    stroke: #20242c;
-    stroke-width: 6;
-}
-
-.ld-rows .is-short {
-    stroke: #e06c00;
-}
-
-.ld-ring.is-on,
-.ld-rows .is-on {
+.ld-ring.is-on {
     stroke-dashoffset: 0;
     opacity: 1;
     transition: opacity 60ms linear, stroke-dashoffset 340ms var(--ld-ease-out);
@@ -2066,12 +2148,71 @@ html.ld-page .app-container {
     font-size: 13.5px;
 }
 
+/* the running order's own monitor is out of view here: its first rows take the place of the small dials */
+.is-tall .ld-dash {
+    grid-template-columns: auto 1fr;
+    gap: 4cqh 3cqw;
+}
+
+.is-tall .ld-dash-speed {
+    grid-column: auto;
+    white-space: nowrap;
+}
+
+/* the monitor beside the pair is cut by the window here: its first rows are on the upper one, and it stays a picture */
+.is-tall .ld-scr--order {
+    display: none;
+}
+
+.is-tall .ld-dash-speed b {
+    min-width: 1.6em;
+    font-size: 9.6cqw;
+}
+
+.is-tall .ld-dash-gear b {
+    font-size: 7.4cqw;
+}
+
+.is-tall .ld-dash-pedals,
+.is-tall .ld-dash-clock {
+    display: none;
+}
+
+.is-tall .ld-dash-order {
+    display: block;
+    grid-column: 1 / -1;
+    height: 58cqh;
+}
+
+.is-tall .ld-dash-order .ld-order {
+    font-size: max(11px, 3.1cqw);
+}
+
+.is-tall .ld-dash-order .ld-order-row {
+    grid-template-columns: 1.6em 1fr auto;
+}
+
+.is-tall .ld-dash-order .ld-order-head,
+.is-tall .ld-dash-order .ld-order-lap {
+    display: none;
+}
+
 .is-tall .ld-steps {
     left: 0;
     right: 0;
     bottom: 4px;
-    justify-content: center;
+    justify-content: safe center;
     gap: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding-inline: 10px;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+}
+
+.is-tall .ld-steps button {
+    flex: none;
 }
 
 .is-tall .ld-steps button {
@@ -2257,6 +2398,30 @@ html.ld-page .app-container {
 
     .is-tall .ld-tabs button {
         min-height: 34px;
+    }
+}
+
+@media (max-height: 680px) {
+    .is-tall .ld-words,
+    .is-tall .ld-live {
+        gap: 5px;
+    }
+
+    .is-tall .ld-stop:not(.ld-stop--hero) .ld-words-title {
+        font-size: 22px;
+        line-height: 1.15;
+    }
+
+    .is-tall .ld-words-text {
+        line-height: 1.4;
+    }
+
+    .is-tall .ld-actions .ld-btn {
+        min-height: 40px;
+    }
+
+    .is-tall .ld-dash-gear span:lang(en) {
+        display: none;
     }
 }
 
@@ -2533,6 +2698,7 @@ html.ld-page .app-container {
 }
 
 .ld-shoot-aims .ld-btn {
+    text-wrap: balance;
     pointer-events: auto;
 }
 
@@ -2701,8 +2867,9 @@ html.ld-page .app-container {
 
 .ld-needs {
     display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr));
     gap: 8px;
-    max-width: 30rem;
+    max-width: 40rem;
     margin-bottom: 26px;
 }
 
@@ -2710,16 +2877,30 @@ html.ld-page .app-container {
     position: relative;
     display: flex;
     align-items: center;
-    min-height: 58px;
-    padding: 0 20px 0 54px;
+    min-height: 66px;
+    padding: 8px 16px 8px 52px;
     border-radius: 14px;
     background: rgba(214, 224, 255, 0.05);
-    font-size: 18px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
     color: #cdd5e3;
     cursor: pointer;
     transition: background-color 160ms ease, color 160ms ease, transform 160ms var(--ld-ease-out);
+}
+
+.ld-need-words {
+    display: grid;
+    gap: 3px;
+    line-height: 1.25;
+}
+
+.ld-need-words b {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.ld-need-words span {
+    font-size: 14px;
+    color: #aab4c7;
 }
 
 .ld-need:active {
@@ -2961,8 +3142,7 @@ html.ld-page .app-container {
     .ld-steps button::before,
     .ld-strip--under > div > span,
     .ld-strip > div,
-    .ld-ring,
-    .ld-rows polyline {
+    .ld-ring {
         transition: none;
     }
 }

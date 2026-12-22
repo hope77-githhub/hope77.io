@@ -83,7 +83,7 @@ export default function VoiceStop({ surface, near, onOpenProject, ...words }) {
   );
 
   return (
-    <Words id="voice" {...words} title={t('LoL 팀 음성 연구', 'A study of LoL team talk')} surfaces={screen}>
+    <Words id="voice" {...words} title={t('LoL Team Communication 연구', 'LoL Team Communication study')} surfaces={screen}>
       {done ? (
         <p className="ld-words-text ld-found">
           {t('교전 같은 결정적 순간에는 대화가 정보 공유에서 지시와 수락 중심으로 바뀌었습니다. 84경기, 45,660개 발화에서 확인한 결과입니다.', 'At decisive moments such as team fights, talk moved from information to instruction and acceptance. That is from 45,660 utterances in 84 matches.')}
