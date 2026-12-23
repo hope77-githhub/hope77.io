@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import DiagramViewer from './DiagramViewer';
 import MarkdownContent from './MarkdownContent';
+import Seg from './ui/Seg';
+import AccPanel from './ui/AccPanel';
 
 export const sectionAnchor = (projectId, idx) => `cx-${projectId}-dd-${idx}`;
 
@@ -13,7 +15,7 @@ function Diagrams({ diagrams, pick }) {
   return (
     <div className="pj-diagrams">
       {diagrams.length > 1 && (
-        <div className="ui-seg pj-diagram-tabs" role="tablist">
+        <Seg active={active} className="pj-diagram-tabs" role="tablist">
           {diagrams.map((diag, dIdx) => (
             <button
               key={dIdx}
@@ -26,7 +28,7 @@ function Diagrams({ diagrams, pick }) {
               {pick(diag.tabTitleKo || diag.titleKo, diag.tabTitleEn || diag.titleEn)}
             </button>
           ))}
-        </div>
+        </Seg>
       )}
       <DiagramViewer diagram={current.diagram} title={pick(current.titleKo, current.titleEn)} />
     </div>
@@ -89,7 +91,7 @@ function SectionBody({ section, pick, lang, t }) {
 /**
  * Technical deep dive: one collapsible row per section. Collapsed rows show
  * the title and a one-line summary, so the list doubles as a table of
- * contents; `open` is owned by the page so its side TOC can open a row.
+ * contents; `open` is owned by the page so its menu can open a row.
  */
 export default function CaseDeepDive({ project, open, onToggle, onSetAll }) {
   const { t, lang } = useLanguage();
@@ -124,7 +126,8 @@ export default function CaseDeepDive({ project, open, onToggle, onSetAll }) {
             <section
               key={idx}
               id={sectionAnchor(project.id, idx)}
-              className={`cx-dd ${isOpen ? 'is-open' : ''}`}
+              className="cx-dd t-acc"
+              data-open={isOpen}
             >
               <h3 className="cx-dd-heading">
                 <button
@@ -139,14 +142,16 @@ export default function CaseDeepDive({ project, open, onToggle, onSetAll }) {
                     <span className="cx-dd-title">{pick(section.titleKo, section.titleEn)}</span>
                     {summary && <span className="cx-dd-summary">{summary}</span>}
                   </span>
-                  <i className="fas fa-chevron-down cx-dd-chevron" aria-hidden="true"></i>
+                  <span className="t-acc-chevron" aria-hidden="true">
+                    <svg viewBox="0 0 16 16">
+                      <path d="M4 6.25l4 3.5 4-3.5" />
+                    </svg>
+                  </span>
                 </button>
               </h3>
-              {isOpen && (
-                <div className="cx-dd-body" id={bodyId}>
-                  <SectionBody section={section} pick={pick} lang={lang} t={t} />
-                </div>
-              )}
+              <AccPanel open={isOpen} id={bodyId} className="cx-dd-body">
+                <SectionBody section={section} pick={pick} lang={lang} t={t} />
+              </AccPanel>
             </section>
           );
         })}

@@ -1,6 +1,5 @@
 /* ==========================================================================
-   Coinbase Paddock Lounge — 2D Mini Game & Live Telemetry Chat Section
-   Specification: DESIGN-coinbase.md (Institutional Calm, Single-Blue Voltage #0052ff)
+   Paddock Lounge: 2D mini game with chat and log
    ========================================================================== */
 
 .paddock-section {
@@ -576,15 +575,13 @@
    Column 2: Chat & Action Controls + Telemetry Mini Log
    ========================================================================== */
 .paddock-controls-card {
-    background: #ffffff;
-    border: 1px solid var(--color-hairline);
-    border-radius: var(--rounded-xl); /* 24px */
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
     display: flex;
     flex-direction: column;
-    padding: 22px;
-    gap: 16px;
     justify-content: space-between;
+    gap: 22px;
+    padding: 22px;
+    border-radius: var(--ui-r-xl);
+    background: var(--ui-card);
 }
 
 /* Chat Input Bar */
@@ -596,129 +593,112 @@
 
 .paddock-chat-input {
     flex: 1;
-    background: var(--color-surface-soft);
-    border: 1px solid var(--color-hairline);
-    border-radius: var(--rounded-pill);
-    padding: 10px 18px;
-    font-size: 13.5px;
-    color: var(--color-ink);
+    min-width: 0;
+    height: 46px;
+    padding: 0 18px;
+    border: 1px solid var(--ui-line);
+    border-radius: 23px;
     outline: none;
+    background: var(--ui-bg);
     font-family: var(--font-sans);
-    transition: border-color 150ms var(--ease-snappy), box-shadow 150ms var(--ease-snappy);
+    font-size: 15px;
+    color: var(--ui-text);
+}
+
+.paddock-chat-input::placeholder {
+    color: #94a3b8;
+    opacity: 1;
 }
 
 .paddock-chat-input:focus {
-    border-color: var(--color-primary);
-    background: #ffffff;
-    box-shadow: 0 0 0 3px rgba(0, 82, 255, 0.15);
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.35);
 }
 
 .btn-paddock-send {
-    background: var(--color-primary); /* #0052ff Coinbase Blue */
-    color: #ffffff;
-    border: none;
-    border-radius: var(--rounded-pill);
-    padding: 8px 20px;
-    font-size: 13px;
-    font-weight: 600;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 7px;
+    flex: none;
+    min-height: 46px;
+    padding: 0 20px;
+    border: 0;
+    border-radius: 23px;
+    background: var(--ui-signal);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 650;
+    color: var(--ui-on-signal);
     cursor: pointer;
-    box-shadow: 0 4px 12px rgba(0, 82, 255, 0.25);
-    transition: background-color 150ms var(--ease-snappy), transform 160ms var(--ease-snappy);
+    transition: scale var(--press-release) var(--press-ease), background-color var(--press-hover-out) ease;
 }
 
-.btn-paddock-send:hover {
-    background: var(--color-primary-active);
+.btn-paddock-send:active {
+    scale: var(--press-scale);
+    transition-duration: var(--press-dur), var(--press-hover-in);
 }
 
-/* Lift on hover only with a real mouse: on touch screens :hover sticks after a tap */
 @media (hover: hover) and (pointer: fine) {
     .btn-paddock-send:hover {
-        transform: translateY(-1px);
+        background: var(--ui-signal-hover);
+        transition-duration: var(--press-release), var(--press-hover-in);
     }
-}
-
-/* Press: a slight squeeze, so the tap registers */
-.btn-paddock-send:active {
-    transform: scale(0.97);
 }
 
 /* Zone Guide & Spacebar Interaction Missions */
 .paddock-zone-guide {
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    background: var(--color-surface-soft);
-    border: 1px solid var(--color-hairline);
-    border-radius: var(--rounded-md);
-    padding: 12px 14px;
+    gap: 12px;
 }
 
 .zone-guide-header {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px 12px;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--color-ink);
-    font-family: var(--font-display);
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    gap: 2px 12px;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ui-text);
 }
 
 .zone-guide-header kbd {
-    background: var(--color-primary);
-    color: #ffffff;
-    padding: 2px 7px;
-    border-radius: 4px;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    box-shadow: 0 1px 3px rgba(0, 82, 255, 0.3);
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: var(--ui-fill-hover);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ui-text);
 }
 
 .zone-guide-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 12px;
 }
 
 .zone-guide-item {
-    background: #ffffff;
-    border: 1px solid var(--color-hairline);
-    border-radius: 8px;
-    padding: 7px 10px;
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    font-size: 11px;
-    transition: background-color 180ms var(--ease-snappy), border-color 180ms var(--ease-snappy),
-        box-shadow 180ms var(--ease-snappy), transform 180ms var(--ease-snappy);
+    padding: 7px 10px;
+    border-radius: 10px;
+    transition: background-color 180ms var(--ease-snappy);
 }
 
 .zone-guide-item.is-current {
-    border-color: var(--color-primary);
-    background: #f5f9ff;
-    box-shadow: 0 0 10px rgba(0, 82, 255, 0.2);
-    transform: translateY(-1px);
+    background: var(--ui-fill-hover);
 }
 
 .zone-guide-item-title {
+    font-size: 14.5px;
     font-weight: 600;
-    color: var(--color-ink);
-    display: flex;
-    align-items: center;
-    gap: 5px;
-    font-size: 11px;
+    color: var(--ui-text);
 }
 
 .zone-guide-item-desc {
-    font-size: 10px;
-    color: var(--color-muted);
+    font-size: 13.5px;
+    line-height: 1.5;
+    color: var(--ui-text-3);
 }
 
 /* Quick Speech Chips */
@@ -729,35 +709,29 @@
 }
 
 .btn-quick-chip {
-    background: var(--color-surface-soft);
-    border: 1px solid var(--color-hairline);
-    color: var(--color-ink);
-    border-radius: var(--rounded-pill);
-    padding: 4px 12px;
-    font-size: 11px;
-    font-weight: 500;
+    min-height: 36px;
+    padding: 0 14px;
+    border: 1px solid var(--ui-line);
+    border-radius: 18px;
+    background: none;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    color: var(--ui-text-2);
     cursor: pointer;
-    transition: background-color 120ms var(--ease-snappy), border-color 120ms var(--ease-snappy),
-        color 120ms var(--ease-snappy), transform 160ms var(--ease-snappy);
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
+    transition: scale var(--press-release) var(--press-ease), background-color var(--press-hover-out) ease;
 }
 
-.btn-quick-chip:hover {
-    background: var(--color-surface-strong);
-    border-color: var(--color-primary);
-    color: var(--color-primary);
+.btn-quick-chip:active {
+    scale: var(--press-scale);
+    transition-duration: var(--press-dur), var(--press-hover-in);
 }
 
 @media (hover: hover) and (pointer: fine) {
     .btn-quick-chip:hover {
-        transform: translateY(-1px);
+        background: var(--ui-fill);
+        color: var(--ui-text);
+        transition-duration: var(--press-release), var(--press-hover-in);
     }
-}
-
-.btn-quick-chip:active {
-    transform: scale(0.97);
 }
 
 /* Mini Telemetry Log Container */
@@ -813,9 +787,9 @@
 }
 
 .btn-log-filter.active {
-    background: var(--color-primary);
-    color: #ffffff;
-    border-color: var(--color-primary);
+    background: var(--ui-signal);
+    color: var(--ui-on-signal);
+    border-color: var(--ui-signal);
 }
 
 .minilog-clear-btn {
@@ -863,7 +837,7 @@
 }
 
 .log-time {
-    color: #6c757d;
+    color: #94a3b8;
     font-size: 10px;
     flex-shrink: 0;
 }

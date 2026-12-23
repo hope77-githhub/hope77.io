@@ -18,7 +18,6 @@ export default function AuthorshipProof({ proof }) {
 
   const facts = [
     {
-      icon: 'fas fa-code-commit',
       label: t('커밋', 'Commit'),
       value: (
         <a href={commitUrl} target="_blank" rel="noopener noreferrer" className="pj-proof-sha">
@@ -26,17 +25,14 @@ export default function AuthorshipProof({ proof }) {
         </a>
       )
     },
-    { icon: 'far fa-clock', label: t('커밋 일시', 'Committed'), value: <span className="pj-mono">{proof.committedAt}</span> },
-    { icon: 'fas fa-code-branch', label: t('저장소 · 브랜치', 'Repo · branch'), value: <span className="pj-mono">{proof.repo} · {proof.branch}</span> },
-    { icon: 'fas fa-file-circle-plus', label: t('올린 내용', 'Contents'), value: pick('changes') }
+    { label: t('커밋 일시', 'Committed'), value: <span className="pj-mono">{proof.committedAt}</span> },
+    { label: t('저장소 · 브랜치', 'Repo · branch'), value: <span className="pj-mono">{proof.repo} · {proof.branch}</span> },
+    { label: t('올린 내용', 'Contents'), value: pick('changes') }
   ];
 
   return (
     <section className="ui-card pj-proof" aria-labelledby="pj-proof-title">
-      <div className="pj-proof-head">
-        <span className="ui-eyebrow">{t('제작 증빙', 'Proof of Authorship')}</span>
-        <h3 className="ui-title" id="pj-proof-title">{pick('title')}</h3>
-      </div>
+      <h2 className="ui-title" id="pj-proof-title">{pick('title')}</h2>
 
       {/* Explicit statement of ownership */}
       <div className="pj-proof-statement">
@@ -67,10 +63,7 @@ export default function AuthorshipProof({ proof }) {
           <dl className="pj-proof-list">
             {facts.map((fact) => (
               <div className="pj-proof-row" key={fact.label}>
-                <dt>
-                  <i className={fact.icon}></i>
-                  <span>{fact.label}</span>
-                </dt>
+                <dt>{fact.label}</dt>
                 <dd>{fact.value}</dd>
               </div>
             ))}
@@ -86,12 +79,6 @@ export default function AuthorshipProof({ proof }) {
         rel="noopener noreferrer"
         title={t('GitHub에서 커밋 원본 보기', 'Open the original commit on GitHub')}
       >
-        <div className="pj-proof-capture-bar" aria-hidden="true">
-          <span className="pj-proof-dot"></span>
-          <span className="pj-proof-dot"></span>
-          <span className="pj-proof-dot"></span>
-          <span className="pj-proof-url">github.com/{proof.repo}/commit/{shortSha}</span>
-        </div>
         <img
           src={proof.capture}
           alt={t(
@@ -102,10 +89,9 @@ export default function AuthorshipProof({ proof }) {
         />
       </a>
 
-      <div className="pj-proof-actions">
-        <a className="ui-btn ui-btn--primary" href={commitUrl} target="_blank" rel="noopener noreferrer">
-          <i className="fab fa-github"></i>
-          <span>{t('GitHub에서 커밋 원본 보기', 'Open the commit on GitHub')}</span>
+      <div>
+        <a className="ui-btn ui-btn--gray" href={commitUrl} target="_blank" rel="noopener noreferrer">
+          {t('GitHub에서 커밋 원본 보기', 'Open the commit on GitHub')}
         </a>
       </div>
     </section>

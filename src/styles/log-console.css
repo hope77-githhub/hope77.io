@@ -46,7 +46,7 @@
 @keyframes term-appear {
     from {
         opacity: 0;
-        transform: translateY(20px) scale(0.97);
+        transform: translateY(20px) scale(var(--scale-large));
     }
     to {
         opacity: 1;
@@ -57,7 +57,7 @@
 /* Terminal Header (Coinbase Surface-Dark Header) */
 .terminal-header {
     background: #0a0b0d; /* Coinbase surface-dark */
-    border-bottom: 2px solid var(--color-primary); /* Coinbase Blue #0052ff */
+    border-bottom: 1px solid var(--ui-line);
     padding: 14px 20px;
     display: flex;
     align-items: center;
@@ -145,9 +145,9 @@
 
 /* Race Start (Enter) Top Action Button */
 .btn-term-race-start {
-    background: var(--color-primary) !important; /* Coinbase Blue #0052ff */
-    border: 1px solid rgba(255, 255, 255, 0.3) !important;
-    color: #ffffff !important;
+    background: var(--ui-signal) !important;
+    border: 1px solid transparent !important;
+    color: var(--ui-on-signal) !important;
     border-radius: var(--rounded-pill);
     padding: 6px 16px;
     font-size: 12px;
@@ -156,7 +156,6 @@
     align-items: center;
     gap: 7px;
     cursor: pointer;
-    box-shadow: 0 2px 10px rgba(0, 82, 255, 0.35);
     transition: background-color 150ms var(--ease-snappy), box-shadow 150ms var(--ease-snappy),
         transform 160ms var(--ease-snappy);
     font-family: var(--font-display);
@@ -164,7 +163,7 @@
 }
 
 .btn-term-race-start:hover {
-    background: var(--color-primary-active) !important;
+    background: var(--ui-signal-hover) !important;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -179,7 +178,7 @@
 }
 
 .btn-term-race-start i {
-    color: #ffffff;
+    color: inherit;
 }
 
 /* Primary Enter Button (Coinbase 100px Pill CTA) */
@@ -409,7 +408,7 @@
     align-items: center;
     justify-content: center;
     padding: 32px 24px;
-    background: #f8f8f8;
+    background: var(--ui-bg);
     animation: login-panel-enter 0.25s var(--ease-snappy);
 }
 
@@ -427,11 +426,11 @@
 .toss-login-card {
     width: 100%;
     max-width: 440px;
-    background: #ffffff;
-    border: 1px solid #e8e8e8;
+    background: var(--ui-card);
+    border: 0;
     border-radius: 16px; /* Red Bull rounded.lg */
     padding: 32px 28px;
-    box-shadow: 0 8px 24px rgba(0, 15, 30, 0.12);
+    box-shadow: none;
     display: flex;
     flex-direction: column;
     gap: 20px;
@@ -449,21 +448,21 @@
     width: 54px;
     height: 54px;
     border-radius: 50%;
-    background: #fff0f3;
-    color: #db0a40; /* Red Bull Red */
+    background: var(--ui-fill);
+    color: #ff8a7e;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 24px;
     margin-bottom: 4px;
-    box-shadow: 0 4px 12px rgba(219, 10, 64, 0.2);
+    box-shadow: none;
 }
 
 .toss-login-title {
     font-family: var(--font-display);
     font-size: 20px;
     font-weight: 800;
-    color: #000000;
+    color: var(--ui-text);
     margin: 0;
     letter-spacing: -0.02em;
 }
@@ -471,7 +470,7 @@
 .toss-login-desc {
     font-family: var(--font-display);
     font-size: 14px;
-    color: #4a4a4a;
+    color: var(--ui-text-3);
     margin: 0;
     line-height: 1.45;
 }
@@ -487,7 +486,7 @@
     font-family: var(--font-display);
     font-size: 13px;
     font-weight: 700;
-    color: #000000;
+    color: var(--ui-text-2);
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -495,7 +494,7 @@
 
 .toss-field-tag {
     font-size: 11px;
-    color: #db0a40; /* Red Bull Red */
+    color: #ff8a7e;
     font-family: var(--font-mono);
     font-weight: 800;
 }
@@ -503,8 +502,8 @@
 /* Input Box (Red Bull 8px Rounded Athletic Input) */
 .toss-input-box {
     height: 48px;
-    background: #f5f5f5; /* surface-container-low */
-    border: 1px solid #8e9192;
+    background: var(--ui-bg);
+    border: 1px solid var(--ui-line);
     border-radius: 8px; /* Red Bull rounded.DEFAULT */
     padding: 0 16px;
     display: flex;
@@ -512,7 +511,7 @@
     gap: 10px;
     font-family: var(--font-mono);
     font-size: 14px;
-    color: #000000;
+    color: var(--ui-text);
     transition: background-color 150ms var(--ease-snappy), border-color 150ms var(--ease-snappy),
         box-shadow 150ms var(--ease-snappy);
     position: relative;
@@ -520,23 +519,23 @@
 }
 
 .toss-input-box.is-focused {
-    background: #ffffff;
-    border: 2px solid #1b6aee; /* Red Bull secondary blue focus */
-    box-shadow: inset 0 0 0 2px #1b6aee, 0 0 0 2px #ffffff;
+    background: var(--ui-bg);
+    border: 1px solid #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.35);
 }
 
 .toss-input-icon {
-    color: #8e9192;
+    color: var(--ui-text-3);
     font-size: 14px;
 }
 
 .toss-input-box.is-focused .toss-input-icon {
-    color: #1b6aee;
+    color: var(--ui-primary);
 }
 
 .toss-input-value {
     flex: 1;
-    color: #000000;
+    color: var(--ui-text);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -555,8 +554,8 @@
 /* Red Bull Signature 9999px Full Pill Button (Login CTA) */
 .btn-toss-login {
     height: 48px;
-    background: #db0a40; /* Red Bull Primary Red */
-    color: #ffffff;
+    background: var(--ui-signal);
+    color: var(--ui-on-signal);
     border: none;
     border-radius: 9999px; /* Red Bull Full Pill */
     font-family: var(--font-display);
@@ -568,18 +567,18 @@
     gap: 8px;
     cursor: pointer;
     transition: background 150ms var(--ease-snappy);
-    box-shadow: 0 4px 14px rgba(219, 10, 64, 0.35);
+    box-shadow: none;
     margin-top: 4px;
     letter-spacing: -0.01em;
 }
 
 .btn-toss-login:hover:not(:disabled) {
-    background: #c2073a;
+    background: var(--ui-signal-hover);
 }
 
 .btn-toss-login.is-pressed,
 .btn-toss-login:active {
-    background: #a80530;
+    background: var(--ui-signal-hover);
     transform: scale(0.98);
 }
 
@@ -599,7 +598,7 @@
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: #ffffff;
+    background: currentColor;
     animation: loader-bounce 1s infinite ease-in-out;
 }
 

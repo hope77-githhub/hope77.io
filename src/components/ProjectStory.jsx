@@ -77,58 +77,62 @@ export default function ProjectStory({ story, projectId }) {
               <span>{lang === 'en' ? meta.labelEn : meta.labelKo}</span>
             </p>
 
-            <h3 className="cx-step-headline">{renderInline(pick(step, 'headline'))}</h3>
+            <div className="cx-step-body">
+              <h3 className="cx-step-headline">{renderInline(pick(step, 'headline'))}</h3>
 
-            {/* Solution: the pipeline as one ordered line */}
-            {step.flow && (
-              <ol className="cx-flow" aria-label={t('처리 흐름', 'Process flow')}>
-                {step.flow.map((item, fIdx) => (
-                  <li key={fIdx}>{pick(item, 'title')}</li>
-                ))}
-              </ol>
-            )}
+              {/* Solution: the pipeline as one ordered line */}
+              {step.flow && (
+                <ol className="cx-flow" aria-label={t('처리 흐름', 'Process flow')}>
+                  {step.flow.map((item, fIdx) => (
+                    <li key={fIdx}>{pick(item, 'title')}</li>
+                  ))}
+                </ol>
+              )}
 
-            {/* Data & methods: two definition lists */}
-            {(step.data || step.methods) && (
-              <div className="cx-deflists">
-                {step.data && <DefList title={t('사용한 데이터', 'Data')} items={step.data} pick={pick} />}
-                {step.methods && <DefList title={t('사용한 방법', 'Methods')} items={step.methods} pick={pick} />}
-              </div>
-            )}
+              {/* Data & methods: two definition lists */}
+              {(step.data || step.methods) && (
+                <div className="cx-deflists">
+                  {step.data && <DefList title={t('사용한 데이터', 'Data')} items={step.data} pick={pick} />}
+                  {step.methods && <DefList title={t('사용한 방법', 'Methods')} items={step.methods} pick={pick} />}
+                </div>
+              )}
 
-            {/* Results: numbers first */}
-            {step.metrics && (
-              <div className="cx-metrics">
-                {step.metrics.map((m, mIdx) => (
-                  <div key={mIdx} className="cx-metric">
-                    <span className="cx-metric-value">{pick(m, 'value')}</span>
-                    <span className="cx-metric-label">{pick(m, 'label')}</span>
-                    {pick(m, 'note') && <span className="cx-metric-note">{pick(m, 'note')}</span>}
-                  </div>
-                ))}
-              </div>
-            )}
+              {/* Results: numbers first */}
+              {step.metrics && (
+                <dl className="cx-metrics">
+                  {step.metrics.map((m, mIdx) => (
+                    <div key={mIdx} className="cx-metric">
+                      <dt className="cx-metric-label">
+                        {pick(m, 'label')}
+                        {pick(m, 'note') && <small>{pick(m, 'note')}</small>}
+                      </dt>
+                      <dd className="cx-metric-value">{pick(m, 'value')}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
 
-            {points.length > 0 && (
-              <ul className="cx-points">
-                {points.map((p, pIdx) => (
-                  <li key={pIdx}>
-                    <Point text={p} />
-                  </li>
-                ))}
-              </ul>
-            )}
-
-            {next.length > 0 && (
-              <div className="cx-next">
-                <h4 className="cx-minor-title">{t('다음 단계', 'Next steps')}</h4>
-                <ul className="cx-points cx-points--plain">
-                  {next.map((item, nIdx) => (
-                    <li key={nIdx}>{renderInline(item)}</li>
+              {points.length > 0 && (
+                <ul className="cx-points">
+                  {points.map((p, pIdx) => (
+                    <li key={pIdx}>
+                      <Point text={p} />
+                    </li>
                   ))}
                 </ul>
-              </div>
-            )}
+              )}
+
+              {next.length > 0 && (
+                <div className="cx-next">
+                  <h4 className="cx-minor-title">{t('다음 단계', 'Next steps')}</h4>
+                  <ul className="cx-points cx-points--plain">
+                    {next.map((item, nIdx) => (
+                      <li key={nIdx}>{renderInline(item)}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
           </section>
         );
       })}

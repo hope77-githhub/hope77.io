@@ -5,7 +5,7 @@ import HistorySection from '../HistorySection';
 import { CertificationsSection, PrinciplesSection } from '../CredentialsSection';
 import PaddockLounge from '../PaddockLounge';
 
-export const PANEL_EXIT_MS = 180;
+export const PANEL_EXIT_MS = 350; // --duration-medium in motion.css
 
 const HEADS = {
   profile: { code: 'DRIVER #77', ko: '프로필', en: 'Profile' },

@@ -2,39 +2,28 @@ import React, { useState, useEffect, useRef } from 'react';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import LogStreamOverlay from './components/LogStreamOverlay';
 import TopAppBar from './components/TopAppBar';
-import ProfileSection from './components/ProfileSection';
-import ProjectsOverview from './components/ProjectsOverview';
-import HistorySection from './components/HistorySection';
-import { CertificationsSection, PrinciplesSection } from './components/CredentialsSection';
+import OverviewPage from './components/overview/OverviewPage';
 import ProjectsPage from './components/ProjectsPage';
-import PaddockLounge from './components/PaddockLounge';
 import AppFooter from './components/AppFooter';
 import GarageWorld, { canUseWebGL } from './components/world/GarageWorld';
 import Landing from './components/landing/Landing';
-import { DEFAULT_PROJECT_ID } from './data/projects';
-import usePageEnter, { markFirstRenderDone } from './components/usePageEnter';
+import { DEFAULT_PROJECT_ID, PROJECT_ORDER } from './data/projects';
+import { markFirstRenderDone, setPageDirection } from './components/usePageEnter';
 import './styles/style.css';
 
-/** The overview's content column; rises in when the reader comes back from a project. */
-function OverviewPage({ children }) {
-  const enter = usePageEnter();
-  return <div className={`ui-wrap ui-page${enter}`}>{children}</div>;
-}
-
-/** 2D view: shown above the card overview when the 3D garage is available. */
+/** 2D view: shown above the overview when the 3D garage is available. */
 function BackToGarage({ onClick, remembered }) {
   const { t } = useLanguage();
   return (
-    <div className="cw-list-back">
+    <p className="ov-note">
       <span>
         {t('가벼운 2D 화면으로 보고 있습니다.', 'You are on the light 2D view.')}
-        {remembered && <span className="cw-list-note">{t(' 다음에 와도 2D로 열립니다.', ' It will open in 2D next time too.')}</span>}
+        {remembered && t(' 다음에 와도 2D로 열립니다.', ' It will open in 2D next time too.')}
       </span>
-      <button type="button" className="cw-btn cw-btn--primary" onClick={onClick}>
-        <i className="fas fa-cube" aria-hidden="true"></i>
-        {t('3D 개러지로 보기', 'Open the 3D Garage')}
+      <button type="button" className="ui-text-btn" onClick={onClick}>
+        {t('3D 개러지로 보기', 'Open the 3D garage')}
       </button>
-    </div>
+    </p>
   );
 }
 
@@ -53,6 +42,10 @@ const readHash = () => {
   const id = query ? new URLSearchParams(query).get('id') : null;
   return { page, id };
 };
+
+// How deep a page lies: a deeper one slides in from the right, a shallower one from the left
+const DEPTH = { home: 0, overview: 1, list: 1, projects: 2 };
+const orderOf = (id) => PROJECT_ORDER.indexOf(id);
 
 const HASH_OF = { home: '#/', overview: '#/overview', list: '#/list' };
 
@@ -88,7 +81,16 @@ export default function App() {
   useEffect(() => {
     const handleHashChange = () => {
       const { page, id } = readHash();
-      if (page === latest.current.page) return;
+      const { page: was, projectId } = latest.current;
+      if (page === was) {
+        // from one project to another
+        if (page !== 'projects' || !id || id === projectId) return;
+        setPageDirection(orderOf(id) - orderOf(projectId));
+        setSelectedProjectId(id);
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        return;
+      }
+      setPageDirection(DEPTH[page] - DEPTH[was]);
       setGarageFocus(latest.current.page === 'projects' && page === 'overview' ? latest.current.projectId : null);
       setResumeHome(latest.current.page !== 'home' && page === 'home');
       setCurrentPage(page);
@@ -104,6 +106,7 @@ export default function App() {
   }, []);
 
   const navigateTo = (page, projectId, resume = false) => {
+    setPageDirection(DEPTH[page] - DEPTH[currentPage]);
     setResumeHome(resume);
     if (page === 'projects') setOpenedFrom(currentPage === 'projects' ? openedFrom : currentPage);
     setGarageFocus(currentPage === 'projects' && page === 'overview' ? selectedProjectId : null);
@@ -127,12 +130,6 @@ export default function App() {
       // private mode: the choice lasts for this visit only
     }
     navigateTo(mode === '2d' ? 'list' : 'overview');
-  };
-
-  // No explicit behavior: the CSS decides (smooth, or instant under reduced motion).
-  const scrollToSection = (id) => {
-    const el = document.getElementById(id);
-    if (el) el.scrollIntoView({ block: 'start' });
   };
 
   const showGarage = currentPage === 'overview' && hasWebGL && viewPref === '3d';
@@ -180,30 +177,11 @@ export default function App() {
 
         {showList && (
           <>
-            <OverviewPage>
-              {hasWebGL && <BackToGarage onClick={() => switchView('3d')} remembered={viewPref === '2d'} />}
-
-              {/* 1. Who I am */}
-              <ProfileSection
-                onNavigateToProjects={(projectId) => navigateTo('projects', projectId)}
-                onNavigateToHistory={() => scrollToSection('history')}
-              />
-
-              {/* 2. Projects, most important first */}
-              <ProjectsOverview onOpenProject={(projectId) => navigateTo('projects', projectId)} />
-
-              {/* 3. Career & research */}
-              <HistorySection onNavigateToProject={(projectId) => navigateTo('projects', projectId)} />
-
-              {/* 4. Certifications, 5. How I work */}
-              <CertificationsSection />
-              <PrinciplesSection />
-
-              {/* 6. Mini game */}
-              <div className="ui-section ui-lounge">
-                <PaddockLounge />
-              </div>
-            </OverviewPage>
+            <OverviewPage
+              lastProjectId={selectedProjectId}
+              note={hasWebGL && <BackToGarage onClick={() => switchView('3d')} remembered={viewPref === '2d'} />}
+              onOpenProject={(projectId) => navigateTo('projects', projectId)}
+            />
             <AppFooter />
           </>
         )}
@@ -215,6 +193,7 @@ export default function App() {
               openedFrom={openedFrom}
               onBack={() => navigateTo(openedFrom, undefined, true)}
               onSelectProject={(id) => {
+                setPageDirection(orderOf(id) - orderOf(selectedProjectId));
                 setSelectedProjectId(id);
                 window.location.hash = `#/projects?id=${id}`;
               }}

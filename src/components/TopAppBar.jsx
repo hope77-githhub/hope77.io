@@ -1,5 +1,6 @@
 import React from 'react';
 import { useLanguage } from '../context/LanguageContext';
+import Seg from './ui/Seg';
 import avatar from '../assets/images/profile/jahoon-jang-avatar.jpeg';
 
 export default function TopAppBar({ onOpenTerminal, currentPage = 'home', onNavigate, variant = 'default', garageTab = false, viewMode = null, onSwitchView }) {
@@ -7,11 +8,11 @@ export default function TopAppBar({ onOpenTerminal, currentPage = 'home', onNavi
 
   // the overview opens the 3D garage when this browser shows it, else the 2D record
   const pages = [
-    { key: 'home', icon: 'fas fa-house', labelKo: '홈', labelEn: 'Home' },
+    { key: 'home', labelKo: '홈', labelEn: 'Home' },
     garageTab
-      ? { key: 'overview', icon: 'fas fa-cube', labelKo: '개러지', labelEn: 'Garage' }
-      : { key: 'overview', icon: 'fas fa-user', labelKo: '소개', labelEn: 'About' },
-    { key: 'projects', icon: 'fas fa-folder-open', labelKo: '프로젝트', labelEn: 'Projects' }
+      ? { key: 'overview', labelKo: '개러지', labelEn: 'Garage' }
+      : { key: 'overview', labelKo: '소개', labelEn: 'About' },
+    { key: 'projects', labelKo: '프로젝트', labelEn: 'Projects' }
   ];
 
   return (
@@ -24,13 +25,10 @@ export default function TopAppBar({ onOpenTerminal, currentPage = 'home', onNavi
           aria-label={t('홈으로', 'Go to the home page')}
         >
           <img className="ui-brand-avatar" src={avatar} alt="" width="36" height="36" />
-          <span className="ui-brand-text">
-            <span className="ui-brand-name">{t('장자훈', 'Jahoon Jang')}</span>
-            <span className="ui-brand-sub">hope77 · portfolio</span>
-          </span>
+          <span className="ui-brand-name">{t('장자훈', 'Jahoon Jang')}</span>
         </button>
 
-        <nav className="ui-seg ui-topbar-nav" aria-label={t('페이지', 'Pages')}>
+        <Seg as="nav" active={currentPage} className="ui-topbar-nav" aria-label={t('페이지', 'Pages')}>
           {pages.map((page) => (
             <button
               key={page.key}
@@ -39,15 +37,14 @@ export default function TopAppBar({ onOpenTerminal, currentPage = 'home', onNavi
               aria-current={currentPage === page.key ? 'page' : undefined}
               onClick={() => onNavigate && onNavigate(page.key)}
             >
-              <i className={page.icon}></i>
-              <span>{lang === 'en' ? page.labelEn : page.labelKo}</span>
+              {lang === 'en' ? page.labelEn : page.labelKo}
             </button>
           ))}
-        </nav>
+        </Seg>
 
         <div className="ui-topbar-right">
           {viewMode && onSwitchView && (
-            <div className="ui-seg ui-seg--sm ui-view-seg" role="group" aria-label={t('화면 방식', 'View')}>
+            <Seg active={viewMode} className="ui-seg--sm ui-view-seg" role="group" aria-label={t('화면 방식', 'View')}>
               {[
                 { mode: '2d', title: t('가벼운 2D 화면 (3D가 버벅일 때)', 'Light 2D view (if the 3D stutters)') },
                 { mode: '3d', title: t('3D 개러지', '3D garage') }
@@ -63,7 +60,7 @@ export default function TopAppBar({ onOpenTerminal, currentPage = 'home', onNavi
                   {mode.toUpperCase()}
                 </button>
               ))}
-            </div>
+            </Seg>
           )}
 
           {onOpenTerminal && (
@@ -79,7 +76,7 @@ export default function TopAppBar({ onOpenTerminal, currentPage = 'home', onNavi
             </button>
           )}
 
-          <div className="ui-seg ui-seg--sm" role="group" aria-label="Language">
+          <Seg active={lang} className="ui-seg--sm" role="group" aria-label="Language">
             {['ko', 'en'].map((code) => (
               <button
                 key={code}
@@ -91,7 +88,7 @@ export default function TopAppBar({ onOpenTerminal, currentPage = 'home', onNavi
                 {code.toUpperCase()}
               </button>
             ))}
-          </div>
+          </Seg>
         </div>
       </div>
     </header>

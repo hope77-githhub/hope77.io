@@ -1,20 +1,16 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { flushSync } from 'react-dom';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal, flushSync } from 'react-dom';
 import { useLanguage } from '../context/LanguageContext';
-import { ORDERED_CASE_STUDIES } from '../data/projects';
+import { ORDERED_CASE_STUDIES, projectColor } from '../data/projects';
 import ProjectStory, { storySteps, stepAnchor } from './ProjectStory';
 import CaseDeepDive, { sectionAnchor, sectionNum } from './CaseDeepDive';
 import AuthorshipProof from './AuthorshipProof';
+import Sheet from './ui/Sheet';
+import useKeepInView from './useKeepInView';
+import useMedia from './useMedia';
 import usePageEnter from './usePageEnter';
 
-const BADGE_TONE = {
-  success: 'ui-chip--green',
-  info: 'ui-chip--blue',
-  warning: 'ui-chip--gold',
-  purple: 'ui-chip--violet'
-};
-
-// Anchors count as "current" once their top passes this line (top bar + project tabs)
+// Anchors count as "current" once their top passes this line (top bar + project row)
 const SPY_OFFSET = 170;
 
 // "F125 Tool — Your Own AI Race Engineer" → "F125 Tool"; the one-liner explains the rest
@@ -24,13 +20,13 @@ function ProjectLinks({ project }) {
   const { t } = useLanguage();
   const links = [];
   if (project.paperUrl) {
-    links.push({ href: project.paperUrl, icon: 'fas fa-file-lines', label: project.publication || 'arXiv', primary: true });
+    links.push({ href: project.paperUrl, label: project.publication || 'arXiv', primary: true });
   }
   if (project.demoUrl) {
-    links.push({ href: project.demoUrl, icon: 'fas fa-play', label: t('데모 페이지', 'Demo page'), primary: true });
+    links.push({ href: project.demoUrl, label: t('데모 페이지', 'Demo page'), primary: true });
   }
   if (project.repoUrl) {
-    links.push({ href: project.repoUrl, icon: 'fab fa-github', label: 'GitHub' });
+    links.push({ href: project.repoUrl, label: 'GitHub' });
   }
   if (links.length === 0) return null;
 
@@ -42,32 +38,13 @@ function ProjectLinks({ project }) {
           href={link.href}
           target="_blank"
           rel="noopener noreferrer"
-          className={`ui-btn ui-btn--sm ${link.primary ? 'ui-btn--soft' : 'ui-btn--gray'}`}
+          className={`ui-btn ${link.primary ? 'ui-btn--primary' : 'ui-btn--gray'}`}
         >
-          <i className={link.icon}></i>
           <span>{link.label}</span>
-          <i className="fas fa-arrow-up-right-from-square pj-ext"></i>
+          <i className="fas fa-arrow-up-right-from-square pj-ext" aria-hidden="true"></i>
         </a>
       ))}
     </div>
-  );
-}
-
-// A standout fact (award, first of its kind, paper) as one banner line
-function Spotlight({ spot }) {
-  const { lang } = useLanguage();
-  if (!spot) return null;
-  const pick = (ko, en) => (lang === 'en' ? en || ko : ko);
-  return (
-    <p className={`cx-spot cx-spot--${spot.kind || 'award'}`}>
-      <span className="cx-spot-icon" aria-hidden="true">
-        <i className={spot.icon || 'fas fa-star'}></i>
-      </span>
-      <span className="cx-spot-body">
-        <strong className="cx-spot-label">{pick(spot.labelKo, spot.labelEn)}</strong>
-        <span className="cx-spot-text">{pick(spot.textKo, spot.textEn)}</span>
-      </span>
-    </p>
   );
 }
 
@@ -78,87 +55,62 @@ function CaseHero({ project }) {
   // Up to three headline results (default: the first three)
   const allMetrics = project.story?.result?.metrics || [];
   const heroMetrics = (project.heroMetrics || [0, 1, 2]).map((idx) => allMetrics[idx]).filter(Boolean);
-  const roleItems = pick(project.roleItemsKo, project.roleItemsEn);
-  const dataUsed = pick(project.dataUsedKo, project.dataUsedEn);
+  const spot = project.spotlight;
+  const facts = [
+    [t('역할', 'Role'), pick(project.roleItemsKo, project.roleItemsEn) || [pick(project.roleKo, project.roleEn)]],
+    [t('기술', 'Stack'), project.techStack],
+    [t('데이터', 'Data'), pick(project.dataUsedKo, project.dataUsedEn)]
+  ].filter(([, items]) => items && items.length > 0);
 
   return (
     <header className="cx-hero">
-      <div className="cx-hero-meta">
-        <span className={`ui-chip ui-chip--dot ${BADGE_TONE[project.badgeType] || ''}`}>
-          {pick(project.badgeTextKo, project.badgeTextEn)}
-        </span>
-        {project.authorship && (
-          <span className="ui-chip ui-chip--gold">
-            <i className="fas fa-lightbulb"></i>
-            <span>{t('직접 낸 아이디어', 'My own idea')}</span>
-          </span>
-        )}
-        <span className="cx-hero-period">{pick(project.period, project.periodEn)}</span>
-      </div>
-
       <h1 className="cx-hero-title">{projectName(pick(project.titleKo, project.titleEn))}</h1>
+      <p className="cx-hero-meta">
+        <span>{pick(project.period, project.periodEn)}</span>
+        <span>{pick(project.badgeTextKo, project.badgeTextEn)}</span>
+        {project.authorship && <span>{t('직접 낸 아이디어', 'My own idea')}</span>}
+      </p>
       <p className="cx-hero-lead">{pick(project.oneLinerKo, project.oneLinerEn)}</p>
 
-      <Spotlight spot={project.spotlight} />
+      {/* A standout fact (award, first of its kind, paper) */}
+      {spot && (
+        <p className="cx-spot">
+          <i className={spot.icon || 'fas fa-star'} aria-hidden="true"></i>
+          <span>
+            <strong>{pick(spot.labelKo, spot.labelEn)}</strong>
+            {pick(spot.textKo, spot.textEn)}
+          </span>
+        </p>
+      )}
 
       {heroMetrics.length > 0 && (
-        <ul className="cx-kpis" aria-label={t('핵심 결과', 'Key results')}>
+        <dl className="cx-kpis" aria-label={t('핵심 결과', 'Key results')}>
           {heroMetrics.map((metric, idx) => (
-            <li className="cx-kpi" key={idx}>
-              <span className="cx-kpi-value">{pick(metric.valueKo, metric.valueEn)}</span>
-              <span className="cx-kpi-label">{pick(metric.labelKo, metric.labelEn)}</span>
-            </li>
+            <div className="cx-kpi" key={idx}>
+              <dt>{pick(metric.labelKo, metric.labelEn)}</dt>
+              <dd>{pick(metric.valueKo, metric.valueEn)}</dd>
+            </div>
           ))}
-        </ul>
+        </dl>
       )}
 
       <dl className="cx-facts">
-        <div className="cx-fact">
-          <dt>{t('역할', 'Role')}</dt>
-          {roleItems ? (
-            <dd className="cx-chips">
-              {roleItems.map((item, idx) => (
-                <span key={item} className={`pj-stack-chip${idx === 0 ? ' is-lead' : ''}`}>{item}</span>
-              ))}
-            </dd>
-          ) : (
-            <dd>{pick(project.roleKo, project.roleEn)}</dd>
-          )}
-        </div>
-        {project.techStack && project.techStack.length > 0 && (
-          <div className="cx-fact">
-            <dt>{t('기술', 'Stack')}</dt>
-            <dd className="cx-chips">
-              {project.techStack.map((tech) => (
-                <span key={tech} className="pj-stack-chip">{tech}</span>
-              ))}
-            </dd>
-          </div>
-        )}
-        {dataUsed && dataUsed.length > 0 && (
-          <div className="cx-fact">
-            <dt>{t('데이터', 'Data')}</dt>
-            <dd className="cx-chips">
-              {dataUsed.map((item) => (
-                <span key={item} className="pj-stack-chip pj-stack-chip--data">{item}</span>
-              ))}
-            </dd>
-          </div>
-        )}
+        {facts.map(([label, items]) => (
+          <React.Fragment key={label}>
+            <dt>{label}</dt>
+            <dd>{items.join(', ')}</dd>
+          </React.Fragment>
+        ))}
       </dl>
 
-      {project.noticeKo && (
-        <p className="cx-notice">
-          <i className="fas fa-circle-info"></i>
-          <span>{pick(project.noticeKo, project.noticeEn)}</span>
-        </p>
-      )}
+      {project.noticeKo && <p className="cx-notice">{pick(project.noticeKo, project.noticeEn)}</p>}
 
       <ProjectLinks project={project} />
     </header>
   );
 }
 
+/** The contents of one project: under its name in the side menu, or in a sheet on narrow windows. */
 function CaseToc({ entries, activeId, onJump, onTop, inSheet = false }) {
   const { t } = useLanguage();
   const story = entries.filter((e) => e.group === 'story');
@@ -196,135 +148,57 @@ function CaseToc({ entries, activeId, onJump, onTop, inSheet = false }) {
         </>
       )}
       <button type="button" className="cx-toc-top" onClick={onTop}>
-        <i className="fas fa-arrow-up"></i>
-        <span>{t('맨 위로', 'Back to top')}</span>
+        {t('맨 위로', 'Back to top')}
       </button>
     </nav>
   );
 }
 
 /**
- * Below 1100px there is no room for the side TOC: a floating button shows the current
- * section and opens the same TOC as a bottom sheet.
+ * Below 1100px the side menu has no room for the contents: a floating button shows the current
+ * section and opens the same list as a bottom sheet.
  */
-// Matches the slide-out in project-page.css (.cx-toc-sheet-root.is-closing)
-const SHEET_EXIT_MS = 180;
-
 function CaseTocSheet({ entries, activeId, onJump, onTop }) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(false);
-  // After closing, the sheet stays mounted for a moment so it can slide away
-  const [closing, setClosing] = useState(false);
-  const closeTimer = useRef(0);
   const current = entries.find((e) => e.id === activeId);
 
-  // Closing is synchronous (it unlocks scrolling at once, so a jump right after it lands);
-  // only the slide-out runs on afterwards, on a sheet that no longer takes clicks
-  const close = useCallback(() => {
-    flushSync(() => {
-      setOpen(false);
-      setClosing(true);
-    });
-    window.clearTimeout(closeTimer.current);
-    closeTimer.current = window.setTimeout(() => setClosing(false), SHEET_EXIT_MS);
-  }, []);
-
-  const show = () => {
-    window.clearTimeout(closeTimer.current);
-    setClosing(false);
-    setOpen(true);
+  // Closing is synchronous (it unlocks scrolling at once, so a jump right after it lands)
+  const closeThen = (then) => {
+    flushSync(() => setOpen(false));
+    then();
   };
 
-  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
-
-  // While open: lock page scroll, close on Esc, and close if the window grows past the breakpoint
-  useLayoutEffect(() => {
-    if (!open) return undefined;
-    const root = document.documentElement;
-    const prevOverflow = root.style.overflow;
-    root.style.overflow = 'hidden';
-    const onKey = (e) => {
-      if (e.key === 'Escape') close();
-    };
-    const wide = window.matchMedia('(min-width: 1101px)');
-    const onWide = () => {
-      if (wide.matches) close();
-    };
-    window.addEventListener('keydown', onKey);
-    wide.addEventListener('change', onWide);
-    return () => {
-      root.style.overflow = prevOverflow;
-      window.removeEventListener('keydown', onKey);
-      wide.removeEventListener('change', onWide);
-    };
-  }, [open, close]);
-
-  // The button appears once the reader is past the hero, so it never covers the project summary
   return (
     <>
+      {/* The button appears once the reader is past the summary, so it never covers it */}
       {current && (
-        <button
-          type="button"
-          className="cx-toc-fab"
-          aria-haspopup="dialog"
-          aria-expanded={open}
-          onClick={show}
-        >
-          <i className="fas fa-list-ul" aria-hidden="true"></i>
+        <button type="button" className="cx-toc-fab t-press" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
           <span className="cx-toc-fab-label">{t('목차', 'Contents')}</span>
           <span className="cx-toc-fab-current">
-            <span className="cx-toc-fab-num">{current.num}</span>
-            {current.label}
+            {current.num} {current.label}
           </span>
         </button>
       )}
-
-      {(open || closing) && (
-        <div className={`cx-toc-sheet-root${open ? '' : ' is-closing'}`} aria-hidden={open ? undefined : true}>
-          <button
-            type="button"
-            className="cx-toc-backdrop"
-            aria-label={t('목차 닫기', 'Close contents')}
-            onClick={close}
-          />
-          <div className="cx-toc-sheet" role="dialog" aria-modal="true" aria-label={t('이 프로젝트 목차', 'On this page')}>
-            <div className="cx-toc-sheet-head">
-              <strong>{t('목차', 'Contents')}</strong>
-              <button
-                type="button"
-                className="cx-toc-sheet-close"
-                aria-label={t('닫기', 'Close')}
-                onClick={close}
-                autoFocus
-              >
-                <i className="fas fa-xmark" aria-hidden="true"></i>
-              </button>
-            </div>
-            <CaseToc
-              entries={entries}
-              activeId={activeId}
-              inSheet
-              onJump={(entry) => {
-                close();
-                onJump(entry);
-              }}
-              onTop={() => {
-                close();
-                onTop();
-              }}
-            />
-          </div>
-        </div>
-      )}
+      <Sheet open={open} onClose={() => setOpen(false)} title={t('목차', 'Contents')}>
+        <CaseToc
+          entries={entries}
+          activeId={activeId}
+          inSheet
+          onJump={(entry) => closeThen(() => onJump(entry))}
+          onTop={() => closeThen(onTop)}
+        />
+      </Sheet>
     </>
   );
 }
 
 /** One case study. Keyed by project id, so its state resets on every switch. */
-function CaseStudy({ project, prevProject, nextProject, onOpenProject, onNavigateToOverview, tabTitle }) {
+function CaseStudy({ project, prevProject, nextProject, onOpenProject, onNavigateToOverview, onBack, backLabel, tabTitle, tocSlot }) {
   const { t, lang } = useLanguage();
   const sections = project.sections || [];
-  // Keyed by project, so this mounts on every switch and the new project rises in
+  const narrow = useMedia('(max-width: 1100px)');
+  // Keyed by project, so this mounts on every switch and the new project slides in
   const enter = usePageEnter();
 
   // Deep-dive rows marked `highlight` start open
@@ -394,71 +268,67 @@ function CaseStudy({ project, prevProject, nextProject, onOpenProject, onNavigat
   }, [entryIds]);
 
   const jump = (entry) => {
-    // open a collapsed row first (synchronously), so the scroll lands on its final position
+    const el = document.getElementById(entry.id);
+    // open a collapsed row first, at its full height at once, so the scroll lands on its final position
     if (entry.sectionIdx !== undefined && !open.has(entry.sectionIdx)) {
+      const panel = el.querySelector('.t-acc-panel');
+      panel.style.transition = 'none';
       flushSync(() => toggle(entry.sectionIdx));
+      void panel.offsetHeight;
+      panel.style.transition = '';
     }
     // No explicit behavior: the CSS decides (smooth, or instant under reduced motion)
-    const el = document.getElementById(entry.id);
     if (el) el.scrollIntoView({ block: 'start' });
   };
 
   const toTop = () => window.scrollTo({ top: 0 });
 
-  // Left: sticky TOC for the whole page. Right: hero → story (row 1), then deep dive and pager (row 2).
-  return (
-    <article className="cx-layout" id="case-study-view">
-      {/* The columns animate in, not the article: a transform on it would pull the
-          fixed TOC button and sheet out of the viewport while it runs */}
-      <aside className={`cx-aside${enter}`}>
-        <CaseToc entries={entries} activeId={activeId} onJump={jump} onTop={toTop} />
-      </aside>
-      <CaseTocSheet entries={entries} activeId={activeId} onJump={jump} onTop={toTop} />
+  const toc = <CaseToc entries={entries} activeId={activeId} onJump={jump} onTop={toTop} />;
 
-      <div className={`cx-main${enter}`}>
+  return (
+    <>
+      {!narrow && tocSlot && createPortal(toc, tocSlot)}
+      {narrow && <CaseTocSheet entries={entries} activeId={activeId} onJump={jump} onTop={toTop} />}
+
+      <article className={`cx-main${enter}`} id="case-study-view">
+        {backLabel && (
+          <button type="button" className="pj-back" onClick={onBack}>
+            <i className="fas fa-arrow-left" aria-hidden="true"></i>
+            {backLabel}
+          </button>
+        )}
         <CaseHero project={project} />
 
         {project.authorship && <AuthorshipProof proof={project.authorship} />}
 
         <ProjectStory story={project.story} projectId={project.id} />
-      </div>
 
-      <div className={`cx-wide${enter}`}>
         <CaseDeepDive project={project} open={open} onToggle={toggle} onSetAll={setAll} />
 
         {/* Previous / next */}
         <nav className="pj-pager" aria-label={t('다른 프로젝트', 'Other projects')}>
           {prevProject ? (
-            <button type="button" className="pj-pager-btn" onClick={() => onOpenProject(prevProject.id)}>
-              <span className="pj-pager-dir">
-                <i className="fas fa-arrow-left"></i>
-                {t('이전 프로젝트', 'Previous')}
-              </span>
+            <button type="button" className="pj-pager-btn" style={{ '--c': projectColor(prevProject.id) }} onClick={() => onOpenProject(prevProject.id)}>
+              <span className="pj-pager-dir">{t('이전 프로젝트', 'Previous project')}</span>
               <strong className="pj-pager-title">{tabTitle(prevProject)}</strong>
             </button>
           ) : (
             <span />
           )}
           {nextProject ? (
-            <button type="button" className="pj-pager-btn is-next" onClick={() => onOpenProject(nextProject.id)}>
-              <span className="pj-pager-dir">
-                {t('다음 프로젝트', 'Next')}
-                <i className="fas fa-arrow-right"></i>
-              </span>
+            <button type="button" className="pj-pager-btn is-next" style={{ '--c': projectColor(nextProject.id) }} onClick={() => onOpenProject(nextProject.id)}>
+              <span className="pj-pager-dir">{t('다음 프로젝트', 'Next project')}</span>
               <strong className="pj-pager-title">{tabTitle(nextProject)}</strong>
             </button>
           ) : (
             <button type="button" className="pj-pager-btn is-next" onClick={onNavigateToOverview}>
-              <span className="pj-pager-dir">
-                {t('처음으로', 'Back to start')}
-                <i className="fas fa-arrow-right"></i>
-              </span>
+              <span className="pj-pager-dir">{t('처음으로', 'Back to start')}</span>
               <strong className="pj-pager-title">{t('소개 페이지', 'Overview')}</strong>
             </button>
           )}
         </nav>
-      </div>
-    </article>
+      </article>
+    </>
   );
 }
 
@@ -471,7 +341,9 @@ const BACK_TO = {
 
 export default function ProjectsPage({ selectedProjectId, onSelectProject, openedFrom, onBack, onNavigateToOverview }) {
   const { t, lang } = useLanguage();
-  const tabsRef = useRef(null);
+  const menuRef = useRef(null);
+  // The contents of the open project are drawn by CaseStudy, inside this menu
+  const [tocSlot, setTocSlot] = useState(null);
 
   // Active project (old ids stay valid through `aliases`)
   const currentProject =
@@ -483,11 +355,7 @@ export default function ProjectsPage({ selectedProjectId, onSelectProject, opene
   const prevProject = currentIndex > 0 ? ORDERED_CASE_STUDIES[currentIndex - 1] : null;
   const nextProject = currentIndex < ORDERED_CASE_STUDIES.length - 1 ? ORDERED_CASE_STUDIES[currentIndex + 1] : null;
 
-  // Keep the active project tab in view
-  useEffect(() => {
-    const activeBtn = tabsRef.current?.querySelector('.pj-tab.is-active');
-    if (activeBtn) activeBtn.scrollIntoView({ block: 'nearest', inline: 'center' });
-  }, [currentProject.id]);
+  useKeepInView(menuRef, '.ix-btn[aria-current]', currentProject.id);
 
   const pick = (ko, en) => (lang === 'en' ? en || ko : ko);
   const tabTitle = (p) => pick(p.tabLabelKo || p.titleKo, p.tabLabelEn || p.titleEn);
@@ -499,47 +367,43 @@ export default function ProjectsPage({ selectedProjectId, onSelectProject, opene
   };
 
   return (
-    <div className="pj-page">
-      {/* Sticky project picker */}
-      <nav className="pj-tabs" aria-label={t('프로젝트 목록', 'Projects')}>
-        <div className="cx-wrap">
-          <div className="pj-tabs-scroll" ref={tabsRef} role="tablist">
+    <div className="ui-wrap ov pj-page" style={{ '--c': projectColor(currentProject.id) }}>
+      <div className="ov-rail">
+        <nav className="ix" ref={menuRef} aria-label={t('프로젝트 목록', 'Projects')}>
+          <ul className="ix-cases">
             {ORDERED_CASE_STUDIES.map((proj) => {
               const isActive = proj.id === currentProject.id;
               return (
-                <button
-                  key={proj.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  className={`pj-tab ${isActive ? 'is-active' : ''}`}
-                  onClick={() => openProject(proj.id)}
-                >
-                  {tabTitle(proj)}
-                </button>
+                <li key={proj.id} style={{ '--c': projectColor(proj.id) }}>
+                  <button
+                    type="button"
+                    className="ix-btn"
+                    aria-current={isActive ? 'page' : undefined}
+                    onClick={() => !isActive && openProject(proj.id)}
+                  >
+                    <span className="ui-dot" aria-hidden="true"></span>
+                    {tabTitle(proj)}
+                  </button>
+                  {isActive && <div className="ix-toc" ref={setTocSlot}></div>}
+                </li>
               );
             })}
-          </div>
-        </div>
-      </nav>
-
-      <div className="cx-wrap">
-        {BACK_TO[openedFrom] && (
-          <button type="button" className="pj-back" onClick={onBack}>
-            <i className="fas fa-arrow-left" aria-hidden="true"></i>
-            {t(...BACK_TO[openedFrom])}
-          </button>
-        )}
-        <CaseStudy
-          key={currentProject.id}
-          project={currentProject}
-          prevProject={prevProject}
-          nextProject={nextProject}
-          onOpenProject={openProject}
-          onNavigateToOverview={onNavigateToOverview}
-          tabTitle={tabTitle}
-        />
+          </ul>
+        </nav>
       </div>
+
+      <CaseStudy
+        key={currentProject.id}
+        project={currentProject}
+        prevProject={prevProject}
+        nextProject={nextProject}
+        onOpenProject={openProject}
+        onNavigateToOverview={onNavigateToOverview}
+        onBack={onBack}
+        backLabel={BACK_TO[openedFrom] && t(...BACK_TO[openedFrom])}
+        tabTitle={tabTitle}
+        tocSlot={tocSlot}
+      />
     </div>
   );
 }

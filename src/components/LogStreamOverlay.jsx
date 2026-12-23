@@ -216,7 +216,7 @@ export default function LogStreamOverlay({ isOpen, onClose }) {
     >
       <div
         className="terminal-window"
-        style={{ height: '600px', maxWidth: '960px' }}
+        style={{ height: '640px', maxHeight: '94vh', maxWidth: '960px' }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Terminal Header Bar */}

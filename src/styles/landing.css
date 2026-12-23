@@ -12,10 +12,8 @@
     --ld-steel: #8f9ab0;
     --ld-rule: rgba(214, 224, 255, 0.1);
     --ld-red: #e1251b;
-    --ld-red-hover: #f03a2f;
     --ld-yellow: #f2c230;
-    --ld-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-    --ld-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+    --ld-ease-out: var(--ease-smooth-out);
 
     background: var(--ld-night);
     color: var(--ld-ink);
@@ -79,9 +77,9 @@ html.ld-page .app-container {
     justify-content: center;
     gap: 10px;
     min-height: 48px;
-    padding: 0 22px;
+    padding: 0 24px;
     border: 1px solid transparent;
-    border-radius: 12px;
+    border-radius: 28px;
     font: inherit;
     font-size: 15px;
     font-weight: 700;
@@ -90,28 +88,25 @@ html.ld-page .app-container {
     white-space: nowrap;
     cursor: pointer;
     transition:
-        transform 160ms var(--ld-ease-out),
-        background-color 160ms ease,
-        border-color 160ms ease,
-        color 160ms ease;
+        scale var(--press-release) var(--press-ease),
+        background-color var(--press-hover-out) ease,
+        border-color var(--press-hover-out) ease,
+        color var(--press-hover-out) ease;
 }
 
 .ld-btn:active {
-    transform: scale(0.97);
+    scale: var(--press-scale);
+    transition-duration: var(--press-dur), var(--press-hover-in), var(--press-hover-in), var(--press-hover-in);
 }
 
 .ld-btn i {
     font-size: 14px;
 }
 
-.ld-btn--primary {
-    background: var(--ld-red);
-    color: #fff;
-}
-
+.ld-btn--primary,
 .ld-btn--light {
-    background: #f1f4fa;
-    color: #0c1120;
+    background: var(--ui-signal);
+    color: var(--ui-on-signal);
 }
 
 .ld-btn--quiet {
@@ -145,12 +140,9 @@ html.ld-page .app-container {
 }
 
 @media (hover: hover) and (pointer: fine) {
-    .ld-btn--primary:hover {
-        background: var(--ld-red-hover);
-    }
-
+    .ld-btn--primary:hover,
     .ld-btn--light:hover {
-        background: #fff;
+        background: var(--ui-signal-hover);
     }
 
     .ld-btn--quiet:hover {
@@ -429,7 +421,7 @@ html.ld-page .app-container {
     border-radius: 2px;
     background: var(--ld-yellow);
     transform: scaleX(0);
-    transition: transform 240ms var(--ld-ease-out);
+    transition: transform var(--duration-fast) var(--ld-ease-out);
 }
 
 .ld-steps .is-on {
@@ -1892,7 +1884,7 @@ html.ld-page .app-container {
     width: 9px;
     height: 9px;
     border-radius: 50%;
-    background: #ffd9d4;
+    background: var(--ld-red);
     opacity: 0.35;
     transition: opacity 90ms ease;
 }
@@ -2652,7 +2644,7 @@ html.ld-page .app-container {
     letter-spacing: -0.01em;
     color: #fff;
     text-wrap: balance;
-    animation: ld-say-in 180ms var(--ld-ease-out);
+    animation: ld-say-in var(--duration-quick) var(--ease-in-out);
 }
 
 @keyframes ld-say-in {
@@ -2833,7 +2825,7 @@ html.ld-page .app-container {
     background: rgba(9, 13, 24, 0.95);
     box-shadow: 0 0 0 1px rgba(214, 224, 255, 0.14), 0 30px 80px rgba(0, 0, 0, 0.55);
     transform: translateY(-50%);
-    animation: ld-card-in 320ms var(--ld-ease-out);
+    animation: ld-card-in var(--duration-fast) var(--ld-ease-out);
     outline: none;
     user-select: text;
     -webkit-user-select: text;
@@ -2849,7 +2841,7 @@ html.ld-page .app-container {
 @keyframes ld-card-in {
     from {
         opacity: 0;
-        transform: translateY(calc(-50% + 18px)) scale(0.97);
+        transform: translateY(calc(-50% + 18px)) scale(var(--scale-large));
     }
 }
 
@@ -2916,8 +2908,8 @@ html.ld-page .app-container {
         width: auto;
         transform: none;
         animation-name: ld-sheet-in;
-        animation-duration: 380ms;
-        animation-timing-function: var(--ld-ease-drawer);
+        animation-duration: var(--duration-slow);
+        animation-timing-function: var(--ld-ease-out);
     }
 
     .ld-shot-actions .ld-btn {

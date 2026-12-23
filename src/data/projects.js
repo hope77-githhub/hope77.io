@@ -76,6 +76,26 @@ const CARD_EXTRAS = {
   }
 };
 
+// Each project keeps one colour everywhere: menu, list, preview and its own page
+const COLORS = {
+  'log-entry-com-study': '#b69cff',
+  'entry-data-quality-guard': '#6faaff',
+  'log-entry-f1': '#ff7466',
+  'log-entry-fco-liveboost': '#5fd6a0',
+  'log-entry-fco-trait': '#f2c230',
+  'log-entry-neis': '#f49ac8'
+};
+
+export const projectColor = (id) => COLORS[id] || '#8dbbff';
+
+const shotOf = (cs) => {
+  for (const section of cs.sections || []) {
+    if (section.video) return section.video.poster;
+    if (section.screenshots) return section.screenshots[0].src;
+  }
+  return null;
+};
+
 const rankOf = (id) => {
   const idx = PROJECT_ORDER.indexOf(id);
   return idx === -1 ? PROJECT_ORDER.length : idx;
@@ -103,6 +123,9 @@ export const PROJECT_CARDS = ORDERED_CASE_STUDIES.map((cs, idx) => {
     statusEn: milestone.statusEn || cs.badgeTextEn,
     statusType: milestone.chipType === 'info' ? 'active' : 'done',
     spotlight: cs.spotlight,
+    color: projectColor(cs.id),
+    shot: shotOf(cs),
+    study: cs,
     ...CARD_EXTRAS[cs.id]
   };
 });

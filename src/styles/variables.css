@@ -1,35 +1,35 @@
 /* ==========================================================================
-   Design Tokens — Coinbase Design System Edition
-   Specification: DESIGN-coinbase.md (Institutional Editorial Calm & Single-Blue Voltage)
+   Older design tokens, in the site's night colours.
+   New work uses the --ui-* tokens in ui.css; the mini game and the base styles still read these.
    ========================================================================== */
 :root {
     /* --------------------------------------------------------------------------
        1. Coinbase Signature Voltage & Brand Colors
        -------------------------------------------------------------------------- */
-    --color-primary: #0052ff;              /* Coinbase Blue — The Single Brand Voltage */
-    --color-primary-active: #003ecc;       /* Darker Blue on Press */
-    --color-primary-disabled: #a8b8cc;     /* Faded Blue for Disabled CTAs */
+    --color-primary: #3b82f6;
+    --color-primary-active: #2563eb;
+    --color-primary-disabled: #475569;
     --color-primary-container: rgba(0, 82, 255, 0.1);
-    --color-primary-weak: #edf3ff;         /* Light Blue Tint */
+    --color-primary-weak: #14213b;
 
-    --color-secondary: #0052ff;            /* Secondary actions adhere to single-blue discipline */
-    --color-secondary-hover: #003ecc;
-    --color-secondary-container: #eef0f3;
-    --color-on-secondary-container: #0a0b0d;
+    --color-secondary: #3b82f6;
+    --color-secondary-hover: #2563eb;
+    --color-secondary-container: #1c2331;
+    --color-on-secondary-container: #f8fafc;
 
     /* --------------------------------------------------------------------------
        2. Coinbase Surfaces & Elevation
        -------------------------------------------------------------------------- */
-    --color-canvas: #ffffff;               /* Pure White Base Canvas */
-    --color-background: #ffffff;
-    --color-surface: #ffffff;              /* Standard Card Surface */
-    --color-surface-soft: #f7f7f7;         /* Subtle Gray Alternating Band */
-    --color-surface-card: #ffffff;
-    --color-surface-strong: #eef0f3;       /* Secondary button & search pill fill */
-    --color-surface-container: #f7f7f7;
-    --color-surface-container-high: #eef0f3;
-    --color-surface-container-low: #fafafa;
-    --color-surface-container-lowest: #ffffff;
+    --color-canvas: #070a12;
+    --color-background: #070a12;
+    --color-surface: #11151f;
+    --color-surface-soft: #11151f;
+    --color-surface-card: #11151f;
+    --color-surface-strong: #1c2331;
+    --color-surface-container: #11151f;
+    --color-surface-container-high: #1c2331;
+    --color-surface-container-low: #0c1019;
+    --color-surface-container-lowest: #070a12;
 
     /* Coinbase Full-Bleed Dark Editorial Surfaces */
     --color-surface-dark: #0a0b0d;         /* Deep Near-Black Dark Canvas */
@@ -39,14 +39,14 @@
     /* --------------------------------------------------------------------------
        3. Text & Typography Colors (High-Contrast & Enhanced Readability)
        -------------------------------------------------------------------------- */
-    --color-ink: #0a0b0d;                  /* Display Headings, Strong Ink (#0a0b0d) */
-    --color-body: #1e293b;                 /* Default Running Text, Deep Slate (#1e293b) for crisp contrast on white */
-    --color-body-strong: #0a0b0d;          /* Emphasized Body */
-    --color-on-surface: #0a0b0d;           /* Default On Surface */
-    --color-on-surface-variant: #1e293b;   /* Body text */
-    --color-on-surface-muted: #475569;     /* Legible secondary labels (#475569) */
-    --color-muted: #475569;                /* Darker Slate-600 for high-contrast secondary text */
-    --color-muted-soft: #64748b;           /* Slate-500 */
+    --color-ink: #f8fafc;
+    --color-body: #c9d2e0;
+    --color-body-strong: #f8fafc;
+    --color-on-surface: #f8fafc;
+    --color-on-surface-variant: #c9d2e0;
+    --color-on-surface-muted: #a3b0c4;
+    --color-muted: #a3b0c4;
+    --color-muted-soft: #8b98ad;
 
     --color-on-primary: #ffffff;           /* Text on Coinbase Blue Pill */
     --color-on-dark: #ffffff;              /* Text on Dark Hero */
@@ -55,8 +55,8 @@
     /* --------------------------------------------------------------------------
        4. Hairlines & Dividers
        -------------------------------------------------------------------------- */
-    --color-hairline: #dee1e6;             /* 1px Divider on White */
-    --color-hairline-soft: #eef0f3;        /* Soft Divider */
+    --color-hairline: #2b3345;
+    --color-hairline-soft: #1c2331;
     --color-hairline-dark: rgba(255, 255, 255, 0.12);
     --color-hairline-blue: rgba(0, 82, 255, 0.25);
 
@@ -112,6 +112,6 @@
     /* --------------------------------------------------------------------------
        10. Motion
        -------------------------------------------------------------------------- */
-    --ease-snappy: cubic-bezier(0.2, 0, 0, 1);
+    --ease-snappy: var(--ease-smooth-out);
     --dur-snappy: 150ms;
 }
