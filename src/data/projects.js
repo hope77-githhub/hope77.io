@@ -132,8 +132,7 @@ export const PROJECT_CARDS = ORDERED_CASE_STUDIES.map((cs, idx) => {
 
 /**
  * The home page shows the projects by subject rather than by rank: what comes from racing, what comes
- * from football, and the research and tools beside them. The football ones hang in the goal in this order:
- * top left, top right, low in the middle.
+ * from football, and the research and tools beside them.
  */
 export const PROJECT_WORLDS = {
   race: ['log-entry-f1'],

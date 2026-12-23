@@ -3,12 +3,13 @@
 // of each of those surfaces, so what is on them stays where it hangs while the camera moves. The camera is
 // never held to the pictures: the places between two of them are drawn from both (see film.js).
 import { Strip, readPack } from '../stage/plates';
-import { clamp, lerp } from '../stage/view';
 import { createFilm } from './film';
 import wideUrl from '../../../assets/walk/walk-wide.bin?url';
 import tallUrl from '../../../assets/walk/walk-tall.bin?url';
 
 const URLS = { wide: wideUrl, tall: tallUrl };
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
 /** An upright picture is never shown wider than this, as a share of the window's height. */
 const WIDEST_UPRIGHT = 0.62;
 /** How far outside the window, in the page's pixels, a thing in the first picture may lie and still be labelled. */

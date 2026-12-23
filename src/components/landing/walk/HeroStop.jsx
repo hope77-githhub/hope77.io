@@ -14,7 +14,7 @@ const PINS = [
 /** A label near the window's edge hangs to the inside of its place. */
 const sideOf = (x, width) => (x < 84 ? ' is-left' : x > width - 84 ? ' is-right' : '');
 
-export default function HeroStop({ here, onFocus, style, pins, width, onGo, onKick }) {
+export default function HeroStop({ here, onFocus, style, pins, width, onGo }) {
   const { t } = useLanguage();
   return (
     <section className={`ld-stop ld-stop--hero${here ? ' is-here' : ''}`} style={style} onFocus={onFocus} aria-label={t('분석실 입구', 'The way into the room')}>
@@ -43,13 +43,6 @@ export default function HeroStop({ here, onFocus, style, pins, width, onGo, onKi
               </span>
             </button>
           ))}
-          {onKick && pins.ball && (
-            <button type="button" className={`ld-pin ld-pin--ball${sideOf(pins.ball[0], width)}`} style={{ transform: `translate(${Math.round(pins.ball[0])}px, ${Math.round(pins.ball[1])}px)` }} onClick={onKick}>
-              <span className="ld-pin-tag">
-                <b>{t('공 차기', 'Kick the ball')}</b>
-              </span>
-            </button>
-          )}
         </div>
       )}
     </section>

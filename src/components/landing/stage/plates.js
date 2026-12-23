@@ -59,21 +59,13 @@ export async function readPack(url, onItem, signal, onList) {
   if (!items || next < items.length) throw new Error(`${url}: incomplete`);
 }
 
-/** A set of single pictures by name, all decoded: { name: ImageBitmap }, and what the list says of each. */
+/** A set of single pictures by name, all decoded: { name: ImageBitmap }. */
 export async function loadPack(url, signal) {
   const found = {};
-  const about = {};
   const jobs = [];
-  await readPack(
-    url,
-    (item, blob) => {
-      about[item.name] = item;
-      jobs.push(createImageBitmap(blob).then((bitmap) => (found[item.name] = bitmap)));
-    },
-    signal
-  );
+  await readPack(url, (item, blob) => void jobs.push(createImageBitmap(blob).then((bitmap) => (found[item.name] = bitmap))), signal);
   await Promise.all(jobs);
-  return { pictures: found, about };
+  return found;
 }
 
 const shut = ({ picture, depth }) => {

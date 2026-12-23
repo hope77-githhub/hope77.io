@@ -2115,17 +2115,6 @@ html.ld-page .app-container {
     .is-wide .ld-lede {
         font-size: 14px;
     }
-
-    /* right of the ball, clear of the words */
-    .is-wide .ld-pin--ball .ld-pin-tag {
-        bottom: -30px;
-        left: 22px;
-        transform: none;
-    }
-
-    .is-wide .ld-pin--ball .ld-pin-tag::after {
-        display: none;
-    }
 }
 
 /* ---------- upright windows: the words stand under the thing ---------- */
@@ -2555,7 +2544,7 @@ html.ld-page .app-container {
     }
 }
 
-/* ---------- the start and the free kick, over the room ---------- */
+/* ---------- the start, over the room ---------- */
 
 .ld-play {
     position: absolute;
@@ -2581,7 +2570,7 @@ html.ld-page .app-container {
     height: 100%;
 }
 
-/* ---------- while the start or the shot is on ---------- */
+/* ---------- while the start is on ---------- */
 
 .ld-game {
     position: absolute;
@@ -2767,125 +2756,6 @@ html.ld-page .app-container {
     opacity: 1;
 }
 
-.ld-shoot-field {
-    position: absolute;
-    inset: 0;
-    cursor: crosshair;
-    touch-action: none;
-}
-
-.ld-shoot-count {
-    margin: 0;
-    padding: 9px 14px;
-    border-radius: 12px;
-    background: rgba(5, 8, 15, 0.66);
-    font-size: 14px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-}
-
-.ld-shoot-aims {
-    position: relative;
-    z-index: 2;
-    grid-row: 3;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
-    pointer-events: none;
-}
-
-.ld-shoot-aims .ld-btn {
-    text-wrap: balance;
-    pointer-events: auto;
-}
-
-/* beside the ball, which lies low in the middle on a wide window */
-@media (min-width: 761px) and (min-aspect-ratio: 29 / 25) {
-    .ld-shoot-aims {
-        justify-content: flex-start;
-    }
-}
-
-.ld-shoot-aims .is-found {
-    border-color: rgba(242, 194, 48, 0.7);
-}
-
-/* the project behind the screen that was hit */
-.ld-shot-card {
-    position: absolute;
-    right: clamp(16px, 5vw, 80px);
-    top: 50%;
-    z-index: 3;
-    width: min(25rem, calc(100% - 32px));
-    max-height: calc(100% - var(--ui-topbar-h) - 40px);
-    padding: 26px;
-    overflow-y: auto;
-    border-radius: 20px;
-    background: rgba(9, 13, 24, 0.95);
-    box-shadow: 0 0 0 1px rgba(214, 224, 255, 0.14), 0 30px 80px rgba(0, 0, 0, 0.55);
-    transform: translateY(-50%);
-    animation: ld-card-in var(--duration-fast) var(--ld-ease-out);
-    outline: none;
-    user-select: text;
-    -webkit-user-select: text;
-}
-
-@media (min-width: 761px) {
-    .ld-shot-card.is-left {
-        right: auto;
-        left: clamp(16px, 5vw, 80px);
-    }
-}
-
-@keyframes ld-card-in {
-    from {
-        opacity: 0;
-        transform: translateY(calc(-50% + 18px)) scale(var(--scale-large));
-    }
-}
-
-.ld-shot-title {
-    margin: 0 0 10px;
-    font-size: 27px;
-    font-weight: 800;
-    line-height: 1.2;
-    letter-spacing: -0.03em;
-    color: #fff;
-}
-
-.ld-shot-text {
-    margin: 0 0 18px;
-    font-size: 16px;
-    line-height: 1.6;
-    color: #cdd5e3;
-    text-wrap: pretty;
-}
-
-.ld-shot-stat {
-    display: grid;
-    gap: 4px;
-    margin: 0 0 22px;
-    font-size: 14px;
-    line-height: 1.5;
-    color: #a9b3c6;
-}
-
-.ld-shot-stat b {
-    font-size: 34px;
-    font-weight: 800;
-    line-height: 1.1;
-    letter-spacing: -0.035em;
-    color: #fff;
-    font-variant-numeric: tabular-nums;
-}
-
-.ld-shot-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-}
-
 @media (orientation: portrait) {
     .ld-game-say {
         top: calc(var(--ui-topbar-h) + 72px);
@@ -2901,38 +2771,6 @@ html.ld-page .app-container {
         right: 0;
         left: 0;
         text-align: center;
-    }
-
-    .ld-shot-card {
-        inset: auto 12px 12px;
-        width: auto;
-        transform: none;
-        animation-name: ld-sheet-in;
-        animation-duration: var(--duration-slow);
-        animation-timing-function: var(--ld-ease-out);
-    }
-
-    .ld-shot-actions .ld-btn {
-        flex: 1 1 auto;
-    }
-
-    /* the card slides over these; not hidden outright, as the focus comes back to them */
-    .ld-shoot.has-card .ld-shoot-aims {
-        opacity: 0;
-    }
-
-    .ld-shoot-aims .ld-btn {
-        flex: 1 1 28%;
-        padding: 0 8px;
-        font-size: 13px;
-        white-space: normal;
-        line-height: 1.25;
-    }
-}
-
-@keyframes ld-sheet-in {
-    from {
-        transform: translateY(105%);
     }
 }
 
@@ -3220,8 +3058,7 @@ html.ld-page .app-container {
     .ld-radio-wave i,
     .ld-bytes-blocks span,
     .ld-game,
-    .ld-game-line,
-    .ld-shot-card {
+    .ld-game-line {
         animation: none;
     }
 
