@@ -1,5 +1,5 @@
 // The walk through the analysis room: a film of rendered pictures that the scroll runs back and forth, with
-// the live things (the screens) laid over it. Every picture comes with the four corners
+// the live things (the screens, the tactics board) laid over it. Every picture comes with the four corners
 // of each of those surfaces, so what is on them stays where it hangs while the camera moves. The camera is
 // never held to the pictures: the places between two of them are drawn from both (see film.js).
 import { Strip, readPack } from './plates';
@@ -153,7 +153,7 @@ export function createWalk({ stage, canvas, still = false, onPlace, onReady }) {
       const [from, to] = q ? [Math.min(q[0], q[6]), Math.max(q[2], q[4])] : [it.aim.u - half, it.aim.u + half];
       return { left: l.x + from * l.w, right: l.x + to * l.w, floor: l.y + it.floor * l.h };
     });
-    for (const s of surfaces.values()) fit(s);
+    for (const [name, s] of surfaces) fit(name, s);
     const pins = {};
     const first = lie(0);
     for (const [k, p] of Object.entries(reel.list[0].pins)) {
@@ -168,8 +168,8 @@ export function createWalk({ stage, canvas, still = false, onPlace, onReady }) {
   };
 
   /** A surface is as large, in the page's pixels, as it is seen from its own stop, so nothing on it is scaled there. */
-  const fit = (s) => {
-    const q = reel?.list[reel.stops[s.stop]]?.s[s.on];
+  const fit = (name, s) => {
+    const q = reel?.list[reel.stops[s.stop]]?.s[name];
     if (!q) return;
     const l = lie(s.stop);
     s.w = Math.round((q[2] - q[0]) * l.w);
@@ -253,13 +253,13 @@ export function createWalk({ stage, canvas, still = false, onPlace, onReady }) {
     const it = reel.list[i];
     const next = reel.list[Math.ceil(f)];
     const u = f - i;
-    for (const s of surfaces.values()) {
-      const from = it.s[s.on];
-      const to = next.s[s.on];
+    for (const [name, s] of surfaces) {
+      const from = it.s[name];
+      const to = next.s[name];
       const q = from && to ? from.map((v, k) => v + (to[k] - v) * u) : u < 0.5 ? from : to;
       const home = reel.stops[s.stop];
       let alpha = q ? 1 : 0;
-      if (q) alpha = it.hid?.includes(s.on) || next.hid?.includes(s.on) ? 0 : clamp(1.6 - Math.abs(f - home) / NEAR, 0, 1);
+      if (q && !s.always) alpha = it.hid?.includes(name) || next.hid?.includes(name) ? 0 : clamp(1.6 - Math.abs(f - home) / NEAR, 0, 1);
       if (alpha > 0) {
         const c = q.map((v, k) => (k % 2 ? l.y + v * l.h : l.x + v * l.w));
         const [x0, y0, x1, y1] = boxOf(c);
@@ -371,11 +371,11 @@ export function createWalk({ stage, canvas, still = false, onPlace, onReady }) {
       reel?.strip?.seek(Math.round(frameAt(shown)));
       dirty = true;
     },
-    /** Hangs an element on a surface of the room, to be seen near its stop. `on` names the surface where another element hangs there too, at another stop. */
-    hang: (name, el, { stop, on = name }) => {
-      const s = { el, w: 1, h: 1, stop, on, alpha: null };
+    /** Hangs an element on a surface of the room. It is seen near its stop, or always. */
+    hang: (name, el, { stop, always = false }) => {
+      const s = { el, w: 1, h: 1, stop, always, alpha: null };
       surfaces.set(name, s);
-      fit(s);
+      fit(name, s);
       dirty = true;
     },
     /** Which surface is at a place of the stage in the picture on show. */

@@ -3,7 +3,7 @@
 export const STOPS = [
   { id: 'hero', ko: '입구', en: 'Entrance', stay: 0.2, go: 1.05 },
   { id: 'telemetry', ko: '텔레메트리', en: 'Telemetry', stay: 0.6, go: 0.8 },
-  { id: 'review', ko: 'VAR 판독실', en: 'VAR room', stay: 0.85, go: 1.15 },
+  { id: 'board', ko: '전술 보드', en: 'Tactics', stay: 0.85, go: 1.1 },
   { id: 'voice', ko: 'Team Communication', en: 'Team Communication', stay: 0.65, go: 0.9 },
   { id: 'laptop', ko: '생기부 도구', en: 'School record tool', stay: 0.55, go: 0.9 },
   { id: 'window', ko: '개러지', en: 'Garage', stay: 0.45, go: 0 }
