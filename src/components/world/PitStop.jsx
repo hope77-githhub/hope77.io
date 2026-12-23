@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
+import PitCall from './PitCall';
 import { GREEN_AT, STANDS_AT, pitFilms, pitStopSeen, rememberPitStop } from './pitFilms';
 
 /** How long the last picture takes to give way to the live garage (matches .cw-pit.is-leaving). */
@@ -30,18 +31,26 @@ const onScreen = (film) =>
  * @param {boolean} ready       the garage can be shown
  * @param {boolean} still       no films: a photograph of the stop, then the garage (reduced motion)
  * @param {boolean} direct      the garage opens somewhere else than the pit lane, so the car does not leave
+ * @param {boolean} call        the visitor calls the car in: a timing game on the first film (see PitCall)
+ * @param {Function} onBack     out of that game, back to where the visitor came from
  * @param {Function} onRolling  the first picture is up, so the page may now be held up by building the garage
  * @param {Function} onWarmUp   the garage is about to be seen and should start drawing
  * @param {Function} onDone     nothing of this is left on the screen
  */
-export default function PitStop({ ready, still = false, direct = false, onRolling, onWarmUp, onDone, onOpenList }) {
+export default function PitStop({ ready, still = false, direct = false, call = false, onBack, onRolling, onWarmUp, onDone, onOpenList }) {
   const { t } = useLanguage();
   const films = useMemo(pitFilms, []);
-  const short = useMemo(() => direct || pitStopSeen(), [direct]);
+  const game = call && !still && !direct;
+  const [calling, setCalling] = useState(game); // the crew has not been sent in yet
+  const [moving, setMoving] = useState(game); // the car has not come to rest yet
+  const [skipped, setSkipped] = useState(false);
+  const seen = useMemo(pitStopSeen, []);
+  const short = direct || skipped || (!game && seen);
   const [shown, setShown] = useState(null); // the film on the screen: 'stop', 'hold', 'go', or none yet
   const [leaving, setLeaving] = useState(false);
   const els = useRef({});
   const clockRef = useRef(null);
+  const speedRef = useRef(null);
   const state = useRef({ ready, shown: null, left: false, warmed: false, standing: 0 });
   state.current.ready = ready;
   const clock = useRef({ wheels: null, since: 0 });
@@ -97,8 +106,10 @@ export default function PitStop({ ready, still = false, direct = false, onRollin
   }, [startClock]);
 
   // Building the garage holds the page up for seconds on a slow computer, and a film cannot start in that time.
-  // One that already runs keeps running, so the building begins once the first film is on the screen.
+  // One that already runs keeps running, so the building begins once the first film is on the screen; in the game,
+  // once the crew is at work, so that nothing holds up the visitor's press.
   useEffect(() => {
+    if (calling) return undefined;
     const roll = () => calls.current.onRolling?.();
     if (!shown) {
       const late = setTimeout(roll, still ? 120 : ROLLING_BY_MS);
@@ -112,7 +123,7 @@ export default function PitStop({ ready, still = false, direct = false, onRollin
       cancelAnimationFrame(raf);
       clearTimeout(timer);
     };
-  }, [shown, still]);
+  }, [shown, still, calling]);
 
   /** On from the red light: away if the garage is ready, or wait here. */
   const release = useCallback(async () => {
@@ -127,10 +138,9 @@ export default function PitStop({ ready, still = false, direct = false, onRollin
 
   // ---------------------------------------------------------------- the order of the films
   useEffect(() => {
-    if (still) return undefined;
+    if (still || calling) return undefined;
     const stop = els.current.stop;
-    const hold = els.current.hold;
-    const first = short ? hold : stop;
+    const first = short ? 'hold' : 'stop';
     let gone = false;
     const next = async () => {
       if (gone) return;
@@ -139,14 +149,16 @@ export default function PitStop({ ready, still = false, direct = false, onRollin
       if (!gone && state.current.ready) release();
     };
     stop?.addEventListener('ended', next);
-    play(short ? 'hold' : 'stop').then((ok) => {
+    // after the game the film is running already
+    const runs = state.current.shown === first ? Promise.resolve(true) : play(first);
+    runs.then((ok) => {
       if (!gone && !ok) state.current.failed = true;
       if (!gone && state.current.ready && (!ok || short)) release();
     });
     const late = setTimeout(() => {
       if (state.current.shown || gone) return;
       state.current.failed = true;
-      first?.pause();
+      els.current[first]?.pause();
       if (state.current.ready) leave();
     }, PATIENCE_MS);
     return () => {
@@ -154,7 +166,7 @@ export default function PitStop({ ready, still = false, direct = false, onRollin
       clearTimeout(late);
       stop?.removeEventListener('ended', next);
     };
-  }, [still, short, play, release, leave]);
+  }, [still, calling, short, play, release, leave]);
 
   useEffect(() => {
     if (!ready) return;
@@ -213,8 +225,11 @@ export default function PitStop({ ready, still = false, direct = false, onRollin
     />
   );
 
+  const callFilm = useCallback(() => els.current.stop, []);
+  const callStart = useCallback(() => play('stop'), [play]);
+
   return (
-    <div className={`cw-pit${leaving ? ' is-leaving' : ''}${still ? ' is-still' : ''}`}>
+    <div className={`cw-pit${game ? ' is-call' : ''}${calling ? ' is-calling' : ''}${leaving ? ' is-leaving' : ''}${still ? ' is-still' : ''}`}>
       <div className="cw-pit-picture" aria-hidden="true">
         <img src={still || short ? films.stand : films.first} alt="" fetchpriority="high" />
         {!still && (
@@ -228,8 +243,13 @@ export default function PitStop({ ready, still = false, direct = false, onRollin
 
       <div className="cw-pit-bar">
         {!still && (
-          <p className="cw-pit-clock" aria-hidden="true">
+          <p className={`cw-pit-clock${moving ? ' is-moving' : ''}`} aria-hidden="true">
             <b>#77</b>
+            {moving && (
+              <span className="cw-pit-speed">
+                <strong ref={speedRef}>80</strong> km/h
+              </span>
+            )}
             <span>{t('정지', 'Stopped')}</span>
             <strong ref={clockRef}>
               <i>{DIGITS}</i>
@@ -238,9 +258,11 @@ export default function PitStop({ ready, still = false, direct = false, onRollin
             <span>{t('초', 's')}</span>
           </p>
         )}
-        <p className="cw-pit-say" role="status">
-          {ready ? t('개러지가 준비됐습니다.', 'The garage is ready.') : t('개러지 준비 중입니다.', 'Building the garage.')}
-        </p>
+        {!calling && (
+          <p className="cw-pit-say" role="status">
+            {ready ? t('개러지가 준비됐습니다.', 'The garage is ready.') : t('개러지 준비 중입니다.', 'Building the garage.')}
+          </p>
+        )}
         <div className="cw-pit-ways">
           {ready && !still && (
             <button type="button" className="cw-btn" onClick={leave}>
@@ -252,6 +274,22 @@ export default function PitStop({ ready, still = false, direct = false, onRollin
           </button>
         </div>
       </div>
+
+      {game && shown !== 'go' && (
+        <PitCall
+          film={callFilm}
+          start={callStart}
+          speedRef={speedRef}
+          onStands={() => setMoving(false)}
+          onCalled={() => setCalling(false)}
+          onSkip={() => {
+            setSkipped(true);
+            setMoving(false);
+            setCalling(false);
+          }}
+          onBack={onBack}
+        />
+      )}
     </div>
   );
 }

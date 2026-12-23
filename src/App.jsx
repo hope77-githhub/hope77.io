@@ -69,6 +69,9 @@ export default function App() {
   // When the reader comes back from a project, the garage opens on that project's screen
   const [garageFocus, setGarageFocus] = useState(null);
 
+  // The garage is entered from the home page by calling car #77 in for its pit stop
+  const [callCar, setCallCar] = useState(false);
+
   // Back on the home page from a project, the reader stands where the project was opened from
   const [resumeHome, setResumeHome] = useState(false);
   // The page a project was opened from, for the way back at its top
@@ -91,6 +94,7 @@ export default function App() {
         return;
       }
       setPageDirection(DEPTH[page] - DEPTH[was]);
+      setCallCar(false);
       setGarageFocus(latest.current.page === 'projects' && page === 'overview' ? latest.current.projectId : null);
       setResumeHome(latest.current.page !== 'home' && page === 'home');
       setCurrentPage(page);
@@ -108,6 +112,7 @@ export default function App() {
   const navigateTo = (page, projectId, resume = false) => {
     setPageDirection(DEPTH[page] - DEPTH[currentPage]);
     setResumeHome(resume);
+    setCallCar(false);
     if (page === 'projects') setOpenedFrom(currentPage === 'projects' ? openedFrom : currentPage);
     setGarageFocus(currentPage === 'projects' && page === 'overview' ? selectedProjectId : null);
     setCurrentPage(page);
@@ -159,6 +164,10 @@ export default function App() {
             canEnterGarage={hasWebGL}
             resume={resumeHome}
             onEnterGarage={() => switchView('3d')}
+            onCallCar={() => {
+              switchView('3d');
+              setCallCar(true);
+            }}
             onOpenProject={(projectId) => navigateTo('projects', projectId)}
             onOpenRecord={() => navigateTo('list')}
           />
@@ -168,10 +177,12 @@ export default function App() {
           <GarageWorld
             key={garageFocus || 'garage'}
             focusProjectId={garageFocus}
+            callCar={callCar}
             paused={isTerminalOpen}
             onOpenProject={(projectId) => navigateTo('projects', projectId)}
             onOpenList={() => switchView('2d')}
             onOpenPitWall={() => setIsTerminalOpen(true)}
+            onBackHome={() => navigateTo('home', undefined, true)}
           />
         )}
 

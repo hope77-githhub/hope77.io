@@ -889,6 +889,169 @@ html.is-world body {
     }
 }
 
+/* the car's speed until it stands, then the clock */
+.cw-pit-speed {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+}
+
+.cw-pit-speed strong {
+    justify-content: flex-end;
+    min-width: 2ch;
+}
+
+.cw-pit-clock.is-moving > strong,
+.cw-pit-clock.is-moving > span:not(.cw-pit-speed) {
+    display: none;
+}
+
+/* Calling the car in: the timing game over the first film */
+.cw-pit.is-call .cw-pit-picture {
+    animation: cw-fade var(--duration-slow) ease-out;
+}
+
+/* their place is kept, so the clock does not move when they come */
+.cw-pit.is-calling .cw-pit-ways {
+    visibility: hidden;
+}
+
+.cw-call {
+    position: absolute;
+    inset: 0;
+    padding: calc(var(--ui-topbar-h) + 14px) clamp(16px, 3vw, 40px) 0;
+    cursor: pointer;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.cw-call.is-called {
+    pointer-events: none;
+}
+
+.cw-call-bar {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.cw-call-bar .cw-btn {
+    min-height: 44px;
+    border-radius: 22px;
+    background: rgba(8, 11, 18, 0.72);
+    border-color: rgba(255, 255, 255, 0.22);
+}
+
+.cw-call-say {
+    position: absolute;
+    left: 50%;
+    top: calc(var(--ui-topbar-h) + 14px);
+    display: grid;
+    justify-items: center;
+    width: min(calc(100% - 32px), 34rem);
+    transform: translateX(-50%);
+    text-align: center;
+    pointer-events: none;
+}
+
+.cw-call-line {
+    margin: 0;
+    padding: 11px 18px;
+    border-radius: 14px;
+    background: rgba(8, 11, 18, 0.72);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.45;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+    word-break: keep-all;
+}
+
+.cw-call.is-late .cw-call-line {
+    background: #11803d;
+}
+
+.cw-call-result {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    margin: 0;
+    padding: 18px 26px 20px;
+    border-radius: 20px;
+    background: rgba(8, 11, 18, 0.72);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.45;
+    word-break: keep-all;
+    animation: cw-call-in var(--duration-fast) var(--cw-ease);
+}
+
+.cw-call-result b {
+    margin-bottom: 6px;
+    font-size: clamp(38px, 5vw, 60px);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.045em;
+    font-variant-numeric: tabular-nums;
+}
+
+.cw-call-result span + span {
+    color: var(--ui-text-2);
+    font-weight: 500;
+}
+
+@keyframes cw-call-in {
+    from {
+        opacity: 0;
+        transform: scale(var(--scale-large));
+    }
+}
+
+/* clear of the car, which comes to rest left of it and above */
+.cw-call-go {
+    position: absolute;
+    right: clamp(20px, 5vw, 80px);
+    bottom: max(24px, env(safe-area-inset-bottom));
+    z-index: 1;
+    width: 124px;
+    height: 124px;
+    border: 0;
+    border-radius: 50%;
+    background: #e1251b;
+    box-shadow:
+        0 0 0 8px rgba(5, 8, 15, 0.7),
+        0 0 0 10px rgba(255, 255, 255, 0.2);
+    color: #fff;
+    font: 800 26px/1 var(--font-sans);
+    letter-spacing: -0.02em;
+    cursor: pointer;
+    transition: transform var(--press-dur) var(--press-ease);
+}
+
+.cw-call.is-late .cw-call-go {
+    background: #11803d;
+}
+
+.cw-call-go:active {
+    transform: scale(var(--press-scale));
+}
+
+@media (orientation: portrait) {
+    .cw-call-say {
+        top: calc(var(--ui-topbar-h) + 72px);
+    }
+
+    .cw-call-go {
+        width: 108px;
+        height: 108px;
+    }
+}
+
 /* --------------------------------------------------------------------------
    Detail panel (the sections of the 2D overview)
    -------------------------------------------------------------------------- */

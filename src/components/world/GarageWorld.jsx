@@ -51,7 +51,7 @@ export function canUseWebGL() {
  * helmet, the run-plan board, the trophy cabinet, the radio headset, the sim rig and the pit wall stand
  * open the rest of the portfolio. Everything moves when it is clicked.
  */
-export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, focusProjectId, paused = false }) {
+export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, onBackHome, focusProjectId, callCar = false, paused = false }) {
   const { t, lang } = useLanguage();
   const hostRef = useRef(null);
   const rootRef = useRef(null);
@@ -665,6 +665,8 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
           ready={status === 'ready'}
           still={reducedMotion}
           direct={returning}
+          call={callCar}
+          onBack={onBackHome}
           onRolling={rolling.current.settle}
           onWarmUp={() => setDrawing(true)}
           onDone={() => setPitStop(false)}

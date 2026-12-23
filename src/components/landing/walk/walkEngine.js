@@ -2,7 +2,7 @@
 // the live things (the screens) laid over it. Every picture comes with the four corners
 // of each of those surfaces, so what is on them stays where it hangs while the camera moves. The camera is
 // never held to the pictures: the places between two of them are drawn from both (see film.js).
-import { Strip, readPack } from '../stage/plates';
+import { Strip, readPack } from './plates';
 import { createFilm } from './film';
 import wideUrl from '../../../assets/walk/walk-wide.bin?url';
 import tallUrl from '../../../assets/walk/walk-tall.bin?url';

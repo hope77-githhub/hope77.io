@@ -102,6 +102,7 @@ export default function TelemetryStop({ surface, near, still, onOpenProject, ...
   const show = useCallback((f) => {
     const s = sampleLap(f);
     const q = el.current;
+    if (!q.car) return; // the page is being left: the pictures go a moment before the loop is told to stop
     const [x, y] = mapAt(s.x, s.z);
     q.car.setAttribute('transform', `translate(${fixed(x)} ${fixed(y)}) rotate(${fixed((s.heading * 180) / Math.PI)})`);
     q.head.setAttribute('transform', `translate(${fixed(f * TRACE.w)} 0)`);

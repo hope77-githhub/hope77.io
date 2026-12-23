@@ -9,7 +9,7 @@ let lastStop = 0;
  * The home page: a walk through an analysis room beside the garage, where each project is a thing that
  * works (see walk/Walk), and then how to get in touch.
  */
-export default function Landing({ canEnterGarage, resume, onEnterGarage, onOpenProject, onOpenRecord }) {
+export default function Landing({ canEnterGarage, resume, onEnterGarage, onCallCar, onOpenProject, onOpenRecord }) {
   // The page goes dark behind the home page.
   useEffect(() => {
     const root = document.documentElement;
@@ -37,6 +37,7 @@ export default function Landing({ canEnterGarage, resume, onEnterGarage, onOpenP
         startAt={resume ? lastStop : 0}
         canEnterGarage={canEnterGarage}
         onEnterGarage={onEnterGarage}
+        onCallCar={onCallCar}
         onOpenProject={onOpenProject}
         onOpenRecord={onOpenRecord}
         onStop={onStop}

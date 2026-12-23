@@ -40,12 +40,29 @@ export const rememberPitStop = () => {
   }
 };
 
+const CALL_KEY = 'hope77.pitCall';
+/** How near the visitor has come to the moment the car stands (see PitCall), in milliseconds; null before the first time. */
+export const bestCall = () => {
+  try {
+    const kept = window.localStorage.getItem(CALL_KEY);
+    return kept == null || Number.isNaN(Number(kept)) ? null : Number(kept);
+  } catch {
+    return null;
+  }
+};
+export const keepCall = (ms) => {
+  try {
+    window.localStorage.setItem(CALL_KEY, String(ms));
+  } catch {
+    // private mode: the time is shown, not kept
+  }
+};
+
 let warmed = false;
-/** Fetches the films ahead, while the visitor waits for the start lights. */
+/** Fetches the films of the whole stop ahead, when the visitor is about to call the car in. */
 export const warmPitStop = () => {
   if (warmed) return;
   warmed = true;
   const films = pitFilms();
-  const wanted = pitStopSeen() ? [films.hold, films.go] : [films.stop, films.hold, films.go];
-  wanted.reduce((before, url) => before.then(() => fetch(url)).then((r) => r.blob()).catch(() => {}), Promise.resolve());
+  [films.stop, films.hold, films.go].reduce((before, url) => before.then(() => fetch(url)).then((r) => r.blob()).catch(() => {}), Promise.resolve());
 };

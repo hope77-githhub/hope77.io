@@ -11,7 +11,6 @@
     --ld-ink: #eef2f8;
     --ld-steel: #8f9ab0;
     --ld-rule: rgba(214, 224, 255, 0.1);
-    --ld-red: #e1251b;
     --ld-yellow: #f2c230;
     --ld-ease-out: var(--ease-smooth-out);
 
@@ -265,10 +264,6 @@ html.ld-page .app-container {
     position: absolute;
     inset: 0;
     transition: opacity 240ms ease;
-}
-
-.ld-walk.is-playing .ld-stops {
-    opacity: 0;
 }
 
 /* ---------- the words of a stop ---------- */
@@ -1872,49 +1867,6 @@ html.ld-page .app-container {
     }
 }
 
-/* ---------- at the glass ---------- */
-
-/* five lamps that come on as the button is pointed at */
-.ld-lamps {
-    display: inline-flex;
-    gap: 4px;
-}
-
-.ld-lamps i {
-    width: 9px;
-    height: 9px;
-    border-radius: 50%;
-    background: var(--ld-red);
-    opacity: 0.35;
-    transition: opacity 90ms ease;
-}
-
-.ld-btn:focus-visible .ld-lamps i {
-    opacity: 1;
-}
-
-@media (hover: hover) and (pointer: fine) {
-    .ld-btn:hover .ld-lamps i {
-        opacity: 1;
-    }
-
-    .ld-btn:hover .ld-lamps i:nth-child(2) {
-        transition-delay: 90ms;
-    }
-
-    .ld-btn:hover .ld-lamps i:nth-child(3) {
-        transition-delay: 180ms;
-    }
-
-    .ld-btn:hover .ld-lamps i:nth-child(4) {
-        transition-delay: 270ms;
-    }
-
-    .ld-btn:hover .ld-lamps i:nth-child(5) {
-        transition-delay: 360ms;
-    }
-}
-
 /* ---------- low windows ---------- */
 
 @media (max-height: 760px) {
@@ -2522,10 +2474,6 @@ html.ld-page .app-container {
         font-size: 12px;
     }
 
-    .is-tall .ld-lamps {
-        display: none;
-    }
-
     .is-tall .ld-words-text {
         font-size: 14px;
     }
@@ -2544,234 +2492,20 @@ html.ld-page .app-container {
     }
 }
 
-/* ---------- the start, over the room ---------- */
+/* ---------- out to the pit lane: the room goes dark, and the pit stop comes up out of it ---------- */
 
-.ld-play {
+.ld-veil {
     position: absolute;
     inset: 0;
     z-index: 5;
-}
-
-.ld-play-gl {
-    position: absolute;
-    inset: 0;
-    background: #03050a;
-    opacity: 0;
-    transition: opacity 420ms ease;
-}
-
-.ld-play.is-up .ld-play-gl {
-    opacity: 1;
-}
-
-.ld-gl {
-    display: block;
-    width: 100%;
-    height: 100%;
-}
-
-/* ---------- while the start is on ---------- */
-
-.ld-game {
-    position: absolute;
-    inset: 0;
-    z-index: 3;
-    display: grid;
-    grid-template-rows: auto 1fr auto;
-    padding: calc(var(--ui-topbar-h) + 14px) clamp(16px, 3vw, 40px) clamp(16px, 3vh, 28px);
-    animation: ld-game-in 320ms ease 240ms backwards;
-}
-
-@keyframes ld-game-in {
-    from {
-        opacity: 0;
-    }
-}
-
-.ld-race {
-    cursor: pointer;
-    touch-action: none;
-}
-
-.ld-game-bar {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-}
-
-.ld-btn--small {
-    min-height: 44px;
-    padding: 0 16px;
-    font-size: 14px;
-    background: rgba(5, 8, 15, 0.66);
-}
-
-.ld-game-say {
-    position: absolute;
-    left: 50%;
-    top: calc(var(--ui-topbar-h) + 14px);
-    z-index: 1;
-    display: grid;
-    justify-items: center;
-    width: min(calc(100% - 32px), 34rem);
-    transform: translateX(-50%);
-    text-align: center;
-    pointer-events: none;
-}
-
-.ld-game-line {
-    margin: 0;
-    padding: 11px 18px;
-    border-radius: 14px;
-    background: rgba(5, 8, 15, 0.72);
-    font-size: 16px;
-    font-weight: 600;
-    line-height: 1.45;
-    letter-spacing: -0.01em;
-    color: #fff;
-    text-wrap: balance;
-    animation: ld-say-in var(--duration-quick) var(--ease-in-out);
-}
-
-@keyframes ld-say-in {
-    from {
-        opacity: 0;
-        transform: translateY(4px);
-    }
-}
-
-.ld-race.is-early .ld-game-line {
-    background: var(--ld-red);
-}
-
-.ld-race.is-go .ld-game-line {
-    background: #f4f7ff;
-    font-size: 22px;
-    font-weight: 800;
-    color: #0a0e18;
-    animation: none;
-}
-
-/* the button is round and to the side, where it covers road and not the car */
-.ld-race-go {
-    position: absolute;
-    right: clamp(20px, 5vw, 80px);
-    bottom: clamp(24px, 6vh, 64px);
-    z-index: 2;
-    width: 128px;
-    height: 128px;
-    border: 0;
-    border-radius: 50%;
-    background: var(--ld-red);
-    box-shadow:
-        0 0 0 8px rgba(5, 8, 15, 0.7),
-        0 0 0 10px rgba(255, 255, 255, 0.2),
-        inset 0 2px 0 rgba(255, 255, 255, 0.35);
-    font: inherit;
-    font-size: 26px;
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    color: #fff;
-    cursor: pointer;
-    transition: transform 120ms var(--ld-ease-out), background-color 120ms ease;
-}
-
-.ld-race-go:active {
-    transform: scale(0.95);
-}
-
-.ld-race.is-go .ld-race-go {
-    background: #17a34f;
-}
-
-.ld-race-time {
-    display: grid;
-    gap: 8px;
-    margin: clamp(8px, 3vh, 32px) 0 0;
-    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.7);
-    animation: ld-say-in 200ms var(--ld-ease-out);
-}
-
-/* across from the speed: up in the middle it would lie over the start lights */
-@media (min-aspect-ratio: 4 / 5) {
-    .ld-race.is-launch .ld-game-say {
-        left: clamp(20px, 5vw, 80px);
-        top: auto;
-        bottom: clamp(24px, 6vh, 64px);
-        justify-items: start;
-        width: auto;
-        transform: none;
-        text-align: left;
-    }
-}
-
-.ld-race-time b {
-    font-size: clamp(56px, 9vw, 116px);
-    font-weight: 800;
-    line-height: 1;
-    letter-spacing: -0.05em;
-    font-variant-numeric: tabular-nums;
-}
-
-.ld-race-time span {
-    font-size: 17px;
-    font-weight: 600;
-}
-
-.ld-race-speed {
-    position: absolute;
-    right: clamp(20px, 5vw, 80px);
-    bottom: clamp(24px, 6vh, 64px);
-    margin: 0;
-    font-size: 20px;
-    font-weight: 600;
-    color: #dfe6f4;
-    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.8);
-}
-
-.ld-race-speed b {
-    font-size: clamp(56px, 7vw, 92px);
-    font-weight: 800;
-    line-height: 1;
-    letter-spacing: -0.05em;
-    color: #fff;
-    font-variant-numeric: tabular-nums;
-}
-
-/* the start ends in the dark, and the pit stop in front of the garage carries on from it */
-.ld-game-veil {
-    position: absolute;
-    inset: 0;
-    z-index: 4;
-    background: #04060b;
+    background: #07080b;
     opacity: 0;
     pointer-events: none;
     transition: opacity 260ms ease;
 }
 
-.ld-race.is-leaving .ld-game-veil {
+.ld-walk.is-leaving .ld-veil {
     opacity: 1;
-}
-
-@media (orientation: portrait) {
-    .ld-game-say {
-        top: calc(var(--ui-topbar-h) + 72px);
-    }
-
-    .ld-race-go {
-        right: 50%;
-        bottom: calc(28px + env(safe-area-inset-bottom));
-        margin-right: -64px;
-    }
-
-    .ld-race-speed {
-        right: 0;
-        left: 0;
-        text-align: center;
-    }
 }
 
 /* =====================================================================
@@ -3056,9 +2790,7 @@ html.ld-page .app-container {
 @media (prefers-reduced-motion: reduce) {
     .ld-radio,
     .ld-radio-wave i,
-    .ld-bytes-blocks span,
-    .ld-game,
-    .ld-game-line {
+    .ld-bytes-blocks span {
         animation: none;
     }
 

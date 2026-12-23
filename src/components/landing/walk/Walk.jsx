@@ -3,7 +3,6 @@ import gsap from 'gsap';
 import { useLanguage } from '../../../context/LanguageContext';
 import { PROFILE } from '../../../data/profileData';
 import { warmPitStop } from '../../world/pitFilms';
-import RaceStart from '../RaceStart';
 import { createWalk, shapeOf } from './walkEngine';
 import { LAST, LENGTH, STOPS, indexOf, placeAt, screensTo } from './stops';
 import HeroStop from './HeroStop';
@@ -19,6 +18,8 @@ const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home
 /** The scrolling has to rest this long before the walk carries on by itself, and this long once a finger lets go. */
 const REST_MS = 80;
 const LIFT_MS = 34;
+/** The room's way into the dark (matches .ld-veil). */
+const LEAVE_MS = 260;
 /** What the visitor can press in the first picture, and where it leads. */
 const LEADS_TO = { low: 'telemetry', high: 'telemetry', order: 'telemetry', review: 'review', voice: 'voice', laptop: 'laptop' };
 
@@ -26,12 +27,12 @@ const LEADS_TO = { low: 'telemetry', high: 'telemetry', order: 'telemetry', revi
  * The home page's walk: one room at night, beside the garage. Scrolling walks the camera from thing to
  * thing, and each of them works: the monitors show a lap, the review screen on the wall replays three
  * moments in 3D, the laptop counts. The last stop is the glass in front of the garage, where the
- * start lights lead inside.
+ * visitor calls car #77 in for its pit stop, which leads inside.
  *
  * The room is a film of rendered pictures (see walkEngine). What is on its screens is live, and stays
  * where it hangs while the camera moves.
  */
-const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onOpenProject, onOpenRecord, startAt = 0, onStop }, ref) {
+const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onCallCar, onOpenProject, onOpenRecord, startAt = 0, onStop }, ref) {
   const { t, lang } = useLanguage();
   const rootRef = useRef(null);
   const stageRef = useRef(null);
@@ -43,7 +44,7 @@ const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onOpenPro
   const [near, setNear] = useState(startAt); // the closest stop, for the menu
   const [ready, setReady] = useState(false);
   const [layout, setLayout] = useState(null); // where each stop's words may stand
-  const [game, setGame] = useState(false); // whether the start is being played
+  const [leaving, setLeaving] = useState(false); // on the way to the pit lane
   const at = useRef(startAt);
 
   // ---------------------------------------------------------------- the room
@@ -226,13 +227,13 @@ const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onOpenPro
 
   /** The keyboard moves on to something at another stop: walk there first. */
   const follow = (i) => (e) => {
-    if (game || i === Math.round(at.current) || !e.target.matches(':focus-visible')) return;
+    if (leaving || i === Math.round(at.current) || !e.target.matches(':focus-visible')) return;
     goTo(i, true);
   };
 
   // in the first picture the things themselves lead on, as well as their labels
   const pointedAt = (e) => {
-    if (here !== 0 || game || e.target.closest('button, a, input')) return null;
+    if (here !== 0 || leaving || e.target.closest('button, a, input')) return null;
     const r = stageRef.current.getBoundingClientRect();
     return LEADS_TO[engineRef.current?.surfaceAt(e.clientX - r.left, e.clientY - r.top)] || null;
   };
@@ -244,79 +245,17 @@ const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onOpenPro
     if (to) goTo(indexOf(to));
   };
 
-  // ---------------------------------------------------------------- the start
-  const gameRef = useRef(null);
-  const calls = useRef({}); // what the game's engine calls back
-  const [played, setPlayed] = useState(null); // the engine, once its first picture is up
-  const opener = useRef(null);
-  const play = useCallback(() => {
-    if (still || !canEnterGarage) {
-      if (canEnterGarage) onEnterGarage();
-      return;
-    }
-    // the garage and the pit stop in front of it are fetched while the lights come on
-    import('../../world/garageEngine').catch(() => {});
+  // ---------------------------------------------------------------- out to the pit lane
+  const leaveTimer = useRef(0);
+  useEffect(() => () => clearTimeout(leaveTimer.current), []);
+  /** The room goes dark, and the pit lane comes up out of that (see world/PitCall). */
+  const callCar = useCallback(() => {
     warmPitStop();
-    opener.current = document.activeElement;
     halt();
-    const r = stageRef.current.getBoundingClientRect();
-    if (r.top > 1 || r.bottom < screen() - 1) goTo(LAST, true);
-    setGame(true);
-  }, [still, canEnterGarage, onEnterGarage, goTo, halt]);
-  useEffect(() => {
-    if (!game) return undefined;
-    let gone = false;
-    let engine = null;
-    import('../stage/stageEngine')
-      .then(({ createStage }) => {
-        if (gone) return;
-        engine = createStage({
-          container: gameRef.current,
-          callbacks: {
-            onReady: () => !gone && setPlayed(engine),
-            onLights: (n) => calls.current.onLights?.(n),
-            onLightsOut: () => calls.current.onLightsOut?.(),
-            onSpeed: (kmh) => calls.current.onSpeed?.(kmh),
-            onLaunched: () => calls.current.onLaunched?.()
-          }
-        });
-        if (import.meta.env.DEV) window.__stage = engine;
-      })
-      .catch((err) => {
-        console.error(err);
-        if (gone) return;
-        setGame(false);
-        onEnterGarage();
-      });
-    return () => {
-      gone = true;
-      engine?.dispose();
-      setPlayed(null);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [game]);
-  const leave = useCallback(() => {
-    calls.current = {};
-    setGame(false);
-    opener.current?.focus?.({ preventScroll: true });
-  }, []);
-  // the page stays put meanwhile, and Escape ends it
-  useEffect(() => {
-    if (!game) return undefined;
-    const hold = (e) => e.preventDefault();
-    const key = (e) => {
-      if (e.key === 'Escape') leave();
-      else if (SCROLL_KEYS.has(e.key) && !e.target.closest?.('button, a')) e.preventDefault();
-    };
-    window.addEventListener('wheel', hold, { passive: false });
-    window.addEventListener('touchmove', hold, { passive: false });
-    window.addEventListener('keydown', key);
-    return () => {
-      window.removeEventListener('wheel', hold);
-      window.removeEventListener('touchmove', hold);
-      window.removeEventListener('keydown', key);
-    };
-  }, [game, leave]);
+    setLeaving(true);
+    clearTimeout(leaveTimer.current);
+    leaveTimer.current = setTimeout(onCallCar, LEAVE_MS);
+  }, [halt, onCallCar]);
 
   useImperativeHandle(ref, () => ({ goTo }), [goTo]);
 
@@ -327,15 +266,15 @@ const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onOpenPro
     const i = indexOf(id);
     const spot = layout?.spots[i];
     return {
-      here: here === i && !game,
-      near: Math.abs(near - i) <= 1 && !game,
+      here: here === i,
+      near: Math.abs(near - i) <= 1,
       onFocus: follow(i),
       style: spot ? { '--ld-left': `${Math.round(spot.left)}px`, '--ld-right': `${Math.round(spot.right)}px`, '--ld-floor': `${Math.round(spot.floor)}px` } : undefined
     };
   };
 
   return (
-    <section className={`ld-walk is-${shape}${ready ? ' is-live' : ''}${game ? ' is-playing' : ''}`} ref={rootRef} style={{ '--ld-length': LENGTH }} aria-labelledby="ld-name">
+    <section className={`ld-walk is-${shape}${ready ? ' is-live' : ''}${leaving ? ' is-leaving' : ''}`} ref={rootRef} style={{ '--ld-length': LENGTH }} aria-labelledby="ld-name">
       <div className="ld-room" ref={stageRef} onPointerMove={onMove} onClick={onClick}>
         <picture>
           <source media="(max-aspect-ratio: 13/10)" srcSet={roomTall} width="900" height="1500" />
@@ -359,14 +298,14 @@ const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onOpenPro
           {t(PROFILE.nameKo, PROFILE.nameEn)}
         </h1>
 
-        <div className="ld-stops" {...(game ? { inert: '' } : {})}>
-          {!still && <WallScreen here={here === 0 && !game} ready={ready} surface={surface} />}
+        <div className="ld-stops" {...(leaving ? { inert: '' } : {})}>
+          {!still && <WallScreen here={here === 0} ready={ready} surface={surface} />}
           <HeroStop {...stop('hero')} pins={layout?.pins} width={layout?.w} onGo={(id) => goTo(indexOf(id))} />
           <TelemetryStop {...stop('telemetry')} surface={surface} still={still} onOpenProject={onOpenProject} />
           <ReviewStop {...stop('review')} surface={surface} tall={shape === 'tall'} still={still} onOpenProject={onOpenProject} />
           <VoiceStop {...stop('voice')} surface={surface} onOpenProject={onOpenProject} />
           <LaptopStop {...stop('laptop')} surface={surface} onOpenProject={onOpenProject} />
-          <WindowStop {...stop('window')} canEnterGarage={canEnterGarage} still={still} onStart={play} onEnter={onEnterGarage} onRecord={onOpenRecord} />
+          <WindowStop {...stop('window')} canEnterGarage={canEnterGarage} still={still} onWarm={warmPitStop} onCallCar={callCar} onEnter={onEnterGarage} onRecord={onOpenRecord} />
 
           <nav className="ld-steps" ref={stepsRef} aria-label={t('분석실 안에서 이동', 'Move around the room')}>
             {STOPS.map((s, i) => (
@@ -380,12 +319,7 @@ const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onOpenPro
           </nav>
         </div>
 
-        {game && (
-          <div className={`ld-play${played ? ' is-up' : ''}`}>
-            <div className="ld-play-gl" ref={gameRef} aria-hidden="true" />
-            <RaceStart engine={played} calls={calls} onDone={onEnterGarage} onBack={leave} />
-          </div>
-        )}
+        <div className="ld-veil" aria-hidden="true" />
       </div>
     </section>
   );
