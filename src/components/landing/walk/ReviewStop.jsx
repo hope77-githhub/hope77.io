@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { REPLAYS } from '../../../data/replays';
 import { indexOf } from './stops';
+import wallFilm from '../../../assets/video/replay/wall.mp4';
 import useReplay from './useReplay';
 import Words from './Words';
 
@@ -38,7 +39,7 @@ function Desk({ clip, replay }) {
           aria-valuetext={t(`${secs}초`, `${secs} seconds`)}
         />
         {clip.marks.map((m) => (
-          <button key={m.frame} type="button" className={`ld-desk-mark${m.frame === frame ? ' is-on' : ''}`} style={{ '--to': m.frame / last }} onClick={() => show(m.frame)}>
+          <button key={m.frame} type="button" className={`ld-desk-mark${m.frame === frame ? ' is-on' : ''}${m.frame === last ? ' is-end' : ''}`} style={{ '--to': m.frame / last }} onClick={() => show(m.frame)}>
             {t(m.ko, m.en)}
           </button>
         ))}
@@ -61,7 +62,7 @@ function Desk({ clip, replay }) {
 }
 
 /** The picture itself, and what is drawn on it while it rests at one of its moments. */
-function Picture({ clip, replay, tall, children }) {
+function Picture({ clip, replay, tall, picked, onPick, children }) {
   const { t } = useLanguage();
   const { films, hear, view, cam, frame, playing, play, pause } = replay;
   const id = clip.cams[cam].id;
@@ -85,10 +86,24 @@ function Picture({ clip, replay, tall, children }) {
             {drawing.tags.map((g) => g.lead && <path key={g.kind} className={`is-lead is-lead-${g.kind}`} d={g.lead} />)}
           </svg>
           {mark.draw.cut?.[id] && <img src={mark.draw.cut[id]} alt="" />}
+          {drawing.tags.map(
+            (g) =>
+              !g.man && (
+                <span key={g.kind} className={`is-${g.kind}`} style={{ left: `${g.at[0] / 16}%`, top: `${g.at[1] / 9}%`, '--in': `${g.at[0] / -16}%` }}>
+                  {t(g.ko, g.en)}
+                </span>
+              )
+          )}
+        </div>
+      )}
+      {drawing?.tags.some((g) => g.man) && (
+        <div className="ld-men" key={`men${mark.frame}`} role="group" aria-label={t('선수', 'Players')}>
           {drawing.tags.map((g) => (
-            <span key={g.kind} className={`is-${g.kind}`} style={{ left: `${g.at[0] / 16}%`, top: `${g.at[1] / 9}%`, '--in': `${g.at[0] / -16}%` }}>
-              {t(g.ko, g.en)}
-            </span>
+            <button key={g.key} type="button" className={`is-${g.tone}${picked === g.man ? ' is-on' : ''}`} aria-pressed={picked === g.man} style={{ left: `${g.at[0] / 16}%`, top: `${g.at[1] / 9}%` }} onClick={() => onPick(picked === g.man ? null : g.man)}>
+              <span className="ld-sr">{t(`${g.man}번 `, `Number ${g.man} `)}</span>
+              <b>{t(g.ko, g.en)}</b>
+              {g.moreKo && <span className="ld-men-more">{t(g.moreKo, g.moreEn)}</span>}
+            </button>
           ))}
         </div>
       )}
@@ -103,10 +118,13 @@ function Clip({ clip, choice, tall, surface, near, still, onOpenProject, ...word
   const { t } = useLanguage();
   const replay = useReplay(clip, { near, here: words.here, still });
   const { frame } = replay;
-  const [seen, setSeen] = useState(still); // the first moment has been reached once: the list stays ticked
   const first = clip.marks[0];
-  if (!seen && first && frame >= first.frame) setSeen(true);
   const passed = clip.marks.filter((m) => frame >= m.frame).at(-1); // the moment on show, or the last one gone by
+  const [far, setFar] = useState(still ? 0 : -1); // the furthest moment reached: what was found there stays found
+  if (passed && clip.marks.indexOf(passed) > far) setFar(clip.marks.indexOf(passed));
+  const [picked, setPicked] = useState(null); // the player pressed, by his number
+  const told = passed && picked && clip.tell?.(picked, passed !== first);
+  const score = (passed || first)?.score;
 
   return (
     <Words
@@ -121,22 +139,28 @@ function Clip({ clip, choice, tall, surface, near, still, onOpenProject, ...word
       }
       surfaces={
         <div className="ld-surf" ref={surface('review', { stop: indexOf('review') })}>
-          <Picture clip={clip} replay={replay} tall={tall}>
+          <Picture clip={clip} replay={replay} tall={tall} picked={picked} onPick={setPicked}>
             {!tall && <Desk clip={clip} replay={replay} />}
           </Picture>
         </div>
       }
     >
       <p className="ld-words-text">{t(clip.textKo, clip.textEn)}</p>
+      {score && (
+        <p className={`ld-formation${passed ? '' : ' is-waiting'}`}>
+          <b>{t(`${score.of}명 중 ${score.n}명`, `${score.n} of ${score.of}`)}</b>
+          <span>{t(score.ko, score.en)}</span>
+        </p>
+      )}
       <p className="ld-try ld-try--two" role="status">
-        {passed ? t(passed.sayKo, passed.sayEn) : first?.hold ? t(`${first.ko} 순간에 멈춥니다.`, `It stops at the ${first.en.toLowerCase()}.`) : ''}
+        {told ? t(told.ko, told.en) : passed ? t(passed.sayKo, passed.sayEn) : first?.hold ? t(`${first.ko} 순간에 멈춥니다.`, `It stops at the ${first.en.toLowerCase()}.`) : ''}
       </p>
       {clip.checks && (
         <ul className="ld-checks">
           {clip.checks.map((c) => (
-            <li key={c.key} className={`is-${c.key} ${seen ? 'is-ok' : 'is-waiting'}`}>
+            <li key={c.key} className={`is-${c.key} ${far < (c.mark ?? 0) ? 'is-waiting' : c.bad ? 'is-bad' : 'is-ok'}`}>
               <b>{t(c.ko, c.en)}</b>
-              <span>{t(c.textKo, c.textEn)}</span>
+              <span>{far < (c.mark ?? 0) && c.bad ? t('확인 전입니다.', 'Not checked yet.') : t(c.textKo, c.textEn)}</span>
             </li>
           ))}
         </ul>
@@ -151,14 +175,14 @@ function Clip({ clip, choice, tall, surface, near, still, onOpenProject, ...word
 }
 
 /**
- * The review screen on its stand: a clip in slow motion, from several cameras, that stops at the moment that
- * counts and shows on the grass what is being judged. See data/replays for what it can play.
+ * The review screen on the wall, with the three football projects: each is a clip made in 3D that stops at the
+ * moment that counts and shows in the picture what is being judged. See data/replays for what it can play.
  */
 export default function ReviewStop(props) {
   const { t } = useLanguage();
   const [at, setAt] = useState(0);
   const choice = REPLAYS.length > 1 && (
-    <div className="ld-tabs" role="group" aria-label={t('리플레이 고르기', 'Choose a replay')}>
+    <div className="ld-tabs" role="group" aria-label={t('축구 프로젝트', 'Football projects')}>
       {REPLAYS.map((c, i) => (
         <button key={c.id} type="button" className={at === i ? 'is-on' : ''} aria-pressed={at === i} onClick={() => setAt(i)}>
           {t(c.tabKo, c.tabEn)}
@@ -167,4 +191,27 @@ export default function ReviewStop(props) {
     </div>
   );
   return <Clip key={REPLAYS[at].id} clip={REPLAYS[at]} choice={choice} {...props} />;
+}
+
+/**
+ * The same screen as it is seen from the door: a small film of the first clip runs on it, over and over, so that
+ * it is plain from the first picture what the screen is for. It is fetched once the room is up.
+ */
+export function WallScreen({ here, ready, surface }) {
+  const film = useRef(null);
+  const [wanted, setWanted] = useState(false);
+  useEffect(() => {
+    if (ready && here && !navigator.connection?.saveData) setWanted(true);
+  }, [ready, here]);
+  useEffect(() => {
+    const v = film.current;
+    if (!v || !wanted) return;
+    if (here) v.play().catch(() => {});
+    else v.pause();
+  }, [here, wanted]);
+  return (
+    <div className="ld-surf ld-far" ref={surface('review-far', { stop: 0, on: 'review' })} aria-hidden="true">
+      {wanted && <video ref={film} src={wallFilm} muted loop playsInline disablePictureInPicture tabIndex={-1} onPlaying={(e) => e.currentTarget.classList.add('is-on')} />}
+    </div>
+  );
 }

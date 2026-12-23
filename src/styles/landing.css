@@ -1,14 +1,13 @@
 /* =====================================================================
    Home page: a walk through an analysis room at night, beside the
-   garage. The room is a film of rendered pictures; the screens and the
-   tactics board on it are live. The words stand on the dark beside each
+   garage. The room is a film of rendered pictures; the screens in it
+   are live. The words stand on the dark beside each
    thing. Yellow is kept for what is chosen and for keyboard focus.
    ===================================================================== */
 
 .ld {
     --ld-night: #070a12;
     --ld-night-2: #0b1020;
-    --ld-navy: #16204a;
     --ld-ink: #eef2f8;
     --ld-steel: #8f9ab0;
     --ld-rule: rgba(214, 224, 255, 0.1);
@@ -742,7 +741,6 @@ html.ld-page .app-container {
     container: order / inline-size;
 }
 
-
 .ld-order {
     display: flex;
     flex-direction: column;
@@ -1231,455 +1229,12 @@ html.ld-page .app-container {
     }
 }
 
-/* ---------- the tactics board ---------- */
-
-.ld-board {
-    --mag: 9.4cqw; /* a magnet's picture, shadow and all; the disc is two thirds of it */
-    cursor: default;
-}
-
-.is-tall .ld-board {
-    --mag: 11.6cqw;
-}
-
-.ld-board-face {
-    position: absolute;
-    inset: 0;
-    user-select: none;
-    -webkit-user-select: none;
-    touch-action: pan-y;
-}
-
-.is-pen .ld-board-face {
-    cursor: crosshair;
-    touch-action: none;
-}
-
-.ld-board-face svg {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-}
-
-.ld-mag {
-    position: absolute;
-    left: calc(var(--mag) / -2);
-    top: calc(var(--mag) / -2);
-    width: var(--mag);
-    height: var(--mag);
-    padding: 0;
-    border: 0;
-    background: none;
-    cursor: grab;
-    touch-action: none;
-}
-
-/* a finger's reach around it */
-.ld-mag::after {
-    content: '';
-    position: absolute;
-    inset: -7px;
-    border-radius: 50%;
-}
-
-.ld-mag span {
-    position: absolute;
-    inset: 0;
-    background-size: 1200% 200%;
-    transition: transform 150ms var(--ld-ease-out);
-}
-
-.ld-mag.is-up {
-    z-index: 2;
-}
-
-.ld-mag.is-up span {
-    transform: scale(1.16);
-}
-
-.ld-board:has(.is-up),
-.ld-board:has(.is-up) .ld-mag {
-    cursor: grabbing;
-}
-
-.is-pen .ld-mag {
-    pointer-events: none;
-}
-
-.ld-mag:focus-visible {
-    outline: none;
-}
-
-.ld-mag::before {
-    content: '';
-    position: absolute;
-    inset: 8%;
-    border: 3px solid transparent;
-    border-radius: 50%;
-}
-
-.ld-mag:focus-visible::before {
-    border-color: #1f5fe0;
-}
-
-/* drawn on the board with a marker */
-.ld-line {
-    fill: none;
-    stroke: #20242c;
-    stroke-width: 6;
-    stroke-linecap: round;
-}
-
-.ld-line--run {
-    stroke-dasharray: 4 17;
-}
-
-.ld-line--pass {
-    stroke: #c92318;
-    stroke-width: 9;
-}
-
-.ld-line--shot {
-    stroke: #c92318;
-    stroke-width: 7;
-    stroke-dasharray: 18 16;
-}
-
-.ld-plan,
-.ld-shot,
-.ld-inks {
-    transition: opacity 180ms ease;
-}
-
-.ld-shot:not(.is-on),
-.ld-plan.is-gone,
-.ld-inks.is-gone {
-    opacity: 0;
-}
-
-.is-off .ld-line--pass {
-    stroke: #8b93a1;
-    stroke-width: 6;
-}
-
-.ld-tip {
-    fill: none;
-    stroke: #20242c;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-.ld-tip.is-on {
-    stroke: #c92318;
-}
-
-.ld-tip.is-off {
-    stroke: #8b93a1;
-}
-
-.ld-zone {
-    fill: rgba(201, 35, 24, 0.13);
-    stroke: rgba(201, 35, 24, 0.6);
-    stroke-width: 3;
-    stroke-dasharray: 12 10;
-    transition: fill 160ms ease;
-}
-
-.is-fired .ld-zone {
-    fill: rgba(201, 35, 24, 0.34);
-}
-
-.is-off .ld-zone {
-    fill: rgba(120, 130, 148, 0.14);
-    stroke: rgba(110, 120, 138, 0.6);
-}
-
-.ld-ink {
-    fill: none;
-    stroke: #1d3c9a;
-    stroke-width: 7;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-/* what the checker finds is ringed with a marker */
-.ld-ring {
-    fill: none;
-    stroke: #e06c00;
-    stroke-width: 7;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-dasharray: 1 2;
-    stroke-dashoffset: 1.02;
-    opacity: 0;
-    transition: opacity 160ms ease, stroke-dashoffset 0s 160ms;
-}
-
-.ld-ring.is-on {
-    stroke-dashoffset: 0;
-    opacity: 1;
-    transition: opacity 60ms linear, stroke-dashoffset 340ms var(--ld-ease-out);
-}
-
-.ld-empty {
-    fill: rgba(224, 108, 0, 0.08);
-    stroke: #e06c00;
-    stroke-width: 4;
-    stroke-dasharray: 11 10;
-    opacity: 0;
-    transition: opacity 160ms ease;
-}
-
-.ld-empty.is-on {
-    opacity: 1;
-    transition: opacity 200ms ease 220ms;
-}
-
-/* magnetic strips with something written on them */
-.ld-strip {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 0;
-    height: 0;
-    pointer-events: none;
-}
-
-.ld-strip > div {
-    position: absolute;
-    display: grid;
-    width: max-content;
-    font-size: max(10.5px, 2.5cqw);
-    font-weight: 700;
-    line-height: 1;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(1.14);
-    transition: opacity 120ms ease, transform 120ms ease;
-}
-
-.ld-strip--under > div {
-    top: calc(var(--mag) * 0.6 + 0.2em);
-}
-
-.ld-strip--right > div {
-    transform: translate(0, -50%) scale(1.14);
-    transform-origin: 0 50%;
-}
-
-.ld-strip--left > div {
-    transform: translate(-100%, -50%) scale(1.14);
-    transform-origin: 100% 50%;
-}
-
-.ld-strip.is-on > div {
-    opacity: 1;
-    transform: translate(-50%, -50%);
-    transition: opacity 90ms ease, transform 200ms var(--ld-ease-out);
-}
-
-.ld-strip--right.is-on > div {
-    transform: translate(0, -50%);
-}
-
-.ld-strip--left.is-on > div {
-    transform: translate(-100%, -50%);
-}
+/* ---------- the football projects beside the review screen ---------- */
 
 /* on a tall page the tools lie over the board's lower edge, so the keeper's strip goes beside him */
 .is-tall .is-keeper > div {
     top: 0;
     left: calc(var(--mag) * -1.34);
-}
-
-.ld-strip span {
-    grid-area: 1 / 1;
-    padding: 0.32em 0.5em 0.34em;
-    border-radius: 0.24em;
-    background: #f3f5f7;
-    box-shadow: 0 0.06em 0.1em rgba(16, 20, 30, 0.45), 0 0.2em 0.5em rgba(16, 20, 30, 0.22), inset 0 0.06em 0 rgba(255, 255, 255, 0.8);
-    color: #39414f;
-    text-align: center;
-}
-
-.ld-strip b {
-    margin-right: 0.36em;
-    font-weight: 800;
-    color: #11151d;
-}
-
-.ld-strip em {
-    font-style: normal;
-}
-
-/* a board as small as a sideways phone's has room for the change only, not for its odds */
-@container (max-width: 235px) {
-    .ld-strip em {
-        display: none;
-    }
-
-    .ld-strip b:has(+ em) {
-        margin-right: 0;
-    }
-}
-
-.ld-strip .is-none {
-    background: #dfe3e8;
-    font-weight: 600;
-    color: #5b6473;
-}
-
-.ld-strip .is-up {
-    background: #d5f2e0;
-    color: #0d6b3c;
-}
-
-.ld-strip .is-up b {
-    color: #07532c;
-}
-
-.ld-strip .is-hit,
-.ld-strip .is-green {
-    background: #14794a;
-    box-shadow: 0 0.06em 0.1em rgba(16, 20, 30, 0.45), 0 0.2em 0.5em rgba(16, 20, 30, 0.22);
-    color: #fff;
-}
-
-.ld-strip .is-hit b {
-    color: #fff;
-}
-
-.ld-strip .is-miss,
-.ld-strip .is-amber {
-    background: #ffe3c4;
-    color: #8c4100;
-}
-
-.ld-strip .is-miss b {
-    color: #7a3600;
-}
-
-.ld-strip .is-red {
-    background: #c92318;
-    box-shadow: 0 0.06em 0.1em rgba(16, 20, 30, 0.45), 0 0.2em 0.5em rgba(16, 20, 30, 0.22);
-    color: #fff;
-}
-
-/* turned over for the announcement: the front goes up out of sight, then the back comes round */
-.ld-strip--under span {
-    transition: transform 110ms ease-out 110ms;
-}
-
-.ld-strip--under span + span {
-    transform: rotateX(-90deg);
-    transition: transform 110ms ease-in;
-}
-
-.ld-strip--under.is-told span:not(:only-child) {
-    transform: rotateX(90deg);
-    transition: transform 110ms ease-in;
-}
-
-.ld-strip--under.is-told span + span:not(:only-child) {
-    transform: none;
-    transition: transform 160ms var(--ld-ease-out) 110ms;
-}
-
-/* a laser level's line, going over the record */
-.ld-laser {
-    position: absolute;
-    left: 0;
-    top: -1.6cqw;
-    z-index: 3;
-    width: 100%;
-    height: 3.2cqw;
-    background: linear-gradient(rgba(18, 200, 84, 0), rgba(18, 200, 84, 0.2) 34%, rgba(18, 200, 84, 0.34) 45%, #0fd257 46%, #c9ffdc 50%, #0fd257 54%, rgba(18, 200, 84, 0.34) 55%, rgba(18, 200, 84, 0.2) 66%, rgba(18, 200, 84, 0));
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 160ms ease;
-}
-
-.ld-laser.is-on {
-    opacity: 1;
-}
-
-/* the pen and the wiper lie beside the board */
-.ld-tools {
-    position: absolute;
-    left: calc(var(--ld-right, 80vw) + 22px);
-    top: 50%;
-    z-index: 3;
-    display: grid;
-    gap: 6px;
-    transform: translateY(-50%);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 200ms ease;
-}
-
-.ld-stop.is-here .ld-tools {
-    opacity: 1;
-    pointer-events: auto;
-}
-
-.ld-tools button {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    min-height: 44px;
-    padding: 0 14px;
-    border: 1px solid rgba(214, 224, 255, 0.18);
-    border-radius: 12px;
-    background: rgba(7, 10, 18, 0.72);
-    font: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    color: #dbe2ef;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: transform 160ms var(--ld-ease-out), background-color 160ms ease, color 160ms ease;
-}
-
-.ld-tools button:active {
-    transform: scale(0.97);
-}
-
-.ld-tools button:disabled {
-    opacity: 0.45;
-    cursor: default;
-}
-
-.ld-tools .is-on {
-    border-color: var(--ld-yellow);
-    background: var(--ld-yellow);
-    color: #14171f;
-}
-
-@media (hover: hover) and (pointer: fine) {
-    .ld-tools button:not(.is-on):not(:disabled):hover {
-        background: rgba(40, 50, 78, 0.9);
-        color: #fff;
-    }
-}
-
-/* no room for their names beside the board */
-@media (max-width: 1100px) {
-    .is-wide .ld-tools button {
-        justify-content: center;
-        width: 44px;
-        padding: 0;
-    }
-
-    .is-wide .ld-tools span {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-    }
 }
 
 /* the three football projects */
@@ -1719,55 +1274,6 @@ html.ld-page .app-container {
         background: rgba(214, 224, 255, 0.1);
         color: #fff;
     }
-}
-
-/* the three projects' words lie in one place, so the tabs above them never move */
-.ld-panels {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: inherit;
-    width: 100%;
-}
-
-.ld-panel {
-    display: flex;
-    grid-area: 1 / 1;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: inherit;
-    min-width: 0;
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 120ms ease, visibility 0s 120ms;
-}
-
-.ld-panel.is-on {
-    opacity: 1;
-    visibility: visible;
-    transition: opacity 200ms ease 70ms, visibility 0s;
-}
-
-.ld-live {
-    display: grid;
-    gap: 12px;
-    width: 100%;
-}
-
-/* the longest a text can get is laid out unseen under what it says now */
-.ld-longest {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-}
-
-.ld-longest > span,
-.ld-longest::after {
-    grid-area: 1 / 1;
-    min-width: 0;
-}
-
-.ld-longest::after {
-    content: attr(data-longest);
-    visibility: hidden;
 }
 
 /* its two lines are kept free, so the button below stays put */
@@ -1830,9 +1336,8 @@ html.ld-page .app-container {
     clip-path: path('M9 0a9 9 0 1 0 0 18A9 9 0 0 0 9 0ZM9 2.2a6.8 6.8 0 1 1 0 13.6A6.8 6.8 0 0 1 9 2.2Z');
 }
 
-/* the wide page has room for every check's own line */
-.ld-fault {
-    display: none;
+.ld-formation.is-waiting {
+    visibility: hidden;
 }
 
 .ld-formation {
@@ -1966,6 +1471,130 @@ html.ld-page .app-container {
 .ld-judge span.is-rear,
 .ld-judge span.is-pass {
     color: var(--ld-yellow);
+}
+
+/* what is wrong with the record, at what it is about */
+.ld-judge :is(.is-lead-scorer, .is-lead-agree, .is-lead-valid, .is-lead-match) {
+    stroke: #ff8a7d;
+}
+
+.ld-judge span:is(.is-scorer, .is-agree, .is-valid, .is-match) {
+    color: #ff9c90;
+}
+
+.ld-judge .is-plane {
+    fill: rgba(242, 194, 48, 0.24);
+    stroke: rgba(242, 194, 48, 0.7);
+}
+
+.ld-judge .is-goal-line {
+    stroke: var(--ld-yellow);
+    stroke-width: 4;
+}
+
+/* over every player's head: what was predicted for him, or what was announced. Pressed, it tells more beside the screen */
+.ld-men button {
+    position: absolute;
+    display: flex;
+    gap: 0.4em;
+    align-items: baseline;
+    margin-top: -0.7em;
+    padding: 4px 7px;
+    border: 0;
+    border-radius: 6px;
+    background: #070a12;
+    font: inherit;
+    font-size: max(12px, 1.5cqw);
+    line-height: 1.2;
+    color: #fff;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    translate: -50% -100%;
+    transition: transform 160ms var(--ld-ease-out), background-color 160ms ease;
+    animation: ld-judge 180ms ease 40ms backwards;
+}
+
+.ld-men button:active {
+    transform: scale(0.97);
+}
+
+.ld-men b {
+    font-weight: 700;
+}
+
+.ld-men-more {
+    font-size: 0.86em;
+    font-weight: 600;
+    color: #c3ccdb;
+}
+
+/* down to his head; and a finger's reach around it */
+.ld-men button::before {
+    content: '';
+    position: absolute;
+    left: calc(50% - 4px);
+    top: 100%;
+    border: 4px solid transparent;
+    border-top-color: #070a12;
+    border-bottom: 0;
+}
+
+.ld-men button::after {
+    content: '';
+    position: absolute;
+    inset: -8px -3px -10px;
+}
+
+.ld-men .is-up b {
+    color: var(--ld-yellow);
+}
+
+.ld-men .is-hit b,
+.ld-men .is-hit .ld-men-more {
+    color: #5fdc95;
+}
+
+.ld-men .is-miss b,
+.ld-men .is-miss .ld-men-more {
+    color: #ff9c90;
+}
+
+.ld-men .is-none b {
+    font-weight: 600;
+    color: #aab4c7;
+}
+
+.ld-men .is-on {
+    background: #24304c;
+    outline: 2px solid var(--ld-yellow);
+}
+
+.ld-men .is-on::before {
+    display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .ld-men button:hover {
+        background: #1b2438;
+    }
+}
+
+/* seen from the door */
+.ld-far {
+    pointer-events: none;
+}
+
+.ld-far video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 400ms ease;
+}
+
+.ld-far .is-on {
+    opacity: 1;
 }
 
 .ld-film-note {
@@ -2120,6 +1749,16 @@ html.ld-page .app-container {
     color: var(--ld-yellow);
 }
 
+/* the last moment is the end of the line: its name stays inside */
+.ld-desk .ld-desk-mark.is-end {
+    padding-right: 1px;
+    translate: calc(1px - 100%) 0;
+}
+
+.ld-desk .ld-desk-mark.is-end::after {
+    left: calc(100% - 2px);
+}
+
 .ld-desk-clock {
     grid-area: 3 / 3;
     display: grid;
@@ -2223,8 +1862,21 @@ html.ld-page .app-container {
 
     /* too small a picture for labels: the list beside it names the lines, in their colours */
     .ld-judge span,
-    .ld-judge .is-lead {
+    .ld-judge .is-lead,
+    .ld-men-more {
         display: none;
+    }
+
+    .ld-men button {
+        padding: 2px 5px;
+    }
+}
+
+/* the smallest phones */
+@container (max-width: 350px) {
+    .ld-men button {
+        padding: 1px 3px;
+        font-size: 11px;
     }
 }
 
@@ -2299,7 +1951,7 @@ html.ld-page .app-container {
         font-size: 44px;
     }
 
-    /* two lines at most: the board hangs right above them */
+    /* two lines at most: the review screen hangs right above them */
     .is-wide .ld-lede {
         font-size: 22px;
     }
@@ -2336,7 +1988,7 @@ html.ld-page .app-container {
 
     .is-wide .ld-words {
         top: calc(var(--ui-topbar-h) + 4px);
-        gap: 8px;
+        gap: 7px;
         width: max(17.5rem, min(30rem, calc(var(--ld-left, 50vw) - var(--ld-pad) - 28px)));
     }
 
@@ -2354,13 +2006,11 @@ html.ld-page .app-container {
     .is-wide .ld-hint,
     .is-wide .ld-more,
     .is-wide .ld-stop--telemetry .ld-small,
-    .is-wide .ld-stop--board .ld-words-title,
-    .is-wide .ld-stop--board .ld-words-text,
     .is-wide .ld-stop--review .ld-words-text {
         display: none;
     }
 
-    /* the words stay under the tactics board */
+    /* the words stay under the review screen */
     .is-wide .ld-stop--hero .ld-words {
         top: auto;
         bottom: var(--ld-nav);
@@ -2395,12 +2045,24 @@ html.ld-page .app-container {
         font-size: 12px;
     }
 
-    .is-wide .ld-live {
-        gap: 7px;
+    .is-wide .ld-stop--review .ld-words-title {
+        font-size: 20px;
     }
 
-    .is-wide .ld-checks {
-        gap: 2px;
+    .is-wide .ld-stop--review .ld-formation {
+        font-size: 13px;
+        line-height: 1.35;
+    }
+
+    /* only what is checked, beside the screen: the sentence above says what was found */
+    .is-wide .ld-stop--review .ld-checks {
+        grid-template-columns: repeat(2, auto);
+        justify-content: start;
+        gap: 4px 20px;
+    }
+
+    .is-wide .ld-stop--review .ld-checks span {
+        display: none;
     }
 
     .is-wide .ld-checks li {
@@ -2417,7 +2079,7 @@ html.ld-page .app-container {
     }
 
     .is-wide .ld-formation b {
-        font-size: 30px;
+        font-size: 26px;
     }
 
     .is-wide .ld-words .ld-btn {
@@ -2426,10 +2088,21 @@ html.ld-page .app-container {
         font-size: 14px;
     }
 
+    /* one row: a finger moves it where the names are longer than the words are wide */
+    .is-wide .ld-tabs {
+        flex-wrap: nowrap;
+        gap: 4px;
+        max-width: 100%;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
     .is-wide .ld-tabs button {
+        flex: none;
         min-height: 36px;
-        padding-inline: 10px;
-        font-size: 13px;
+        padding-inline: 7px;
+        font-size: 12px;
+        white-space: nowrap;
     }
 
     .is-wide .ld-steps {
@@ -2443,13 +2116,8 @@ html.ld-page .app-container {
         display: none;
     }
 
-    /* only the names of the conditions, beside the screen */
     .is-wide .ld-stop--review .ld-words {
         width: calc(var(--ld-left, 50vw) - var(--ld-pad) - 14px);
-    }
-
-    .is-wide .ld-stop--review .ld-checks span {
-        display: none;
     }
 
     .is-wide .ld-lede {
@@ -2637,54 +2305,6 @@ html.ld-page .app-container {
     font-size: 12px;
 }
 
-/* on a phone they lie on the board's own tray */
-.is-tall .ld-tools {
-    left: auto;
-    right: calc(100% - var(--ld-right, 80vw) + 4px);
-    top: calc(var(--ld-floor) - 45px);
-    grid-auto-flow: column;
-    gap: 4px;
-    transform: none;
-}
-
-.is-tall .ld-tools button {
-    justify-content: center;
-    width: 40px;
-    min-height: 36px;
-    padding: 0;
-    border-radius: 10px;
-    background: rgba(7, 10, 18, 0.88);
-}
-
-.is-tall .ld-tools button:not(.is-on) {
-    color: #f1f4fa;
-}
-
-.is-tall .ld-tools .is-on {
-    background: var(--ld-yellow);
-}
-
-.is-tall .ld-tools button::after {
-    content: '';
-    position: absolute;
-    top: -5px;
-    bottom: -5px;
-    width: 44px;
-}
-
-.is-tall .ld-tools button:disabled {
-    opacity: 1;
-    color: #6d778c;
-}
-
-.is-tall .ld-tools span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-}
-
 .is-tall .ld-tabs {
     flex-wrap: nowrap;
     width: 100%;
@@ -2697,14 +2317,11 @@ html.ld-page .app-container {
     font-size: 13px;
 }
 
-/* the chosen tab already names the project */
-.is-tall .ld-stop--board .ld-words-title,
-.is-tall .ld-stop--board .ld-words-text {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+/* below, out of the way of the players' labels: nothing else is in the picture's foot here */
+.is-tall .ld-film-note {
+    top: auto;
+    bottom: 0;
+    border-radius: 0 8px 0 0;
 }
 
 .is-tall .ld-judge path {
@@ -2713,6 +2330,21 @@ html.ld-page .app-container {
 
 .is-tall .ld-judge :is(.is-facing, .is-pass, .is-strike) {
     stroke-width: 2.5;
+}
+
+/* the names of the moments stand in front of the room's own desk here */
+.is-tall .ld-stop--review::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--ld-floor, 60%) - 12px) 0 0;
+    background: linear-gradient(180deg, rgba(4, 6, 11, 0) 0, rgba(4, 6, 11, 0.9) 18px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms ease;
+}
+
+.is-tall .ld-stop--review.is-here::before {
+    opacity: 1;
 }
 
 /* on a phone the review desk lies under its screen, where a thumb reaches it */
@@ -2800,10 +2432,6 @@ html.ld-page .app-container {
     clip-path: inset(50%);
 }
 
-.is-tall .ld-live {
-    gap: 7px;
-}
-
 .is-tall .ld-checks {
     gap: 3px;
 }
@@ -2818,11 +2446,6 @@ html.ld-page .app-container {
     width: 18px;
     margin: 0 -2px 0 0;
     scale: 0.8;
-}
-
-/* the buttons keep one place, whichever project is on */
-.is-tall .ld-panel .ld-actions {
-    margin-top: auto;
 }
 
 .is-tall .ld-checks span {
@@ -2863,19 +2486,10 @@ html.ld-page .app-container {
         height: 1px;
         clip-path: inset(50%);
     }
-
-    .is-tall .ld-fault {
-        display: block;
-        min-height: 1.4em;
-        font-size: 13px;
-        line-height: 1.4;
-        color: #c3ccdb;
-    }
 }
 
 @media (max-height: 760px) {
-    .is-tall .ld-words,
-    .is-tall .ld-live {
+    .is-tall .ld-words {
         gap: 6px;
     }
 
@@ -2895,8 +2509,7 @@ html.ld-page .app-container {
 }
 
 @media (max-height: 680px) {
-    .is-tall .ld-words,
-    .is-tall .ld-live {
+    .is-tall .ld-words {
         gap: 5px;
     }
 
@@ -3631,11 +3244,7 @@ html.ld-page .app-container {
 
     .ld-btn,
     .ld-need,
-    .ld-mag span,
-    .ld-steps button::before,
-    .ld-strip--under > div > span,
-    .ld-strip > div,
-    .ld-ring {
+    .ld-steps button::before {
         transition: none;
     }
 }

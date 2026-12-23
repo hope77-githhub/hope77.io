@@ -10,8 +10,7 @@ import { createWalk, shapeOf } from './walkEngine';
 import { LAST, LENGTH, STOPS, indexOf, placeAt, screensTo } from './stops';
 import HeroStop from './HeroStop';
 import TelemetryStop from './TelemetryStop';
-import BoardStop from './BoardStop';
-import ReviewStop from './ReviewStop';
+import ReviewStop, { WallScreen } from './ReviewStop';
 import VoiceStop from './VoiceStop';
 import LaptopStop from './LaptopStop';
 import WindowStop from './WindowStop';
@@ -24,16 +23,16 @@ const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home
 const REST_MS = 80;
 const LIFT_MS = 34;
 /** What the visitor can press in the first picture, and where it leads. */
-const LEADS_TO = { low: 'telemetry', high: 'telemetry', order: 'telemetry', board: 'board', review: 'review', voice: 'voice', laptop: 'laptop' };
+const LEADS_TO = { low: 'telemetry', high: 'telemetry', order: 'telemetry', review: 'review', voice: 'voice', laptop: 'laptop' };
 
 /**
  * The home page's walk: one room at night, beside the garage. Scrolling walks the camera from thing to
- * thing, and each of them works: the monitors show a lap, the tactics board's magnets move, the review
- * screen replays a move, the laptop counts. The last stop is the glass in front of the garage, where the
+ * thing, and each of them works: the monitors show a lap, the review screen on the wall replays three
+ * moments in 3D, the laptop counts. The last stop is the glass in front of the garage, where the
  * start lights lead inside.
  *
- * The room is a film of rendered pictures (see walkEngine). What is on its screens and on the board is
- * live, and stays where it hangs while the camera moves.
+ * The room is a film of rendered pictures (see walkEngine). What is on its screens is live, and stays
+ * where it hangs while the camera moves.
  */
 const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onOpenProject, onOpenRecord, startAt = 0, onStop }, ref) {
   const { t, lang } = useLanguage();
@@ -69,7 +68,7 @@ const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onOpenPro
     };
   }, [still]);
 
-  /** Puts an element on one of the room's surfaces: <div ref={surface('board', ...)} /> */
+  /** Puts an element on one of the room's surfaces: <div ref={surface('review', ...)} /> */
   const surface = useMemo(() => {
     const made = {};
     return (name, how) => {
@@ -364,8 +363,8 @@ const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onOpenPro
             width="1920"
             height="893"
             alt={t(
-              '밤의 분석실. 왼쪽 벽에 전술 보드, 가운데 책상에 모니터 세 대, 오른쪽에 노트북과 음성 분석 자리가 있고, 유리창 너머로 레이스카 #77이 선 개러지가 보입니다.',
-              'An analysis room at night: a tactics board on the left wall, three monitors on the desk, a laptop and a voice desk on the right, and through the glass a garage with race car #77.'
+              '밤의 분석실. 왼쪽 벽에 축구 장면을 돌려 보는 판독 화면, 가운데 책상에 모니터 세 대, 오른쪽에 노트북과 음성 분석 자리가 있고, 유리창 너머로 레이스카 #77이 선 개러지가 보입니다.',
+              'An analysis room at night: a review screen with a football scene on the left wall, three monitors on the desk, a laptop and a voice desk on the right, and through the glass a garage with race car #77.'
             )}
             fetchpriority="high"
           />
@@ -379,9 +378,9 @@ const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onOpenPro
         </h1>
 
         <div className="ld-stops" {...(game ? { inert: '' } : {})}>
+          {!still && <WallScreen here={here === 0 && !game} ready={ready} surface={surface} />}
           <HeroStop {...stop('hero')} pins={layout?.pins} width={layout?.w} onGo={(id) => goTo(indexOf(id))} onKick={still ? null : () => play('shoot')} />
           <TelemetryStop {...stop('telemetry')} surface={surface} still={still} onOpenProject={onOpenProject} />
-          <BoardStop {...stop('board')} surface={surface} still={still} onOpenProject={onOpenProject} />
           <ReviewStop {...stop('review')} surface={surface} tall={shape === 'tall'} still={still} onOpenProject={onOpenProject} />
           <VoiceStop {...stop('voice')} surface={surface} onOpenProject={onOpenProject} />
           <LaptopStop {...stop('laptop')} surface={surface} onOpenProject={onOpenProject} />
