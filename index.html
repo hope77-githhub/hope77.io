@@ -4,6 +4,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#070a12">
+    <!-- Black or white, before the first picture: the visitor's own choice, or black -->
+    <script>
+        (function () {
+            var theme = 'dark';
+            try { if (localStorage.getItem('hope77.theme') === 'light') theme = 'light'; } catch (e) {}
+            document.documentElement.dataset.theme = theme;
+        })();
+    </script>
+    <!-- The ground colour until the stylesheet is in, and the browser's own parts (scrollbars, fields) to match -->
+    <style>
+        html { color-scheme: dark; background: #070a12; }
+        html[data-theme='light'] { color-scheme: light; background: #f5f7fa; }
+    </style>
     <title>장자훈's Log (HOPE77) — Data Pipeline & Engineering Portfolio</title>
 
     <!-- Fonts: Orbit (names and titles), Pretendard (text), JetBrains Mono (consoles), Font Awesome (icons).
@@ -15,9 +28,9 @@
     <!-- Variable font split by character range: the browser downloads only the parts the page shows -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <script type="module" crossorigin src="/hope77.io/assets/index-By43mPjd.js"></script>
-  <link rel="stylesheet" crossorigin href="/hope77.io/assets/index-MSPfqfNf.css">
-  <script>(function(){var h=location.hash;if(h&&h!=='#/'&&h.indexOf('#/overview')!==0)return;var l=document.createElement('link');l.rel='modulepreload';l.href="/hope77.io/assets/garageEngine-wn3BEMPO.js";document.head.appendChild(l);})();</script>
+  <script type="module" crossorigin src="/hope77.io/assets/index-DR0u7xqU.js"></script>
+  <link rel="stylesheet" crossorigin href="/hope77.io/assets/index-Bhqxz-A4.css">
+  <script>(function(){var h=location.hash;if(h&&h!=='#/'&&h.indexOf('#/overview')!==0)return;var l=document.createElement('link');l.rel='modulepreload';l.href="/hope77.io/assets/garageEngine-D1bR_2O5.js";document.head.appendChild(l);})();</script>
 </head>
 <body>
     <div id="root"></div>
