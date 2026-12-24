@@ -4,18 +4,64 @@
    of the 2D overview.
    ========================================================================== */
 
-:root {
+/* the garage at night; the pit stop in front of it is a night scene in both versions of the site */
+:root,
+.cw-pit {
     --cw-bg: #060912;
+    --cw-strong: #fff;
     --cw-ink: #e8edf7;
     --cw-ink-2: #b9c3d6;
-    --cw-dim: #8792a8;
-    --cw-blue: #4d86ff;
-    --cw-blue-strong: #2f6bff;
+    --cw-dim: #a0abc0;
+    --cw-blue: #7ea7ff;
+    --cw-blue-strong: #2a62ec;
     --cw-amber: #ffb547;
-    --cw-red: #ff5a5f;
+    --cw-red: #ff7b7f;
     --cw-green: #2fd27f;
-    --cw-glass: rgba(10, 15, 28, 0.68);
+    --cw-glass: rgba(10, 15, 28, 0.8);
     --cw-line: rgba(140, 170, 255, 0.14);
+    --cw-over: 255, 255, 255;       /* what lies lightly over the glass: buttons, rows, the pressed part */
+    --cw-tag: rgba(9, 14, 28, 0.86);
+    --cw-tag-hover: rgba(20, 34, 72, 0.94);
+    --cw-tag-line: rgba(120, 160, 255, 0.3);
+    --cw-stem: rgba(220, 230, 255, 0.75);
+    --cw-top: rgba(6, 9, 18, 0.7);
+    --cw-shade: 8, 12, 22;
+    --cw-drop: rgba(0, 0, 0, 0.35);
+}
+
+.cw-pit {
+    --ui-text-2: #c9d2e0;
+    --ui-signal: #f8fafc;
+    --ui-signal-hover: #cfdcf2;
+    --ui-on-signal: #0f172a;
+    --focus-ring-color: #8dbbff;
+}
+
+/* and by day */
+[data-theme='light'] {
+    --cw-bg: #dfe5ec;
+    --cw-strong: #0c111b;
+    --cw-ink: #1b2331;
+    --cw-ink-2: #3a4558;
+    --cw-dim: #4d586c;
+    --cw-blue: #0a49d6;
+    --cw-blue-strong: #1f57e0;
+    --cw-amber: #8a5200;
+    --cw-red: #c2272d;
+    --cw-green: #08713f;
+    --cw-glass: rgba(252, 253, 255, 0.88);
+    --cw-line: rgba(22, 38, 78, 0.13);
+    --cw-over: 18, 32, 66;
+    --cw-tag: rgba(255, 255, 255, 0.97);
+    --cw-tag-hover: #fff;
+    --cw-tag-line: rgba(22, 38, 78, 0.2);
+    --cw-stem: rgba(28, 40, 70, 0.7);
+    --cw-top: rgba(250, 251, 253, 0.82);
+    --cw-shade: 236, 240, 246;
+    --cw-drop: rgba(30, 44, 80, 0.16);
+}
+
+:root {
     --cw-ease: var(--ease-smooth-out);
     --cw-gap: 20px;
 }
@@ -63,8 +109,8 @@ html.is-world body {
     pointer-events: none;
     /* daylight scene: only a soft shade behind the top bar and the bottom cards */
     background:
-        linear-gradient(to bottom, rgba(8, 12, 22, 0.42), transparent 16%),
-        linear-gradient(to top, rgba(8, 12, 22, 0.28), transparent 20%);
+        linear-gradient(to bottom, rgba(var(--cw-shade), 0.42), transparent 16%),
+        linear-gradient(to top, rgba(var(--cw-shade), 0.28), transparent 20%);
 }
 
 .cw-dim {
@@ -86,7 +132,7 @@ html.is-world body {
     border-radius: 18px;
     -webkit-backdrop-filter: blur(14px) saturate(140%);
     backdrop-filter: blur(14px) saturate(140%);
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+    box-shadow: 0 12px 40px var(--cw-drop);
 }
 
 /* --------------------------------------------------------------------------
@@ -136,9 +182,9 @@ html.is-world body {
     gap: 8px;
     min-height: 40px;
     padding: 0 18px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(var(--cw-over), 0.1);
     border-radius: 20px;
-    background: rgba(255, 255, 255, 0.06);
+    background: rgba(var(--cw-over), 0.06);
     color: var(--cw-ink);
     font: 600 14px/1 var(--font-sans);
     cursor: pointer;
@@ -160,7 +206,7 @@ html.is-world body {
 
 @media (hover: hover) and (pointer: fine) {
     .cw-btn:hover {
-        background: rgba(255, 255, 255, 0.11);
+        background: rgba(var(--cw-over), 0.11);
     }
 
     .cw-btn--primary:hover {
@@ -193,12 +239,12 @@ html.is-world body {
 
 @media (hover: hover) and (pointer: fine) {
     .cw-chip:hover {
-        color: #fff;
-        background: rgba(30, 40, 66, 0.85);
+        color: var(--cw-strong);
+        background: var(--cw-tag-hover);
     }
 
     .cw-chip.is-on:hover {
-        background: #4a7fff;
+        background: #3a70f2;
     }
 }
 
@@ -208,9 +254,9 @@ html.is-world body {
     width: 34px;
     height: 34px;
     flex: none;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(var(--cw-over), 0.08);
     border-radius: 10px;
-    background: rgba(255, 255, 255, 0.05);
+    background: rgba(var(--cw-over), 0.05);
     color: var(--cw-ink-2);
     cursor: pointer;
     transition: background-color 160ms ease-out, color 160ms ease-out, transform 160ms var(--cw-ease);
@@ -218,8 +264,8 @@ html.is-world body {
 
 @media (hover: hover) and (pointer: fine) {
     .cw-icon-btn:hover {
-        background: rgba(255, 255, 255, 0.12);
-        color: #fff;
+        background: rgba(var(--cw-over), 0.12);
+        color: var(--cw-strong);
     }
 }
 
@@ -271,8 +317,8 @@ html.is-world body {
 
 /* hovering the thing in the room lights up its name here too */
 .cw-section.is-hover:not(.is-on) {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.08);
+    color: var(--cw-strong);
+    background: rgba(var(--cw-over), 0.08);
 }
 
 .cw-section.is-on {
@@ -280,9 +326,12 @@ html.is-world body {
     color: #fff;
 }
 
-.cw-section.is-on i,
-.cw-section.is-hover i {
+.cw-section.is-on i {
     color: #fff;
+}
+
+.cw-section.is-hover:not(.is-on) i {
+    color: var(--cw-strong);
 }
 
 .cw-section:active {
@@ -291,12 +340,12 @@ html.is-world body {
 
 @media (hover: hover) and (pointer: fine) {
     .cw-section:not(.is-on):hover {
-        color: #fff;
-        background: rgba(255, 255, 255, 0.08);
+        color: var(--cw-strong);
+        background: rgba(var(--cw-over), 0.08);
     }
 
     .cw-section:not(.is-on):hover i {
-        color: #fff;
+        color: var(--cw-strong);
     }
 }
 
@@ -307,13 +356,13 @@ html.is-world body {
     height: 18px;
     padding: 0 5px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(var(--cw-over), 0.1);
     font-size: 11px;
     font-weight: 700;
 }
 
 .cw-section.is-on .cw-section-count {
-    background: rgba(255, 255, 255, 0.22);
+    background: rgba(4, 14, 48, 0.32);
 }
 
 /* --------------------------------------------------------------------------
@@ -335,7 +384,7 @@ html.is-world body {
     font-weight: 700;
     line-height: 1.35;
     letter-spacing: -0.01em;
-    color: #fff;
+    color: var(--cw-strong);
     word-break: keep-all;
 }
 
@@ -407,7 +456,6 @@ html.is-world body {
 
 .cw-fan {
     font-size: 11.5px;
-    opacity: 0.8;
 }
 
 /* --------------------------------------------------------------------------
@@ -447,8 +495,8 @@ html.is-world body {
 
 /* quieter than the sections bar: this only turns the camera, it does not open anything */
 .cw-seg-btn.is-on {
-    background: rgba(255, 255, 255, 0.16);
-    color: #fff;
+    background: rgba(var(--cw-over), 0.16);
+    color: var(--cw-strong);
 }
 
 .cw-seg-btn:active {
@@ -457,8 +505,8 @@ html.is-world body {
 
 @media (hover: hover) and (pointer: fine) {
     .cw-seg-btn:not(.is-on):hover {
-        color: #fff;
-        background: rgba(255, 255, 255, 0.08);
+        color: var(--cw-strong);
+        background: rgba(var(--cw-over), 0.08);
     }
 }
 
@@ -529,7 +577,7 @@ html.is-world body {
     font-weight: 700;
     line-height: 1;
     text-align: right;
-    color: #fff;
+    color: var(--cw-strong);
     font-variant-numeric: tabular-nums;
 }
 
@@ -546,7 +594,7 @@ html.is-world body {
     bottom: 3px;
     height: 2px;
     border-radius: 1px;
-    background: rgba(255, 255, 255, 0.06);
+    background: rgba(var(--cw-over), 0.06);
     overflow: hidden;
 }
 
@@ -599,8 +647,8 @@ html.is-world body {
     bottom: 0;
     width: 1px;
     height: calc(10px + var(--lift, 0px));
-    background: rgba(220, 230, 255, 0.75);
-    box-shadow: 0 0 0 0.5px rgba(8, 12, 22, 0.35);
+    background: var(--cw-stem);
+    box-shadow: 0 0 0 0.5px rgba(var(--cw-shade), 0.35);
     opacity: var(--fade, 1);
 }
 
@@ -614,9 +662,9 @@ html.is-world body {
     align-items: center;
     gap: 8px;
     padding: 5px 12px 5px 5px;
-    border: 1px solid rgba(120, 160, 255, 0.3);
+    border: 1px solid var(--cw-tag-line);
     border-radius: 999px;
-    background: rgba(9, 14, 28, 0.8);
+    background: var(--cw-tag);
     -webkit-backdrop-filter: blur(6px);
     backdrop-filter: blur(6px);
     color: var(--cw-ink);
@@ -631,13 +679,14 @@ html.is-world body {
 .cw-tag.is-hover,
 .cw-tag.is-active {
     opacity: 1;
-    border-color: rgba(255, 255, 255, 0.7);
-    background: rgba(20, 34, 72, 0.92);
+    border-color: rgba(var(--cw-over), 0.7);
+    background: var(--cw-tag-hover);
 }
 
 .cw-tag.is-active {
     background: var(--cw-blue-strong);
     border-color: transparent;
+    color: #fff;
 }
 
 .cw-tag-num,
@@ -662,9 +711,14 @@ html.is-world body {
 }
 
 .cw-tag-icon {
-    background: rgba(255, 255, 255, 0.08);
+    background: rgba(var(--cw-over), 0.08);
     color: var(--cw-blue);
     font-size: 11px;
+}
+
+.cw-tag.is-active .cw-tag-icon {
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
 }
 
 .cw-tag-text {
@@ -703,7 +757,7 @@ html.is-world body {
     padding: 4px 9px;
     font: 700 11.5px/1 var(--font-mono);
     letter-spacing: 0.04em;
-    border-color: rgba(255, 255, 255, 0.35);
+    border-color: rgba(var(--cw-over), 0.35);
 }
 
 .cw-pin--driver::before {
@@ -1179,7 +1233,12 @@ html.is-world body {
     position: fixed;
     left: 0;
     right: 0;
-    background: linear-gradient(rgba(7, 10, 18, 0.72), transparent);
+    background: linear-gradient(var(--cw-top), transparent);
+}
+
+/* the name is dark here, and the pit stop's film behind it is a night scene */
+[data-theme='light'] .ui-topbar--world {
+    background: linear-gradient(var(--cw-top) 62%, transparent);
 }
 
 /* --------------------------------------------------------------------------
@@ -1465,9 +1524,9 @@ html.is-world body {
     gap: 8px;
     height: 32px;
     padding: 0 12px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(var(--cw-over), 0.1);
     border-radius: 10px;
-    background: rgba(255, 255, 255, 0.06);
+    background: rgba(var(--cw-over), 0.06);
     color: var(--cw-ink);
     font: 600 13px/1 var(--font-sans);
     cursor: pointer;
@@ -1488,11 +1547,13 @@ html.is-world body {
     margin: 0;
     padding: 0;
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     gap: 8px;
 }
 
 .cw-dock-list li {
+    --tone-ink: var(--tone); /* the project's own colour, as words */
     animation: cw-rise 320ms var(--cw-ease) both;
     animation-delay: calc(var(--i) * var(--duration-stagger) + 60ms);
 }
@@ -1507,9 +1568,9 @@ html.is-world body {
     align-items: start;
     gap: 4px 10px;
     padding: 13px 12px 12px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(var(--cw-over), 0.08);
     border-radius: 14px;
-    background: rgba(255, 255, 255, 0.04);
+    background: rgba(var(--cw-over), 0.04);
     color: var(--cw-ink);
     font: inherit;
     text-align: left;
@@ -1531,7 +1592,7 @@ html.is-world body {
 
 .cw-dock-num {
     font: 700 13px/1.35 var(--font-mono);
-    color: var(--tone);
+    color: var(--tone-ink);
 }
 
 .cw-dock-text {
@@ -1549,16 +1610,15 @@ html.is-world body {
     font-size: 14px;
     font-weight: 700;
     line-height: 1.35;
-    color: #fff;
+    color: var(--cw-strong);
     word-break: keep-all;
 }
 
 .cw-dock-meta {
     overflow: hidden;
     font-size: 11.5px;
+    line-height: 1.35;
     color: var(--cw-dim);
-    white-space: nowrap;
-    text-overflow: ellipsis;
 }
 
 .cw-dock-go {
@@ -1566,7 +1626,7 @@ html.is-world body {
     right: 12px;
     bottom: 12px;
     font-size: 12px;
-    color: var(--tone);
+    color: var(--tone-ink);
     opacity: 0;
     transform: translateX(-4px);
     transition: opacity 160ms ease-out, transform 160ms var(--cw-ease);
@@ -1578,7 +1638,7 @@ html.is-world body {
 
 .cw-dock-item.is-hover,
 .cw-dock-item:focus-visible {
-    background: rgba(255, 255, 255, 0.09);
+    background: rgba(var(--cw-over), 0.09);
     border-color: color-mix(in srgb, var(--tone) 60%, transparent);
 }
 
@@ -1594,30 +1654,53 @@ html.is-world body {
 
 @media (hover: hover) and (pointer: fine) {
     .cw-dock-back:hover {
-        background: rgba(255, 255, 255, 0.12);
+        background: rgba(var(--cw-over), 0.12);
     }
 }
 
 /* inside a screen: the same picture, then the project under it */
 .cw-dive {
+    --cw-paper: #090d15;
+    --cw-key: #182030;
+    --cw-key-hover: #233047;
+    --cw-mark: #56627a;
+    --tone-ink: var(--tone);        /* the project's own colour, as words */
     --cx-ink: #f1f4f9;
     --cx-body: #c3cbd8;
-    --cx-soft: #8794a8;
-    --cx-line: rgba(255, 255, 255, 0.08);
-    --cx-sub: rgba(255, 255, 255, 0.05);
-    --ui-fill: rgba(255, 255, 255, 0.08);
+    --cx-soft: #a0abbd;
+    --cx-line: rgba(var(--cw-over), 0.08);
+    --cx-sub: rgba(var(--cw-over), 0.05);
+    --ui-fill: rgba(var(--cw-over), 0.08);
     --ui-text-2: #c3cbd8;
-    --ui-card: rgba(255, 255, 255, 0.08);
+    --ui-card: rgba(var(--cw-over), 0.08);
     --ui-primary: var(--tone);
-    --c: var(--tone);
+    --c: var(--tone-ink);
     position: fixed;
     inset: 0;
     z-index: 1000;
-    background: #090d15;
+    background: var(--cw-paper);
     color: var(--cw-ink);
     font-family: var(--font-sans);
     opacity: 1;
     transition: opacity 180ms ease-out;
+}
+
+[data-theme='light'] .cw-dock-list li {
+    --tone-ink: color-mix(in srgb, var(--tone) 42%, #0a1326);
+}
+
+[data-theme='light'] .cw-dive {
+    --cw-paper: #f3f5f8;
+    --cw-key: #fff;
+    --cw-key-hover: #e8ecf2;
+    --cw-mark: #aeb7c3;
+    --cw-sheet: #fff;
+    --tone-ink: color-mix(in srgb, var(--tone) 42%, #0a1326);
+    --cx-ink: #161b22;
+    --cx-body: #343c48;
+    --cx-soft: #596271;
+    --ui-text-2: #3f4856;
+    --ui-card: #fff;
 }
 
 /* it takes over from the 3D screen by fading in at the same size, and hands back the same way */
@@ -1675,7 +1758,7 @@ html.is-world body {
     align-items: center;
     gap: 12px;
     padding: 12px max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left));
-    background: linear-gradient(rgba(9, 13, 21, 0.97) 62%, rgba(9, 13, 21, 0));
+    background: linear-gradient(color-mix(in srgb, var(--cw-paper) 97%, transparent) 62%, color-mix(in srgb, var(--cw-paper) 0%, transparent));
     pointer-events: none;
     transition: opacity 240ms ease-out 480ms;
 }
@@ -1697,10 +1780,10 @@ html.is-world body {
     gap: 8px;
     height: 38px;
     padding: 0 14px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(var(--cw-over), 0.12);
     border-radius: 12px;
-    background: #182030;
-    color: #fff;
+    background: var(--cw-key);
+    color: var(--cw-strong);
     font: 600 13.5px/1 var(--font-sans);
     cursor: pointer;
     transition: background-color 160ms ease-out, transform 160ms var(--cw-ease);
@@ -1713,7 +1796,7 @@ html.is-world body {
 .cw-dive-crumb {
     font: 700 12px/1 var(--font-mono);
     letter-spacing: 0.12em;
-    color: var(--tone);
+    color: var(--tone-ink);
 }
 
 .cw-dive-steps {
@@ -1725,8 +1808,8 @@ html.is-world body {
 .cw-dive-steps .cw-icon-btn {
     width: 38px;
     height: 38px;
-    border-color: rgba(255, 255, 255, 0.12);
-    background: #182030;
+    border-color: rgba(var(--cw-over), 0.12);
+    background: var(--cw-key);
 }
 
 .cw-dive-body {
@@ -1757,7 +1840,7 @@ html.is-world body {
 .cw-dive-chip {
     padding: 3px 10px;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.06);
+    background: rgba(var(--cw-over), 0.06);
     font-size: 12px;
     font-weight: 600;
     color: var(--cw-ink-2);
@@ -1770,7 +1853,7 @@ html.is-world body {
     font-weight: 400;
     line-height: 1.3;
     word-spacing: -0.22em;
-    color: #fff;
+    color: var(--cw-strong);
     word-break: keep-all;
     text-wrap: balance;
 }
@@ -1812,26 +1895,26 @@ html.is-world body {
 .cw-dive-tag {
     padding: 4px 10px;
     border-radius: 8px;
-    background: rgba(255, 255, 255, 0.06);
+    background: rgba(var(--cw-over), 0.06);
     font-size: 13px;
     font-weight: 600;
     color: var(--cw-ink);
 }
 
 .cw-dive-tag--data {
-    background: rgba(63, 207, 142, 0.1);
-    color: #8fe3bb;
+    background: var(--ui-green-bg);
+    color: var(--ui-green-fg);
 }
 
 .cw-dive .cx-story {
     padding: 0 32px;
-    border: 1px solid rgba(255, 255, 255, 0.06);
-    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(var(--cw-over), 0.06);
+    background: var(--cw-sheet, rgba(var(--cw-over), 0.035));
     box-shadow: none;
 }
 
 .cw-dive .md-strong {
-    color: #fff;
+    color: var(--cw-strong);
 }
 
 .cw-dive-foot {
@@ -1861,10 +1944,10 @@ html.is-world body {
     flex-direction: column;
     gap: 6px;
     padding: 14px 16px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(var(--cw-over), 0.08);
     border-radius: 14px;
-    background: rgba(255, 255, 255, 0.04);
-    color: #fff;
+    background: rgba(var(--cw-over), 0.04);
+    color: var(--cw-strong);
     font: inherit;
     text-align: left;
     cursor: pointer;
@@ -1893,12 +1976,12 @@ html.is-world body {
 
 @media (hover: hover) and (pointer: fine) {
     .cw-dive-page:hover {
-        background: rgba(255, 255, 255, 0.11);
+        background: rgba(var(--cw-over), 0.11);
     }
 
     .cw-dive-back:hover,
     .cw-dive-steps .cw-icon-btn:hover {
-        background: #233047;
+        background: var(--cw-key-hover);
     }
 
     .cw-dive-full:hover {
@@ -1924,13 +2007,19 @@ html.is-world body {
     }
 
     .cw-dock-list {
+        grid-auto-flow: row;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 6px;
     }
 
+    .cw-dock-list li:last-child:nth-child(odd) {
+        grid-column: 1 / -1;
+    }
+
     .cw-dock-item {
-        min-height: 62px;
-        padding: 10px;
+        min-height: 48px;
+        align-items: center;
+        padding: 8px 10px;
     }
 
     .cw-dock-meta {
@@ -2036,15 +2125,15 @@ html.is-world body {
     font: 600 13px/1.2 var(--font-sans);
     text-decoration: underline;
     text-underline-offset: 3px;
-    text-decoration-color: rgba(185, 195, 214, 0.4);
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
     cursor: pointer;
     transition: color 160ms ease-out, background-color 160ms ease-out;
 }
 
 @media (hover: hover) and (pointer: fine) {
     .cw-loading-2d:hover {
-        color: #fff;
-        background: rgba(255, 255, 255, 0.06);
+        color: var(--cw-strong);
+        background: rgba(var(--cw-over), 0.06);
     }
 }
 

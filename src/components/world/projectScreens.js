@@ -26,7 +26,8 @@ const TONES = {
   'log-entry-f1': '#ff5a4e',
   'log-entry-fco-liveboost': '#2fc4ff',
   'log-entry-fco-trait': '#f2c230',
-  'log-entry-neis': '#3fcf8e'
+  'log-entry-neis': '#3fcf8e',
+  'log-entry-skill-collection': '#f28fc0'
 };
 /** The colour each project's screen is drawn in. */
 export const toneOf = (id) => TONES[id] || '#4d8bff';
@@ -1101,6 +1102,133 @@ function dupes(g, w, h, t, { T, F, tone }) {
   label(g, F, T('서버로 보내지 않음', 'Never leaves the browser'), CX + 14, 414, SOFT, 12, 600);
 }
 
+// ------------------------------------------------------------------ 7. Skill Collection
+// The site in small: a galaxy for every collection of skills, a request typed in at the bottom, and a line
+// that runs to the galaxy its skill came from.
+const SKY = { x: 14, y: 14, w: 532, h: 318 };
+const GALAXIES = [
+  { x: 0.13, y: 0.43, color: '#7FB2FF', ko: 'Superpowers', en: 'Superpowers' },
+  { x: 0.87, y: 0.44, color: '#FF9C8A' },
+  { x: 0.5, y: 0.81, color: '#8FE3D0', ko: 'transitions.dev', en: 'transitions.dev' },
+  { x: 0.31, y: 0.21, color: '#FFC06B' },
+  { x: 0.69, y: 0.21, color: '#C5E384' },
+  { x: 0.31, y: 0.67, color: '#F2A7C8' },
+  { x: 0.5, y: 0.44, color: '#F0C9A0', ko: 'Claude 앱 기본', en: 'Claude app' },
+  { x: 0.69, y: 0.66, color: '#B9A6FF' }
+].map((s, k) => {
+  // two arms winding out, more loosely strewn towards the rim
+  const dots = [];
+  for (let i = 0; i < 130; i++) {
+    const u = Math.pow((i + 0.5) / 130, 0.8);
+    dots.push({ r: 6 + u * 50 + (hash(i, k, 1) - 0.5) * 13 * u, a: (i % 2) * Math.PI + u * 4.4 + (hash(i, k, 2) - 0.5) * 0.7 * u, px: 1.1 + hash(i, k, 3) * 1.7, light: hash(i, k, 4) > 0.62 });
+  }
+  return { ...s, cx: SKY.x + s.x * SKY.w, cy: SKY.y + s.y * SKY.h, dots, tilt: (hash(k, 7) - 0.5) * 0.9, spin: 0.1 + hash(k, 8) * 0.07 };
+});
+const STARS = Array.from({ length: 120 }, (_, i) => [SKY.x + hash(i, 1) * SKY.w, SKY.y + hash(i, 2) * SKY.h, 0.5 + hash(i, 3) * 0.9, 0.25 + hash(i, 4) * 0.5]);
+const REQUESTS = [
+  { at: 0, ko: '에러가 나는데 원인을 모르겠어', en: 'I get an error and do not know why', skillKo: '원인부터 찾는 디버깅', skillEn: 'Systematic debugging' },
+  { at: 6, ko: 'PDF 여러 개를 합치고 싶어', en: 'I want to merge several PDFs', skillKo: 'PDF 다루기', skillEn: 'Working with PDFs' },
+  { at: 2, ko: '모달이 부드럽게 열리게 해줘', en: 'Make the modal open smoothly', skillKo: '화면 애니메이션', skillEn: 'Interface motion' }
+];
+
+function universe(g, w, h, t, { T, F }) {
+  const LOOP = 6.4;
+  const ask = REQUESTS[Math.floor(mod(t / LOOP, REQUESTS.length))];
+  const u = mod(t, LOOP);
+  const out = 1 - smooth(LOOP - 0.5, LOOP, u);
+  const goal = GALAXIES[ask.at];
+  const fly = easeOut((u - 2.2) / 0.9); // the request on its way up
+  const lit = smooth(2.75, 3.15, u) * out;
+
+  rrect(g, SKY.x, SKY.y, SKY.w, SKY.h, 12);
+  g.fillStyle = '#04060b';
+  g.fill();
+  for (const [x, y, px, a] of STARS) {
+    g.fillStyle = `rgba(214,224,255,${a})`;
+    g.fillRect(x, y, px, px);
+  }
+  for (const s of GALAXIES) {
+    const on = s === goal;
+    g.globalAlpha = 1 - (on ? 0 : 0.62 * lit);
+    g.save();
+    g.translate(s.cx, s.cy);
+    g.rotate(s.tilt);
+    g.scale(1, 0.66);
+    const core = g.createRadialGradient(0, 0, 0, 0, 0, 54);
+    core.addColorStop(0, 'rgba(255,246,228,1)');
+    core.addColorStop(0.12, 'rgba(255,234,196,0.85)');
+    core.addColorStop(0.32, alpha(s.color, 0.3));
+    core.addColorStop(1, alpha(s.color, 0));
+    g.fillStyle = core;
+    g.beginPath();
+    g.arc(0, 0, 54, 0, Math.PI * 2);
+    g.fill();
+    g.rotate(t * s.spin);
+    for (const d of s.dots) {
+      g.fillStyle = d.light ? '#f6f3ee' : s.color;
+      g.fillRect(Math.cos(d.a) * d.r - d.px / 2, Math.sin(d.a) * d.r - d.px / 2, d.px, d.px * 1.35);
+    }
+    g.restore();
+  }
+  g.globalAlpha = 1;
+
+  // the request flies from the field to its galaxy, and a ring closes around it
+  const from = { x: 60, y: 404 };
+  const bend = { x: (from.x + goal.cx) / 2 - 70, y: Math.min(from.y, goal.cy) - 10 };
+  const along = (k) => [(1 - k) * (1 - k) * from.x + 2 * k * (1 - k) * bend.x + k * k * goal.cx, (1 - k) * (1 - k) * from.y + 2 * k * (1 - k) * bend.y + k * k * goal.cy];
+  if (u > 2.2 && u < 3.2) {
+    for (let k = 0; k < 14; k++) {
+      const v = fly - k * 0.022;
+      if (v <= 0) break;
+      const [x, y] = along(v);
+      g.fillStyle = alpha(goal.color, (1 - k / 14) * (1 - smooth(2.95, 3.2, u)));
+      g.beginPath();
+      g.arc(x, y, 4.2 - k * 0.24, 0, Math.PI * 2);
+      g.fill();
+    }
+  }
+  if (lit > 0) {
+    g.strokeStyle = alpha(goal.color, lit);
+    g.lineWidth = 2.5;
+    g.beginPath();
+    g.arc(goal.cx, goal.cy, 55 + (1 - smooth(2.75, 3.15, u)) * 10, 0, Math.PI * 2);
+    g.stroke();
+    g.globalAlpha = lit;
+    label(g, F, T('찾은 스킬', 'Skill found'), 22, 358, SOFT, 14, 600);
+    g.font = F(600, 14);
+    const lead = g.measureText(T('찾은 스킬', 'Skill found')).width;
+    label(g, F, T(ask.skillKo, ask.skillEn), 34 + lead, 358, goal.color, 20, 800);
+    g.textAlign = 'right';
+    label(g, F, T(goal.ko, goal.en), w - 22, 358, SOFT, 14, 600);
+    g.textAlign = 'left';
+    g.globalAlpha = 1;
+  }
+
+  // the field, with the request being typed
+  rrect(g, 14, 382, w - 28, 62, 31);
+  g.fillStyle = '#141925';
+  g.fill();
+  g.strokeStyle = u < 2.3 ? '#5f8dff' : 'rgba(214,224,255,0.26)';
+  g.lineWidth = 2;
+  g.stroke();
+  const chars = Array.from(T(ask.ko, ask.en));
+  const typed = chars.slice(0, Math.floor(clamp((u - 0.25) / 1.7, 0, 1) * chars.length)).join('');
+  g.globalAlpha = out;
+  label(g, F, typed, 40, 414, INK, 19, 600);
+  g.font = F(600, 19);
+  if (u < 2.3 && Math.floor(t * 2.4) % 2 === 0) {
+    g.fillStyle = INK;
+    g.fillRect(43 + g.measureText(typed).width, 403, 2, 22);
+  }
+  g.globalAlpha = 1;
+  rrect(g, w - 138, 391, 114, 44, 22);
+  g.fillStyle = u > 2.05 && u < 2.3 ? '#cdd6e6' : '#f1f4f9';
+  g.fill();
+  g.textAlign = 'center';
+  label(g, F, T('스킬 찾기', 'Find a skill'), w - 81, 414, '#0d1420', 15, 800);
+  g.textAlign = 'left';
+}
+
 // ------------------------------------------------------------------ fallback
 function generic(g, w, h, t, { tone }) {
   for (let k = 0; k < 12; k++) {
@@ -1117,5 +1245,6 @@ const SCENES = {
   'log-entry-f1': radio,
   'log-entry-fco-liveboost': load,
   'log-entry-fco-trait': trait,
-  'log-entry-neis': dupes
+  'log-entry-neis': dupes,
+  'log-entry-skill-collection': universe
 };

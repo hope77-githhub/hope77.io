@@ -7,7 +7,7 @@ const PINS = [
   { id: 'board', ko: '전술 보드', en: 'Tactics board', subKo: '축구 프로젝트 3개', subEn: 'Football projects' },
   { id: 'telemetry', ko: '텔레메트리', en: 'Telemetry', subKo: 'F1 무전 도구', subEn: 'F1 radio tool' },
   { id: 'window', ko: '개러지', en: 'Garage', subKo: '3D로 들어가기', subEn: 'Go inside in 3D' },
-  { id: 'laptop', ko: '생기부 도구', en: 'School record tool', subKo: '글자 수 계산기', subEn: 'A length counter' },
+  { id: 'laptop', ko: '생기부 도구', en: 'School record tool', subKo: '글자 수 계산과 스킬 찾기', subEn: 'A byte counter and a skill search' },
   { id: 'voice', ko: 'Team Communication', en: 'Team Communication', subKo: 'LoL 대화 연구', subEn: 'A LoL talk study' }
 ];
 

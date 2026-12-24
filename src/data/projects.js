@@ -3,6 +3,7 @@ import { MILESTONES_DATA } from './milestonesData';
 import f1Cover from '../assets/images/f1/demo_poster_shanghai.webp';
 import boostLabCover from '../assets/images/boostlab/boostlab-icon.png';
 import traitCover from '../assets/images/fco-trait/01_icon_heel_impact.png';
+import skillsCover from '../assets/images/skills/cover.webp';
 
 /**
  * Project order (set by Jahoon) — the single source for every list on the
@@ -14,6 +15,7 @@ import traitCover from '../assets/images/fco-trait/01_icon_heel_impact.png';
  *   4. BoostLab           — 5-tab fan service, load-tested, launch-ready
  *   5. New trait proposal — own game-design idea, Nexon contest winner
  *   6. NEIS counter       — small, finished utility
+ *   7. Skill Collection   — local 3D site for the installed Claude skills (the newest, added at the end)
  */
 export const PROJECT_ORDER = [
   'log-entry-com-study',
@@ -21,7 +23,8 @@ export const PROJECT_ORDER = [
   'log-entry-f1',
   'log-entry-fco-liveboost',
   'log-entry-fco-trait',
-  'log-entry-neis'
+  'log-entry-neis',
+  'log-entry-skill-collection'
 ];
 
 // Card-level extras for the overview (one headline number + a cover)
@@ -73,20 +76,30 @@ const CARD_EXTRAS = {
     statUnitEn: 's',
     statLabelKo: '수백 행 엑셀 중복 문장 확인 (이전 1시간+)',
     statLabelEn: 'to check a large sheet for duplicates (was 1 h+)'
+  },
+  'log-entry-skill-collection': {
+    cover: { type: 'image', src: skillsCover, fit: 'cover', tone: 'violet' },
+    statValue: '74',
+    statUnitKo: '개 스킬',
+    statUnitEn: 'skills',
+    statLabelKo: '한국어 설명과 함께 한곳에 정리',
+    statLabelEn: 'described in one place, found by a sentence'
   }
 };
 
-// Each project keeps one colour everywhere: menu, list, preview and its own page
+// Each project keeps one colour everywhere: menu, list, preview and its own page. The black and the white
+// version of the site each have their own shade of it (ui.css).
 const COLORS = {
-  'log-entry-com-study': '#b69cff',
-  'entry-data-quality-guard': '#6faaff',
-  'log-entry-f1': '#ff7466',
-  'log-entry-fco-liveboost': '#5fd6a0',
-  'log-entry-fco-trait': '#f2c230',
-  'log-entry-neis': '#f49ac8'
+  'log-entry-com-study': 'var(--p-research)',
+  'entry-data-quality-guard': 'var(--p-quality)',
+  'log-entry-f1': 'var(--p-f125)',
+  'log-entry-fco-liveboost': 'var(--p-boost)',
+  'log-entry-fco-trait': 'var(--p-trait)',
+  'log-entry-neis': 'var(--p-neis)',
+  'log-entry-skill-collection': 'var(--p-skills)'
 };
 
-export const projectColor = (id) => COLORS[id] || '#8dbbff';
+export const projectColor = (id) => COLORS[id] || 'var(--ui-primary)';
 
 const shotOf = (cs) => {
   for (const section of cs.sections || []) {
@@ -137,7 +150,7 @@ export const PROJECT_CARDS = ORDERED_CASE_STUDIES.map((cs, idx) => {
 export const PROJECT_WORLDS = {
   race: ['log-entry-f1'],
   football: ['log-entry-fco-liveboost', 'log-entry-fco-trait', 'entry-data-quality-guard'],
-  tools: ['log-entry-com-study', 'log-entry-neis']
+  tools: ['log-entry-com-study', 'log-entry-neis', 'log-entry-skill-collection']
 };
 
 export const projectCard = (id) => PROJECT_CARDS.find((p) => p.id === id);

@@ -258,6 +258,7 @@ export default function LogStreamOverlay({ isOpen, onClose }) {
               <button
                 type="button"
                 className="btn-term-race-start"
+                aria-label="Race Start"
                 onClick={handleProceedToLogin}
                 title="Race Start (Enter)"
               >
@@ -339,7 +340,7 @@ export default function LogStreamOverlay({ isOpen, onClose }) {
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', color: '#8e9192', fontFamily: 'var(--font-mono)' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', gap: '2px 12px', fontSize: '11px', color: '#8e9192', fontFamily: 'var(--font-mono)' }}>
                   <span>TARGET: 2.0s ~ 4.0s</span>
                   <span style={{ color: '#00c853', fontWeight: 800 }}>AUDIO ACTIVE</span>
                 </div>

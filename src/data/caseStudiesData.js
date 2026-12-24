@@ -6,5 +6,6 @@ import f125Tool from './cases/f125-tool';
 import neisCounter from './cases/neis-counter';
 import boostlab from './cases/boostlab';
 import fcoTrait from './cases/fco-trait';
+import skillCollection from './cases/skill-collection';
 
-export const CASE_STUDIES_DATA = [lolResearch, dataQualityGuard, f125Tool, neisCounter, boostlab, fcoTrait];
+export const CASE_STUDIES_DATA = [lolResearch, dataQualityGuard, f125Tool, neisCounter, boostlab, fcoTrait, skillCollection];

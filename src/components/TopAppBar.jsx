@@ -1,10 +1,12 @@
 import React from 'react';
 import { useLanguage } from '../context/LanguageContext';
+import { useTheme } from '../context/ThemeContext';
 import Seg from './ui/Seg';
 import avatar from '../assets/images/profile/jahoon-jang-avatar.jpeg';
 
 export default function TopAppBar({ onOpenTerminal, currentPage = 'home', onNavigate, variant = 'default', garageTab = false, viewMode = null, onSwitchView }) {
   const { lang, setLang, t } = useLanguage();
+  const { chosen, choose } = useTheme();
 
   // the overview opens the 3D garage when this browser shows it, else the 2D record
   const pages = [
@@ -76,7 +78,26 @@ export default function TopAppBar({ onOpenTerminal, currentPage = 'home', onNavi
             </button>
           )}
 
-          <Seg active={lang} className="ui-seg--sm" role="group" aria-label="Language">
+          <Seg active={chosen} className="ui-seg--sm ui-seg--pair ui-theme-seg" role="group" aria-label={t('화면 색', 'Colours')}>
+            {[
+              { theme: 'dark', icon: 'fas fa-moon', title: t('검정 버전', 'Black version') },
+              { theme: 'light', icon: 'fas fa-sun', title: t('화이트 버전', 'White version') }
+            ].map(({ theme, icon, title }) => (
+              <button
+                key={theme}
+                type="button"
+                className={`ui-seg-btn ${chosen === theme ? 'is-active' : ''}`}
+                aria-pressed={chosen === theme}
+                aria-label={title}
+                title={title}
+                onClick={() => chosen !== theme && choose(theme)}
+              >
+                <i className={icon} aria-hidden="true"></i>
+              </button>
+            ))}
+          </Seg>
+
+          <Seg active={lang} className="ui-seg--sm ui-seg--pair" role="group" aria-label="Language">
             {['ko', 'en'].map((code) => (
               <button
                 key={code}

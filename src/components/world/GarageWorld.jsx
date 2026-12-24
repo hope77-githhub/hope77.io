@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLanguage } from '../../context/LanguageContext';
+import { useTheme } from '../../context/ThemeContext';
 import { PROFILE, CERTIFICATIONS } from '../../data/profileData';
 import { HISTORY_DATA } from '../../data/historyData';
 import { PROJECT_CARDS } from '../../data/projects';
@@ -45,7 +46,7 @@ export function canUseWebGL() {
 }
 
 /**
- * The overview as one 3D room: the #77 team garage at Shanghai. The six screens on the back wall are the
+ * The overview as one 3D room: the #77 team garage at Shanghai. The screens on the back wall are the
  * projects, each playing a small animation of what it does: the Projects button takes the camera to the
  * wall, and a screen (or its row in the list) flies the camera into it, where the project opens. The
  * helmet, the run-plan board, the trophy cabinet, the radio headset, the sim rig and the pit wall stand
@@ -53,6 +54,9 @@ export function canUseWebGL() {
  */
 export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, onBackHome, focusProjectId, callCar = false, paused = false }) {
   const { t, lang } = useLanguage();
+  const { theme } = useTheme();
+  const themeRef = useRef(theme);
+  themeRef.current = theme;
   const hostRef = useRef(null);
   const rootRef = useRef(null);
   const topRef = useRef(null);
@@ -251,6 +255,7 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
           certs: CERTIFICATIONS,
           reducedMotion,
           lang,
+          theme: themeRef.current,
           callbacks: {
             onHover: setHoverId,
             onSelect: (id) => activateRef.current(id),
@@ -267,6 +272,7 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
           return;
         }
         engineRef.current = engine;
+        engine.setTheme(themeRef.current); // it may have been changed while the garage was being built
         if (import.meta.env.DEV) window.__garage = engine;
         labelEls.current.forEach((el, id) => engine.bindLabel(id, el));
         engine.bindHud(hud.current);
@@ -360,6 +366,10 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
   useEffect(() => {
     engineRef.current?.setLanguage(lang);
   }, [lang, status]);
+  // the garage by day in the white version of the site
+  useEffect(() => {
+    engineRef.current?.setTheme(theme);
+  }, [theme]);
 
   useEffect(() => {
     engineRef.current?.setHighlight({ hover: hoverId, selected: station });

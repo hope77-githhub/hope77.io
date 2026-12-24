@@ -54,5 +54,14 @@ export const WORK = {
     outEn: 'REPEAT',
     whatKo: '매번 손으로 하던 일을 한 번 누르면 끝나는 도구로 바꾸는 일입니다.',
     whatEn: 'Turning work done by hand every time into a tool that takes one click.'
+  },
+  'log-entry-skill-collection': {
+    words: '스킬 클로드 에이전트 추천 검색 찾기 목록 정리 로컬 3D 시각화 우주 은하 파이썬 skill claude agent recommend search find list local visualization galaxy python three.js',
+    ko: 'AI 도구 정리',
+    en: 'AI tool guides',
+    outKo: '헤맴',
+    outEn: 'SEARCH',
+    whatKo: '늘어난 AI 도구를 한곳에 모으고, 하고 싶은 일에 맞는 것을 바로 찾게 하는 일입니다.',
+    whatEn: 'Gathering a growing set of AI tools in one place, and finding the one that fits the work.'
   }
 };

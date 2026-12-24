@@ -26,16 +26,16 @@
 }
 
 .chip-success {
-    background: #edfbf4;
-    color: var(--color-semantic-up);        /* #05b169 */
+    background: var(--color-semantic-up-weak);
+    color: var(--color-semantic-up-text);
     font-family: var(--font-mono);
     border-color: rgba(5, 177, 105, 0.3);
 }
 
 .chip-info {
     background: var(--color-primary-weak);   /* #edf3ff */
-    color: var(--color-primary);             /* #0052ff Coinbase Blue */
-    border-color: rgba(0, 82, 255, 0.25);
+    color: var(--color-primary-text);        /* #0052ff Coinbase Blue */
+    border-color: var(--color-hairline-blue);
 }
 
 .chip-secondary {

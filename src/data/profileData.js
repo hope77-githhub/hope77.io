@@ -1,3 +1,5 @@
+import { PROJECT_CARDS } from './projects';
+
 // Profile, certifications and working principles shown on the overview page.
 
 export const PROFILE = {
@@ -17,7 +19,7 @@ export const PROFILE = {
 };
 
 export const PROFILE_STATS = [
-  { value: '6', unitKo: '개', unitEn: '', labelKo: '프로젝트', labelEn: 'Projects' },
+  { value: String(PROJECT_CARDS.length), unitKo: '개', unitEn: '', labelKo: '프로젝트', labelEn: 'Projects' },
   { value: '1', unitKo: '편', unitEn: '', labelKo: 'arXiv 논문 (2저자)', labelEn: 'arXiv paper (2nd author)' },
   { value: '4', unitKo: '개', unitEn: '', labelKo: '국가 · 공인 자격', labelEn: 'Certifications' },
   // LCK Academy Series: 2 wins + 4 runner-ups (historyData.js)

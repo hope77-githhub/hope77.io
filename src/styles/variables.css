@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Older design tokens, in the site's night colours.
+   Older design tokens, in the site's night colours, and in those of its white version below.
    New work uses the --ui-* tokens in ui.css; the mini game and the base styles still read these.
    ========================================================================== */
 :root {
@@ -11,6 +11,7 @@
     --color-primary-disabled: #475569;
     --color-primary-container: rgba(0, 82, 255, 0.1);
     --color-primary-weak: #14213b;
+    --color-primary-text: #7eaeff;         /* the same blue as words and icons */
 
     --color-secondary: #3b82f6;
     --color-secondary-hover: #2563eb;
@@ -64,6 +65,8 @@
        5. Trading Semantics (Color only, never button backgrounds)
        -------------------------------------------------------------------------- */
     --color-semantic-up: #05b169;          /* Coinbase Green (Price Up / Active) */
+    --color-semantic-up-text: #5fd6a0;     /* The same green as words */
+    --color-semantic-up-weak: rgba(95, 214, 160, 0.14);
     --color-semantic-down: #cf202f;        /* Coinbase Red (Price Down / Problem) */
     --color-accent-yellow: #f4b000;        /* Bitcoin Gold / Illustrative Accent */
 
@@ -114,4 +117,43 @@
        -------------------------------------------------------------------------- */
     --ease-snappy: var(--ease-smooth-out);
     --dur-snappy: 150ms;
+}
+
+[data-theme='light'] {
+    --color-primary: #1d5fe0;
+    --color-primary-active: #164cb8;
+    --color-primary-text: #0b52d6;
+    --color-primary-disabled: #a8b8cc;
+    --color-primary-weak: #e3ecff;
+    --color-secondary: #1d5fe0;
+    --color-secondary-hover: #164cb8;
+    --color-secondary-container: #e6eaf1;
+    --color-on-secondary-container: #0f1522;
+
+    --color-canvas: #f5f7fa;
+    --color-background: #f5f7fa;
+    --color-surface: #ffffff;
+    --color-surface-soft: #ffffff;
+    --color-surface-card: #ffffff;
+    --color-surface-strong: #e6eaf1;
+    --color-surface-container: #ffffff;
+    --color-surface-container-high: #e6eaf1;
+    --color-surface-container-low: #f0f3f7;
+    --color-surface-container-lowest: #f5f7fa;
+
+    --color-ink: #0f1522;
+    --color-body: #333d4d;
+    --color-body-strong: #0f1522;
+    --color-on-surface: #0f1522;
+    --color-on-surface-variant: #333d4d;
+    --color-on-surface-muted: #525e70;
+    --color-muted: #525e70;
+    --color-muted-soft: #5f6b7d;
+
+    --color-hairline: #d3dae4;
+    --color-hairline-soft: #e6eaf1;
+    --color-hairline-blue: rgba(11, 82, 214, 0.25);
+
+    --color-semantic-up-text: #08683a;
+    --color-semantic-up-weak: #dcf3e6;
 }

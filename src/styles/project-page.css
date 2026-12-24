@@ -335,7 +335,7 @@
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: #56627c;
+    background: var(--ui-mark);
 }
 
 /* "label: text" points: the label reads as a quiet heading */
@@ -388,8 +388,8 @@
     top: 50%;
     width: 7px;
     height: 7px;
-    border-top: 2px solid #56627c;
-    border-right: 2px solid #56627c;
+    border-top: 2px solid var(--ui-mark);
+    border-right: 2px solid var(--ui-mark);
     transform: translateY(-50%) rotate(45deg);
 }
 
@@ -615,7 +615,7 @@
     width: 5px;
     height: 5px;
     border-radius: 50%;
-    background: #56627c;
+    background: var(--ui-mark);
 }
 
 .pj-page .md-list--ol > li::marker {
@@ -638,7 +638,7 @@
     width: 4px;
     height: 4px;
     border-radius: 1px;
-    background: #56627c;
+    background: var(--ui-mark);
 }
 
 .pj-page .md-strong {

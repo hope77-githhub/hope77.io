@@ -1,6 +1,7 @@
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { useLanguage } from '../../../context/LanguageContext';
+import { useTheme, useThemeGate } from '../../../context/ThemeContext';
 import { PROFILE } from '../../../data/profileData';
 import { warmPitStop } from '../../world/pitFilms';
 import { createWalk, shapeOf } from './walkEngine';
@@ -13,6 +14,8 @@ import LaptopStop from './LaptopStop';
 import WindowStop from './WindowStop';
 import roomWide from '../../../assets/images/landing/room-wide.webp';
 import roomTall from '../../../assets/images/landing/room-tall.webp';
+import roomWideDay from '../../../assets/images/landing/room-wide-day.webp';
+import roomTallDay from '../../../assets/images/landing/room-tall-day.webp';
 
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
 /** The scrolling has to rest this long before the walk carries on by itself, and this long once a finger lets go. */
@@ -24,9 +27,10 @@ const LEAVE_MS = 260;
 const LEADS_TO = { low: 'telemetry', high: 'telemetry', order: 'telemetry', board: 'board', voice: 'voice', laptop: 'laptop' };
 
 /**
- * The home page's walk: one room at night, beside the garage. Scrolling walks the camera from thing to
+ * The home page's walk: one room beside the garage, at night in the black version of the site and by day in
+ * the white one. Scrolling walks the camera from thing to
  * thing, and each of them works: the monitors show a lap, the tactics board's magnets move, the laptop
- * counts. The last stop is the glass in front of the garage, where the
+ * counts and finds skills. The last stop is the glass in front of the garage, where the
  * visitor calls car #77 in for its pit stop, which leads inside.
  *
  * The room is a film of rendered pictures (see walkEngine). What is on its screens and on the board is
@@ -34,6 +38,8 @@ const LEADS_TO = { low: 'telemetry', high: 'telemetry', order: 'telemetry', boar
  */
 const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onCallCar, onOpenProject, onOpenRecord, startAt = 0, onStop }, ref) {
   const { t, lang } = useLanguage();
+  const { theme } = useTheme();
+  const day = theme === 'light';
   const rootRef = useRef(null);
   const stageRef = useRef(null);
   const canvasRef = useRef(null);
@@ -46,12 +52,15 @@ const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onCallCar
   const [layout, setLayout] = useState(null); // where each stop's words may stand
   const [leaving, setLeaving] = useState(false); // on the way to the pit lane
   const at = useRef(startAt);
+  const themeRef = useRef(theme);
+  themeRef.current = theme;
 
   // ---------------------------------------------------------------- the room
   useEffect(() => {
     const engine = createWalk({
       stage: stageRef.current,
       canvas: canvasRef.current,
+      theme: themeRef.current,
       still,
       onPlace: setLayout,
       onReady: () => setReady(true)
@@ -65,6 +74,10 @@ const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onCallCar
       engineRef.current = null;
     };
   }, [still]);
+
+  // the page changes its colours once the room can be seen in them, and then both change together
+  useThemeGate((next) => engineRef.current?.prepare(next));
+  useLayoutEffect(() => engineRef.current?.show(theme), [theme]);
 
   /** Puts an element on one of the room's surfaces: <div ref={surface('board', ...)} /> */
   const surface = useMemo(() => {
@@ -277,21 +290,21 @@ const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onCallCar
     <section className={`ld-walk is-${shape}${ready ? ' is-live' : ''}${leaving ? ' is-leaving' : ''}`} ref={rootRef} style={{ '--ld-length': LENGTH }} aria-labelledby="ld-name">
       <div className="ld-room" ref={stageRef} onPointerMove={onMove} onClick={onClick}>
         <picture>
-          <source media="(max-aspect-ratio: 13/10)" srcSet={roomTall} width="900" height="1500" />
+          <source media="(max-aspect-ratio: 13/10)" srcSet={day ? roomTallDay : roomTall} width="900" height="1500" />
           <img
             className="ld-room-still"
-            src={roomWide}
+            src={day ? roomWideDay : roomWide}
             width="1920"
             height="893"
-            alt={t(
-              '밤의 분석실. 왼쪽 벽에 전술 보드, 가운데 책상에 모니터 세 대, 오른쪽에 노트북과 음성 분석 자리가 있고, 유리창 너머로 레이스카 #77이 선 개러지가 보입니다.',
-              'An analysis room at night: a tactics board on the left wall, three monitors on the desk, a laptop and a voice desk on the right, and through the glass a garage with race car #77.'
-            )}
+            alt={`${day ? t('낮의 분석실. ', 'By day. ') : t('밤의 분석실. ', 'By night. ')}${t(
+              '왼쪽 벽에 전술 보드, 가운데 책상에 모니터 세 대, 오른쪽에 노트북과 음성 분석 자리가 있고, 유리창 너머로 레이스카 #77이 선 개러지가 보입니다.',
+              'An analysis room: a tactics board on the left wall, three monitors on the desk, a laptop and a voice desk on the right, and through the glass a garage with race car #77.'
+            )}`}
             fetchpriority="high"
           />
         </picture>
         <canvas className="ld-room-film" ref={canvasRef} aria-hidden="true" />
-        <div className={`ld-room-shade is-at-${here == null ? 'none' : STOPS[here].id}`} aria-hidden="true" />
+        <div className={`ld-room-shade is-at-${here == null ? 'none' : STOPS[here].id}`} style={here == null ? undefined : stop(STOPS[here].id).style} aria-hidden="true" />
 
         {/* the name is in the top bar, so the page's heading is for screen readers only */}
         <h1 className="ld-sr" id="ld-name">

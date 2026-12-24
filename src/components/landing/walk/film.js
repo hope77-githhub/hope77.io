@@ -43,9 +43,10 @@ in vec2 at;
 uniform sampler2D picture;
 uniform float alpha;
 uniform float dim;
+uniform float tone;       // what the picture fades towards where it is dimmed: 0 the dark, 1 the light
 out vec4 colour;
 void main() {
-  colour = vec4(texture(picture, at, -0.6).rgb * dim, 1.0) * alpha;
+  colour = vec4(mix(vec3(tone), texture(picture, at, -0.6).rgb, dim), 1.0) * alpha;
 }`;
 
 const MOVED = `#version 300 es
@@ -56,6 +57,7 @@ uniform sampler2D under;  // the earlier picture, moved already; its alpha says 
 uniform vec2 size;        // of the whole picture, in the canvas's pixels
 uniform float part;       // how much of this picture there is: below 0 it is the first one, kept for the second
 uniform float dim;
+uniform float tone;       // what the picture fades towards where it is dimmed: 0 the dark, 1 the light
 out vec4 colour;
 void main() {
   vec3 c = texture(picture, at, -0.6).rgb;
@@ -71,7 +73,7 @@ void main() {
   vec4 a = texelFetch(under, ivec2(gl_FragCoord.xy), 0);
   float wa = a.a * (1.0 - part);
   float wb = trust * part;
-  colour = vec4((a.rgb * wa + c * wb) / (wa + wb) * dim, 1.0);
+  colour = vec4(mix(vec3(tone), (a.rgb * wa + c * wb) / (wa + wb), dim), 1.0);
 }`;
 
 /** Puts the kept first picture on the canvas, for the places the second one does not reach. */
@@ -79,9 +81,10 @@ const COPY = `#version 300 es
 precision highp float;
 uniform sampler2D under;
 uniform float dim;
+uniform float tone;       // what the picture fades towards where it is dimmed: 0 the dark, 1 the light
 out vec4 colour;
 void main() {
-  colour = vec4(texelFetch(under, ivec2(gl_FragCoord.xy), 0).rgb * dim, 1.0);
+  colour = vec4(mix(vec3(tone), texelFetch(under, ivec2(gl_FragCoord.xy), 0).rgb, dim), 1.0);
 }`;
 
 /**
@@ -245,17 +248,18 @@ function withWebgl(gl, canvas, onLost) {
   const setBox = (at, box) => gl.uniform4f(at.box, box.x / W, box.y / H, box.w / W, box.h / H);
 
   /** One picture as it is. */
-  const flat = (t, box, alpha, dim) => {
+  const flat = (t, box, alpha, dim, tone = 0) => {
     const { program, at } = programs.flat;
     gl.useProgram(program);
     bind(0, t.picture);
     setBox(at, box);
     gl.uniform1f(at.alpha, alpha);
     gl.uniform1f(at.dim, dim);
+    gl.uniform1f(at.tone, tone);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
   /** One picture on its net, seen from another place. */
-  const moved = (shot, t, from, box, part, dim) => {
+  const moved = (shot, t, from, box, part, dim, tone = 0) => {
     const { program, at } = programs.net;
     const { turn, move } = between(shot.view, from);
     net(shot.depth.width, shot.depth.height);
@@ -269,6 +273,7 @@ function withWebgl(gl, canvas, onLost) {
     gl.uniform2f(at.size, box.w * px, box.h * px);
     gl.uniform1f(at.part, part);
     gl.uniform1f(at.dim, dim);
+    gl.uniform1f(at.tone, tone);
     gl.enable(gl.DEPTH_TEST);
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.drawElements(gl.TRIANGLES, nets.count, gl.UNSIGNED_INT, 0);
@@ -299,7 +304,7 @@ function withWebgl(gl, canvas, onLost) {
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
     },
-    put: (earlier, later, part, box, { alpha = 1, dim = 1, clip = null, from = null } = {}) => {
+    put: (earlier, later, part, box, { alpha = 1, dim = 1, tone = 0, clip = null, from = null } = {}) => {
       const a = loaded(earlier);
       const b = later && loaded(later);
       if (clip) {
@@ -317,11 +322,12 @@ function withWebgl(gl, canvas, onLost) {
         gl.useProgram(programs.copy.program);
         setBox(programs.copy.at, box);
         gl.uniform1f(programs.copy.at.dim, dim);
+        gl.uniform1f(programs.copy.at.tone, tone);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-        if (b?.depth) moved(later, b, from, box, part, dim);
+        if (b?.depth) moved(later, b, from, box, part, dim, tone);
       } else {
         gl.enable(gl.BLEND);
-        flat(a, box, alpha, dim);
+        flat(a, box, alpha, dim, tone);
         gl.disable(gl.BLEND);
       }
       while (textures.size > KEPT) drop(textures.keys().next().value);
@@ -347,7 +353,7 @@ function withCanvas(g, canvas) {
       g.imageSmoothingQuality = 'high';
     },
     clear: () => g.clearRect(0, 0, canvas.width, canvas.height),
-    put: ({ picture }, _later, _part, box, { alpha = 1, dim = 1, clip = null } = {}) => {
+    put: ({ picture }, _later, _part, box, { alpha = 1, dim = 1, tone = 0, clip = null } = {}) => {
       g.save();
       g.globalAlpha = alpha;
       if (clip) {
@@ -357,7 +363,8 @@ function withCanvas(g, canvas) {
       }
       g.drawImage(picture, box.x, box.y, box.w, box.h);
       if (dim < 1) {
-        g.fillStyle = `rgba(0, 0, 0, ${1 - dim})`;
+        const v = Math.round(tone * 255);
+        g.fillStyle = `rgba(${v}, ${v}, ${v}, ${1 - dim})`;
         g.fillRect(box.x, box.y, box.w, box.h);
       }
       g.restore();

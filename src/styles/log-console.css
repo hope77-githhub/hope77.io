@@ -449,7 +449,7 @@
     height: 54px;
     border-radius: 50%;
     background: var(--ui-fill);
-    color: #ff8a7e;
+    color: var(--ui-red-fg);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -494,7 +494,7 @@
 
 .toss-field-tag {
     font-size: 11px;
-    color: #ff8a7e;
+    color: var(--ui-red-fg);
     font-family: var(--font-mono);
     font-weight: 800;
 }
@@ -520,8 +520,8 @@
 
 .toss-input-box.is-focused {
     background: var(--ui-bg);
-    border: 1px solid #3b82f6;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.35);
+    border: 1px solid var(--ui-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-primary) 32%, transparent);
 }
 
 .toss-input-icon {
@@ -1317,3 +1317,37 @@
     }
 }
 
+/* a phone: one line for the title, so the button that closes the console stays on it */
+@media (max-width: 560px) {
+    .terminal-title-tag,
+    .terminal-title > i,
+    .pitstop-hud-top > :last-child {
+        display: none;
+    }
+
+    .terminal-title {
+        flex: 1;
+        min-width: 0;
+        padding: 0 8px;
+    }
+
+    .terminal-title > span:not(.terminal-title-tag) {
+        overflow: hidden;
+        font-size: 12px;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+    .terminal-actions {
+        flex: none;
+    }
+
+    .btn-term-race-start span {
+        display: none;
+    }
+
+    .pitstop-hud-top {
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+}

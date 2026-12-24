@@ -6,7 +6,7 @@
 // sim rig, and the pit wall stand across the lane). Each of them moves when it is clicked. The garage
 // glows against the dark lane: its light panels bloom, and the lamps under the canopy and the floodlights
 // over the track throw beams through the haze. Reflections and fill light are pictures of the garage
-// itself, taken once its lights are in; the epoxy floor mirrors the room and uses CC0 roughness and normal
+// itself, taken once its lights are in (in the site's white version it is the same garage by day: see setAir); the epoxy floor mirrors the room and uses CC0 roughness and normal
 // maps (Poly Haven "smooth_concrete_floor"). It is drawn with three.js's WebGPU renderer, which falls back
 // to WebGL 2 where a browser has no WebGPU; its own shading is in garageGpu.js. React owns the overlay;
 // this module owns the scene and writes label positions and the HUD straight into the DOM nodes it is given.
@@ -90,6 +90,7 @@ function wrap(g, text, width, max = 2) {
  * @param {Array} opts.projects    project cards: id, rank, titleKo/En, statValue, statUnitKo/En, statusKo/En, periodKo/En
  * @param {Array} opts.career      career entries: orgKo, orgEn, period
  * @param {Array} opts.certs       certifications: nameKo, nameEn, date
+ * @param {'dark'|'light'} opts.theme   the garage at night, or by day
  */
 export async function createGarageEngine({
   container,
@@ -98,6 +99,7 @@ export async function createGarageEngine({
   certs = [],
   reducedMotion = false,
   lang = 'ko',
+  theme = 'dark',
   callbacks = {}
 }) {
   const rand = rng(77);
@@ -189,12 +191,17 @@ export async function createGarageEngine({
   const HEMI_FULL = lite ? 0.55 : 0.3;
   // once the room's own light is captured (below) it does most of this job, and the flat fill drops
   let hemiFull = HEMI_FULL;
+  let hemiBase = HEMI_FULL; // what the room's pictures are taken with: more of it by day
   const hemi = new THREE.HemisphereLight('#dfe6f2', '#3c414a', HEMI_FULL);
   scene.add(hemi);
 
   // light panels in the white ceiling, four rows of four from the front of the garage to the back.
   // Their light comes from wide downward spots (area lights would add about 110 kB of lookup
   // tables to the download).
+  // the data wall: the project screens in two rows, and the distance from one to the next, across and down
+  const COLS = Math.ceil(projects.length / 2);
+  const STEP_X = 1.78;
+  const STEP_Y = 1.03;
   const PANEL_X = [-5.2, -2.3, 2.3, 5.2];
   const PANEL_Z = [-2.8, -6.3, -9.8, -13.3];
   const rectLights = [];
@@ -240,6 +247,9 @@ export async function createGarageEngine({
   const envTexture = null;
   const outdoorMats = [];
   const OUTDOOR_ENV = 0.1;
+  // what goes out when the sun is up: the beams in the haze, and the lamps out in the lane
+  const nightBeams = [];
+  const nightLamps = [];
   let disposed = false;
 
   // ------------------------------------------------------------------ textures
@@ -421,7 +431,17 @@ export async function createGarageEngine({
   const lampMat = (hex, k, extra = {}) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), ...extra });
   const beamGeo = new THREE.CylinderGeometry(0.08, 1, 1, 32, 1, true).translate(0, -0.5, 0);
   disposables.push(beamGeo);
-  const beamMat = (hex, level) => beamMaterial(hex, level);
+  const beamMat = (hex, level) => {
+    const mat = beamMaterial(hex, level);
+    nightBeams.push([mat, level]);
+    return mat;
+  };
+  /** A lamp out in the lane: switched off by day, when only its grey face is left. */
+  const laneLampMat = (hex, k, extra) => {
+    const mat = lampMat(hex, k, extra);
+    nightLamps.push([mat, mat.color.clone()]);
+    return mat;
+  };
   const DOWN = new THREE.Vector3(0, -1, 0);
   /** A beam from a lamp at `from` towards `to`, `radius` wide at its far end. */
   const beam = (mat, from, to, radius) => {
@@ -972,7 +992,7 @@ export async function createGarageEngine({
     box(240, 2.2, 0.6, std(NAVY, 0.5), 0, 28.8, 39.2);
     for (let x = -110; x <= 110; x += 22) box(0.8, 28.8, 0.8, mats.facade, x, 0, 62);
     // a line of lights under the grandstand roof
-    box(240, 0.2, 0.12, lampMat('#e9efff', 6), 0, 28.6, 38.85, { cast: false, receive: false });
+    box(240, 0.2, 0.12, laneLampMat('#e9efff', 6), 0, 28.6, 38.85, { cast: false, receive: false });
 
     // floodlight pylons between the track and the grandstand, each a bank of lamps aimed at the lane
     const bankTex = (() => {
@@ -991,7 +1011,7 @@ export async function createGarageEngine({
       }
       return toTexture(cv, { repeat: false });
     })();
-    const bankMat = lampMat('#ffffff', 9, { map: bankTex });
+    const bankMat = laneLampMat('#ffffff', 9, { map: bankTex });
     const floodBeams = beamMat('#dfe7ff', 0.05);
     disposables.push(floodBeams);
     for (const x of [-75, -45, -15, 15, 45, 75]) {
@@ -1010,6 +1030,8 @@ export async function createGarageEngine({
   }
 
   // ------------------------------------------------------------------ pit building around this garage
+  let laneLamp = null;
+  let windowMat = null;
   {
     // upper floors with a glass band, and the canopy over the garage fronts. Behind the glass, the
     // hospitality suites are lit, some more than others, one window per 3.2 m bay.
@@ -1050,7 +1072,7 @@ export async function createGarageEngine({
       tex.repeat.set(200 / (BAYS * 3.2), 1);
       return tex;
     })();
-    const windowMat = std('#0f141b', 0.08, 0.6, { emissive: '#ffffff', emissiveMap: windowTex, emissiveIntensity: 1.1 });
+    windowMat = std('#0f141b', 0.08, 0.6, { emissive: '#ffffff', emissiveMap: windowTex, emissiveIntensity: 1.1 });
     outdoorMats.push(windowMat);
     S(B(200, 2.6, 0.06), windowMat, 0, GH + 3.3, 0.22, { cast: false });
     for (let x = -100; x <= 100; x += 3.2) box(0.12, 2.8, 0.14, mats.alu, x, GH + 2.0, 0.24, { cast: false });
@@ -1070,7 +1092,7 @@ export async function createGarageEngine({
       return std('#d8dce0', 0.85, 0, { emissive: '#f4f7ff', emissiveMap: toTexture(cv, { repeat: false }), emissiveIntensity: 5 });
     })();
     // lamps under the canopy in front of every garage, each throwing a cone of light onto the lane
-    const canopyLamp = lampMat('#fff1de', 7);
+    const canopyLamp = laneLampMat('#fff1de', 7);
     const canopyBeams = beamMat('#fff0dc', 0.05);
     disposables.push(canopyBeams);
     for (let k = -3; k <= 3; k++) {
@@ -1081,7 +1103,7 @@ export async function createGarageEngine({
       }
     }
     // the canopy lamps over this team's pit box light the lane for real
-    const laneLamp = new THREE.SpotLight('#fff1de', 70, 0, 1.0, 0.85, 2);
+    laneLamp = new THREE.SpotLight('#fff1de', 70, 0, 1.0, 0.85, 2);
     laneLamp.position.set(0, GH + 1.25, 2.6);
     laneLamp.target.position.set(0, 0, 4.4);
     scene.add(laneLamp, laneLamp.target);
@@ -1359,10 +1381,11 @@ export async function createGarageEngine({
     }
 
     // data wall frame (the screens themselves are clickable, below)
-    box(5.6, 0.06, 0.1, mats.black, 0, 1.72, -GD + 0.08);
-    box(5.6, 0.06, 0.1, mats.black, 0, 3.86, -GD + 0.08);
-    for (const x of [-2.8, 2.8]) box(0.08, 2.2, 0.1, mats.black, x, 1.72, -GD + 0.08);
-    box(5.4, 0.02, 0.04, ledStatic, 0, 1.69, -GD + 0.14, { cast: false });
+    const frameW = COLS * STEP_X + 0.26;
+    box(frameW, 0.06, 0.1, mats.black, 0, 1.72, -GD + 0.08);
+    box(frameW, 0.06, 0.1, mats.black, 0, 3.86, -GD + 0.08);
+    for (const s of [-1, 1]) box(0.08, 2.2, 0.1, mats.black, (s * frameW) / 2, 1.72, -GD + 0.08);
+    box(frameW - 0.2, 0.02, 0.04, ledStatic, 0, 1.69, -GD + 0.14, { cast: false });
 
     // fire extinguisher and a wheel gun by the front pillar
     S(C(0.09, 0.09, 0.62, 16), mats.red, -GW + 0.35, 0.31, -0.75);
@@ -1567,9 +1590,9 @@ export async function createGarageEngine({
     box(0.03, 0.02, 0.06, mats.yellow, 0.47, 0.7, CAR_Z - 0.28, { cast: false });
     // data and power drops to the two ends of the engineers' bench, clear of the data wall's screens
     for (const sx of [-1, 1]) {
-      const x = sx * 3.3;
-      hang([sx * 1.5, TRAY_Y, -14.6], [x, 2.6, -GD + 0.3], 0.3, 0.012);
-      tube([[x, 2.6, -GD + 0.3], [x + sx * 0.02, 1.7, -GD + 0.28], [x, 0.8, -GD + 0.4]], 0.012, mats.hose, 12, { cast: false });
+      const x = sx * ((COLS * STEP_X) / 2 + 0.32);
+      hang([sx * 1.5, TRAY_Y, -14.6], [x, 4.3, -GD + 0.16], 0.14, 0.012);
+      tube([[x, 4.3, -GD + 0.16], [x + sx * 0.02, 2.7, -GD + 0.12], [x, 1.4, -GD + 0.16], [sx * 3.3, 0.8, -GD + 0.4]], 0.012, mats.hose, 20, { cast: false });
     }
     // cable trays along both side walls above head height, with conduits down to socket boxes
     for (const sx of [-1, 1]) {
@@ -1781,16 +1804,16 @@ export async function createGarageEngine({
   // copies the picture straight up instead of first reading it back from the graphics card: half the cost.
   const SCREEN_PX = lite ? [640, 360] : [768, 432];
   const SCREEN_CANVAS = { willReadFrequently: true };
-  const WALL = { z: -GD + 0.12, cy: 2.79, w: 5.8, h: 2.3 };
+  const wallX = (i) => ((i % COLS) - (COLS - 1) / 2) * STEP_X;
+  const wallY = (i) => 3.3 - Math.floor(i / COLS) * STEP_Y;
+  const WALL = { z: -GD + 0.12, cy: 2.79, w: COLS * STEP_X + 0.46, h: 2.3 };
   const screenOpts = (e) => ({ lang: language, font: FONT, index: e.index, total: projects.length });
   {
     const group = new THREE.Group();
     scene.add(group);
     projects.forEach((p, i) => {
-      const col = i % 3;
-      const row = Math.floor(i / 3);
-      const x = (col - 1) * 1.78;
-      const y = 3.3 - row * 1.03;
+      const x = wallX(i);
+      const y = wallY(i);
       const z = WALL.z;
       const g = new THREE.Group();
       g.position.set(x, y, z);
@@ -1822,10 +1845,22 @@ export async function createGarageEngine({
       projectScreens.push(entry);
       screenMats.push({ mat: screenMat, level: 1, project: entry });
     });
-    avoid([0, 3.3 - 0.515, WALL.z + 0.03], [1.78 + SCREEN_W / 2 + 0.04, 0, 0], [0, 0.515 + SCREEN_H / 2 + 0.04, 0]);
-    // the wall as a whole: its label takes the camera to where all six screens can be seen
+    // with an odd number of projects the last place has the timing page the monitors at the front show
+    if (projects.length % 2) {
+      const g = new THREE.Group();
+      g.position.set(wallX(projects.length), wallY(projects.length), WALL.z);
+      group.add(g);
+      g.add(mesh(B(SCREEN_W + 0.04, SCREEN_H + 0.04, 0.05), std('#0b0c0e', 0.35, 0.3)));
+      const mat = new THREE.MeshStandardMaterial({ color: '#000', emissive: '#ffffff', emissiveMap: timingTex, emissiveIntensity: 0, roughness: 0.2 });
+      const m = mesh(new THREE.PlaneGeometry(SCREEN_W, SCREEN_H), mat, { cast: false });
+      m.position.z = 0.027;
+      g.add(m);
+      screenMats.push({ mat, level: 0.75 });
+    }
+    avoid([0, 3.3 - STEP_Y / 2, WALL.z + 0.03], [wallX(COLS - 1) + SCREEN_W / 2 + 0.04, 0, 0], [0, STEP_Y / 2 + SCREEN_H / 2 + 0.04, 0]);
+    // the wall as a whole: its label takes the camera to where every screen can be seen
     addStation('projects', new THREE.Group(), {
-      anchor: new THREE.Vector3(-2.72, 4.02, WALL.z),
+      anchor: new THREE.Vector3(wallX(0) - 0.94, 4.02, WALL.z),
       pose: () => wallPose()
     });
   }
@@ -2547,7 +2582,10 @@ export async function createGarageEngine({
     const a = camera.aspect;
     const fitH = a < 1 ? 0.42 : 0.68;
     const d = clamp(Math.max(WALL.w / 2 / (0.92 * tanV * a), WALL.h / 2 / (fitH * tanV)), 3, BOX_REAR - 0.35 - WALL.z);
-    return pose(0, WALL.cy, WALL.z + d, 0, WALL.cy, WALL.z);
+    // too narrow for the whole wall: start at its left edge, where no title is cut, and clear of the buttons above
+    const x = Math.min(0, d * tanV * a - WALL.w / 2 + 0.16);
+    const y = WALL.cy + (a < 1 ? 0.34 : 0);
+    return pose(x, y, WALL.z + d, x, y, WALL.z);
   };
   const divePose = (e) => {
     const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -2760,7 +2798,7 @@ export async function createGarageEngine({
       due.push(e);
     });
     if (!due.length) return;
-    // A screen costs a few milliseconds to send to the graphics card: all six in one frame made that frame
+    // A screen costs a few milliseconds to send to the graphics card: all of them in one frame made that frame
     // three to four times longer, several times a second. So at most one or two a frame, the latest first
     // (the one being dived into before the rest).
     due.sort((a, b) => (b.p.id === diving) - (a.p.id === diving) || b.late - a.late);
@@ -2903,7 +2941,7 @@ export async function createGarageEngine({
       const d = camera.position.distanceTo(pos);
       el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
       el.style.zIndex = String(9000 - Math.round(d * 10));
-      el.style.setProperty('--fade', clamp(1.3 - d / 26, 0.6, 1).toFixed(2));
+      el.style.setProperty('--fade', clamp(1.3 - d / 26, 0.92, 1).toFixed(2));
       items.push({ id, entry, x, y });
     });
     // from the bottom of the screen up: nearer things get their place first
@@ -3038,7 +3076,7 @@ export async function createGarageEngine({
     boxLed.emissiveIntensity = LED_ON * panel;
     rectLights.forEach((l) => (l.intensity = RECT_FULL));
     carSpot.intensity = SPOT_FULL;
-    hemi.intensity = HEMI_FULL;
+    hemi.intensity = hemiBase;
     car.visible = false;
     carEnv = shootCube(pmrem, CAR_AT);
     car.visible = true;
@@ -3084,7 +3122,7 @@ export async function createGarageEngine({
     boxLed.emissiveIntensity = LED_ON;
     rectLights.forEach((l) => (l.intensity = RECT_FULL));
     carSpot.intensity = SPOT_FULL;
-    hemi.intensity = HEMI_FULL * 0.5;
+    hemi.intensity = hemiBase * 0.5;
     scene.environmentIntensity = 0;
     car.visible = false;
     roomEnv = shootCube(pmrem, ROOM_AT);
@@ -3098,9 +3136,49 @@ export async function createGarageEngine({
     scene.environment = roomEnv.texture;
     scene.environmentIntensity = ROOM_ENV;
     scene.environmentRotation.set(0, 0, 0);
-    hemiFull = HEMI_FULL * 0.35;
+    hemiFull = hemiBase * 0.35;
     hemi.intensity = saved.hemi * 0.35;
   };
+
+  // The hour outside. At night the lane lies under floodlights; by day the sun stands where they are, the sky
+  // lights everything out there, and the lamps and the beams in the haze are out. The garage's own panels stay
+  // on, as they do at a track.
+  const NIGHT = {
+    haze: HAZE, fog: 0.012, sun: ['#dde6ff', 1.2], hemi: HEMI_FULL, fill: ['#dfe6f2', '#3c414a'], spill: SPILL_FULL, lane: 70,
+    outdoors: OUTDOOR_ENV, exposure: 0.92, lamps: 1, windows: ['#0f141b', 1.1], sky: [['#020409', 1], ['#0d121c', 1], ['#2e2c2b', 1]]
+  };
+  const DAY = {
+    haze: '#c4d2e0', fog: 0.0035, sun: ['#fff1dc', 4.2], hemi: lite ? 1.5 : 1.15, fill: ['#e6eefb', '#8f949c'], spill: 0, lane: 0,
+    outdoors: 0.85, exposure: 0.98, lamps: 0.03, windows: ['#8ea3b8', 0.12], sky: [['#3f7fcf', 1.25], ['#c9dbec', 1.35], ['#fff6e6', 0.3]]
+  };
+  let air = null;
+  const setAir = (next) => {
+    air = next;
+    renderer.setClearColor(air.haze, 1);
+    scene.fog.color.set(air.haze);
+    scene.fog.density = air.fog;
+    flood.color.set(air.sun[0]);
+    flood.intensity = air.sun[1];
+    flood.shadow.needsUpdate = true;
+    hemiBase = air.hemi;
+    hemi.color.set(air.fill[0]);
+    hemi.groundColor.set(air.fill[1]);
+    spill.intensity = air.spill;
+    laneLamp.intensity = air.lane;
+    renderer.toneMappingExposure = air.exposure;
+    nightLamps.forEach(([mat, full]) => mat.color.copy(full).multiplyScalar(air.lamps));
+    nightBeams.forEach(([mat, level]) => (mat.uniforms.uLevel.value = air === DAY ? 0 : mat === panelBeams ? PANEL_BEAM : level));
+    windowMat.color.set(air.windows[0]);
+    windowMat.emissiveIntensity = air.windows[1];
+    [skyUniforms.uZenith, skyUniforms.uHorizon, skyUniforms.uGlow].forEach((u, i) => u.value.set(air.sky[i][0]).multiplyScalar(air.sky[i][1]));
+    hemi.intensity = hemiBase;
+  };
+  /** Outside, the room's picture stands for the sky's light: hardly any of it at night. */
+  const lightOutdoors = () =>
+    outdoorMats.forEach((m) => {
+      m.envMap = roomEnv.texture;
+      m.envMapIntensity = air.outdoors;
+    });
 
   const tick = (now, dt) => {
     time += dt;
@@ -3247,12 +3325,10 @@ export async function createGarageEngine({
       pmrem.dispose();
     };
   };
+  setAir(theme === 'light' ? DAY : NIGHT);
   await precompile(dryCube(ROOM_AT));
   captureRoomEnv();
-  outdoorMats.forEach((m) => {
-    m.envMap = roomEnv.texture;
-    m.envMapIntensity = OUTDOOR_ENV;
-  });
+  lightOutdoors();
   await precompile(dryCube(CAR_AT));
   captureCarEnv();
   await precompile(() => {
@@ -3286,6 +3362,22 @@ export async function createGarageEngine({
       language = next;
       measureClock = Infinity;
       redrawAll();
+    },
+    /** The same garage by day ('light') or at night ('dark'). What it lights and mirrors itself with is taken again. */
+    setTheme(next) {
+      const want = next === 'light' ? DAY : NIGHT;
+      if (want === air) return;
+      setAir(want);
+      const old = [roomEnv, carEnv];
+      captureRoomEnv();
+      lightOutdoors();
+      captureCarEnv();
+      old.forEach((rt) => {
+        disposables.splice(disposables.indexOf(rt), 1);
+        rt.dispose();
+      });
+      flood.shadow.needsUpdate = true;
+      carSpot.shadow.needsUpdate = true;
     },
     /** One of the set views: 'pitlane', 'inside' or 'top'. */
     setView(name) {
@@ -3364,8 +3456,8 @@ export async function createGarageEngine({
     /** Development only: photographs the room into the car's paint again, the light panels at this brightness. */
     recaptureRoomEnv() {
       if (roomEnv) roomEnv.dispose();
-      hemiFull = HEMI_FULL;
-      hemi.intensity = HEMI_FULL;
+      hemiFull = hemiBase;
+      hemi.intensity = hemiBase;
       captureRoomEnv();
     },
     recaptureCarEnv(panel) {

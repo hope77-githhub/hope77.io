@@ -800,7 +800,7 @@ export default function PaddockLounge() {
                 ) : (
                   <span>구역 이동 후 <kbd>SPACE</kbd> 키를 누르면 액션 실행</span>
                 )}
-                <span style={{ color: '#ff8a7e' }}>🎮 {isTouch ? 'TOUCH' : 'KEYBOARD'} ACTION</span>
+                <span className="zone-guide-how">🎮 {isTouch ? 'TOUCH' : 'KEYBOARD'} ACTION</span>
               </div>
               <div className="zone-guide-grid">
                 <div className={`zone-guide-item ${currentZone?.id === 'podium' ? 'is-current' : ''}`}>

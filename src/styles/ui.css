@@ -1,6 +1,7 @@
 /* ==========================================================================
    Shared interface: tokens, buttons, tabs, top bar and the overview page.
-   Night ground, white for what is chosen, one colour per project (--c).
+   Night ground, white for what is chosen, one colour per project (--c). The white version of the site
+   (the switch is in the top bar) turns that round: a pale ground, and near-black for what is chosen.
    The movement comes from motion.css; only its look is set here.
    ========================================================================== */
 
@@ -12,6 +13,12 @@
     --ui-fill: #1c2331;
     --ui-fill-hover: #283145;
     --ui-line: #2b3345;
+    --ui-line-strong: #56627c;                  /* the edge of a button under the pointer */
+    --ui-mark: #56627c;                         /* bullets, small arrows, the handle of a sheet */
+    --ui-glass: rgba(7, 10, 18, 0.6);           /* quiet buttons and switches; what lies behind shows through a little */
+    --ui-row-hover: rgba(24, 29, 41, 0.6);
+    --ui-veil: rgba(3, 4, 8, 0.72);             /* over the page, behind an open sheet */
+    --ui-live: #5fd6a0;
 
     /* Text */
     --ui-text: #f8fafc;
@@ -32,6 +39,15 @@
     --ui-gold-bg: rgba(242, 194, 48, 0.15);     --ui-gold-fg: #f6d470;
     --ui-red-bg: rgba(255, 116, 102, 0.16);     --ui-red-fg: #ffa79d;
     --ui-gray-bg: #1c2331;                      --ui-gray-fg: #c9d2e0;
+
+    /* One colour for each project, from the list to its own page (see data/projects.js) */
+    --p-research: #b69cff;
+    --p-quality: #6faaff;
+    --p-f125: #ff7466;
+    --p-boost: #5fd6a0;
+    --p-trait: #f2c230;
+    --p-neis: #f49ac8;
+    --p-skills: #5fd0de;
 
     /* A project's colour; set on the element that belongs to it */
     --c: var(--ui-primary);
@@ -62,6 +78,50 @@
     --panel-translate-y: 16px;
 }
 
+[data-theme='light'] {
+    --ui-bg: #f5f7fa;
+    --ui-card: #ffffff;
+    --ui-card-sub: #f0f3f7;
+    --ui-fill: #e6eaf1;
+    --ui-fill-hover: #d8dfe9;
+    --ui-line: #d3dae4;
+    --ui-line-strong: #98a4b6;
+    --ui-mark: #98a4b6;
+    --ui-glass: rgba(255, 255, 255, 0.78);
+    --ui-row-hover: rgba(230, 234, 241, 0.6);
+    --ui-veil: rgba(15, 23, 42, 0.42);
+    --ui-live: #12a566;
+
+    --ui-text: #0f1522;
+    --ui-text-2: #333d4d;
+    --ui-text-3: #525e70;
+
+    --ui-signal: #0f172a;
+    --ui-signal-hover: #2b3852;
+    --ui-on-signal: #ffffff;
+    --ui-primary: #0b52d6;
+    --ui-primary-hover: #083fa8;
+    --ui-primary-soft: rgba(11, 82, 214, 0.1);
+
+    --ui-blue-bg: #e3ecff;    --ui-blue-fg: #0a49c2;
+    --ui-violet-bg: #ece5ff;  --ui-violet-fg: #5a2fdb;
+    --ui-green-bg: #dcf3e6;   --ui-green-fg: #08683a;
+    --ui-gold-bg: #fdefcd;    --ui-gold-fg: #7a4d00;
+    --ui-red-bg: #ffe5e2;     --ui-red-fg: #b32318;
+    --ui-gray-bg: #e6eaf1;    --ui-gray-fg: #3a4556;
+
+    --p-research: #6638dc;
+    --p-quality: #0b57d0;
+    --p-f125: #c42b1b;
+    --p-boost: #08713f;
+    --p-trait: #855a00;
+    --p-neis: #b0276f;
+    --p-skills: #0a6b7a;
+
+    --ui-shadow-float: 0 14px 40px rgba(15, 23, 42, 0.16);
+    --focus-ring-color: #0b52d6;
+}
+
 /* --------------------------------------------------------------------------
    Base
    -------------------------------------------------------------------------- */
@@ -69,6 +129,11 @@ html,
 body {
     background-color: var(--ui-bg);
     color-scheme: dark;
+}
+
+[data-theme='light'],
+[data-theme='light'] body {
+    color-scheme: light;
 }
 
 body {
@@ -90,7 +155,7 @@ figcaption {
 }
 
 ::selection {
-    background: rgba(141, 187, 255, 0.3);
+    background: color-mix(in srgb, var(--ui-primary) 30%, transparent);
 }
 
 /* Appears at once: a fading ring would trail behind a fast Tab */
@@ -195,7 +260,7 @@ figcaption {
 .ui-btn--soft,
 .ui-btn--gray {
     border-color: var(--ui-line);
-    background: rgba(7, 10, 18, 0.6);
+    background: var(--ui-glass);
     color: var(--ui-text);
 }
 
@@ -210,7 +275,7 @@ figcaption {
 
     .ui-btn--soft:hover,
     .ui-btn--gray:hover {
-        border-color: #56627c;
+        border-color: var(--ui-line-strong);
         background: var(--ui-fill);
         color: var(--ui-text);
     }
@@ -290,7 +355,7 @@ figcaption {
     padding: 3px;
     border: 1px solid var(--ui-line);
     border-radius: 24px;
-    background: rgba(7, 10, 18, 0.7);
+    background: var(--ui-glass);
 }
 
 .ui-seg > .t-tabs-pill {
@@ -333,6 +398,25 @@ figcaption {
     min-height: 34px;
     padding: 0 12px;
     font-size: 14px;
+}
+
+/* black / white: two pictures, no words */
+.ui-theme-seg .ui-seg-btn {
+    min-width: 36px;
+    padding: 0;
+}
+
+/* A choice of two, where there is no room for both: the one button shown is the one that can still be
+   pressed (white while the site is black, English while it is Korean). */
+@media (max-width: 900px) {
+    .ui-seg--pair .ui-seg-btn {
+        min-width: 36px;
+        padding: 0 6px;
+    }
+
+    .ui-seg--pair .ui-seg-btn.is-active {
+        display: none;
+    }
 }
 
 /* --------------------------------------------------------------------------
@@ -400,7 +484,7 @@ figcaption {
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #5fd6a0;
+    background: var(--ui-live);
 }
 
 /* --------------------------------------------------------------------------
@@ -727,7 +811,7 @@ figcaption {
 }
 
 .pk-row:hover {
-    background: rgba(24, 29, 41, 0.6);
+    background: var(--ui-row-hover);
     transition-duration: var(--press-hover-in);
 }
 
@@ -903,8 +987,8 @@ figcaption {
 }
 
 .fd-box:focus-within {
-    border-color: #3b82f6;
-    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.35), var(--ui-shadow-float);
+    border-color: var(--ui-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-primary) 32%, transparent), var(--ui-shadow-float);
 }
 
 .fd label {
@@ -926,7 +1010,7 @@ figcaption {
 }
 
 .fd input::placeholder {
-    color: #94a3b8;
+    color: var(--ui-text-3);
     opacity: 1;
 }
 
@@ -1069,7 +1153,7 @@ figcaption {
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: #56627c;
+    background: var(--ui-mark);
 }
 
 .ui-check-list li {
@@ -1268,7 +1352,7 @@ figcaption {
    -------------------------------------------------------------------------- */
 .ui-sheet .t-sheet-overlay {
     z-index: 1000;
-    background: rgba(3, 4, 8, 0.72);
+    background: var(--ui-veil);
 }
 
 .ui-sheet .t-sheet-panel {
@@ -1300,7 +1384,7 @@ figcaption {
 
 .ui-sheet-bar .t-sheet-handle {
     grid-column: 1 / -1;
-    background: #56627c;
+    background: var(--ui-mark);
 }
 
 .ui-sheet-scroll {
@@ -1536,6 +1620,29 @@ figcaption {
     .ui-topbar-nav .ui-nav-home { display: none; }
     .ui-topbar-right { gap: 6px; }
     .ui-topbar .ui-seg--sm .ui-seg-btn { padding: 0 9px; }
+}
+
+/* the narrowest phones, in English */
+@media (max-width: 400px) {
+    .ui-topbar-inner { gap: 6px; }
+    .ui-topbar-right { gap: 4px; }
+    .ui-topbar-nav .ui-seg-btn { padding: 0 9px; }
+    .ui-pitwall-btn { width: 40px; min-height: 40px; }
+    .ui-topbar .ui-seg--pair .ui-seg-btn { min-width: 32px; padding: 0 4px; }
+}
+
+/* Black to white and back: the two pictures of the page change over in one soft fade */
+::view-transition-old(root),
+::view-transition-new(root) {
+    animation-duration: 420ms;
+    animation-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+        animation-duration: 120ms;
+    }
 }
 
 /* --------------------------------------------------------------------------

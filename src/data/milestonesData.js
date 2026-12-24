@@ -100,5 +100,22 @@ export const MILESTONES_DATA = [
     summaryEn: 'Designed a new trait for back-to-goal heel and no-look one-touch passes — a winning entry in Nexon’s contest',
     bodyKo: '신규 특성 17종 전수 조사와 공식 데이터센터 포지션별 사용률(ST · CAM 상위 5개 100% 돌파 · 마무리, 중원 패스 특성 8~9%)을 근거로, 비어 있는 짧은 원터치 연계 영역을 채우는 신규 특성을 설계하고 아이콘 · 발표 자료와 함께 제출해 넥슨 공모전에 당첨됐습니다.',
     bodyEn: 'Audited all 17 new traits and official position-level usage data (ST/CAM top-5 all dribbling/finishing; passing trait 8–9% in midfield), then designed a trait for the empty short one-touch link-up space, with an icon and deck — a winning entry in Nexon’s contest.'
+  },
+  {
+    id: 'm7',
+    projectId: 'log-entry-skill-collection',
+    periodKo: '2026.12',
+    periodEn: '2026.12',
+    titleKo: '스킬 컬렉션 — 설치한 Claude 스킬 정리 · 추천 사이트',
+    titleEn: 'Skill Collection — A Site That Sorts and Suggests Installed Claude Skills',
+    shortTitleKo: '스킬 컬렉션',
+    shortTitleEn: 'Skill Collection',
+    statusKo: '완료',
+    statusEn: 'Completed',
+    chipType: 'success',
+    summaryKo: '설치한 Claude 스킬을 3D 우주로 보여 주고, 하고 싶은 일에 맞는 스킬을 찾아 주는 사이트',
+    summaryEn: 'Shows installed Claude skills as a 3D universe and finds the one that fits what you want to do',
+    bodyKo: '컴퓨터에 흩어진 Claude 스킬을 설치 기록에 적힌 저장소별로 묶어 3D 우주로 보여 주는 로컬 사이트입니다. 하고 싶은 일을 문장으로 적으면 낱말을 비교해 맞는 스킬을 추천합니다. 스킬 74개에 한국어 설명을 붙였고, 추가 패키지 없이 Python 3만으로 실행됩니다.',
+    bodyEn: 'A local site that groups the Claude skills on a computer by the repository in their install records and shows them as a 3D universe. Type what you want to do, and it compares words to suggest a skill. 74 skills are described in Korean, and it runs on Python 3 with no extra packages.'
   }
 ];

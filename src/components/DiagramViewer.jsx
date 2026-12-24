@@ -19,6 +19,9 @@ function loadDiagramFonts() {
   document.head.appendChild(link);
 }
 
+// The small grey and green labels stand on tinted cards, where the drawing's own shades are a little weak
+const firmer = (svg) => svg.replace(/#64748b\b/gi, '#5a687c').replace(/#097c47\b/gi, '#08713f');
+
 const MIN_FIT = 0.6; // below this the 12px labels get too small: scroll instead
 const MIN_ZOOM = 0.4;
 const MAX_ZOOM = 2.0;
@@ -46,7 +49,7 @@ export default function DiagramViewer({ diagram, title }) {
       return undefined;
     }
     load()
-      .then((text) => alive && setSvg(text))
+      .then((text) => alive && setSvg(firmer(text)))
       .catch(() => alive && setFailed(true));
     return () => {
       alive = false;
