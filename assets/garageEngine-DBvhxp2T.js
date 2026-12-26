@@ -1,4 +1,4 @@
-import{p as yy,T as sh,a as v2}from"./index-DR0u7xqU.js";/**
+import{p as yy,T as sh,a as v2}from"./index-C6vz4kIk.js";/**
  * @license
  * Copyright 2010-2026 Three.js Authors
  * SPDX-License-Identifier: MIT
