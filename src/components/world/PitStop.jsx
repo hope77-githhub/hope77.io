@@ -269,8 +269,8 @@ export default function PitStop({ ready, still = false, direct = false, call = f
               {t('바로 들어가기', 'Go straight in')}
             </button>
           )}
-          <button type="button" className="cw-loading-2d" onClick={onOpenList}>
-            {t('가벼운 2D 화면으로 보기', 'Use the light 2D view instead')}
+          <button type="button" className="cw-pit-list" onClick={onOpenList}>
+            {t('프로젝트 목록으로 보기', 'See the project list instead')}
           </button>
         </div>
       </div>

@@ -9,6 +9,7 @@ export const HISTORY_DATA = {
       orgKo: 'EA 코리아 (Electronic Arts Korea)',
       orgEn: 'EA Korea (Electronic Arts Korea)',
       period: '2025.11 – 현재',
+      periodEn: '2025.11 – Present',
       type: 'Career'
     },
     {
@@ -18,6 +19,7 @@ export const HISTORY_DATA = {
       orgKo: '쉐도우 코퍼레이션 (Shadow Corporation)',
       orgEn: 'Shadow Corporation',
       period: '2021.05 – 2022.09 (1년 4개월)',
+      periodEn: '2021.05 – 2022.09 (1 yr 4 mo)',
       roleKo: 'e스포츠 리그 오브 레전드 코치 (Coach)',
       roleEn: 'eSports League of Legends Coach',
       profileUrl: 'https://lol.fandom.com/wiki/On2',

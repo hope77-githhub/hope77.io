@@ -1,47 +1,52 @@
 import React from 'react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { PROFILE } from '../../../data/profileData';
+import { STEPS, STOPS, indexOf } from './stops';
+import { show } from './showTexts';
 
-/** The labels on the things in the first picture. They lead there, like the things themselves. */
-const PINS = [
-  { id: 'board', ko: '전술 보드', en: 'Tactics board', subKo: '축구 프로젝트 3개', subEn: 'Football projects' },
-  { id: 'telemetry', ko: '텔레메트리', en: 'Telemetry', subKo: 'F1 무전 도구', subEn: 'F1 radio tool' },
-  { id: 'window', ko: '개러지', en: 'Garage', subKo: '3D로 들어가기', subEn: 'Go inside in 3D' },
-  { id: 'laptop', ko: '생기부 도구', en: 'School record tool', subKo: '글자 수 계산과 스킬 찾기', subEn: 'A byte counter and a skill search' },
-  { id: 'voice', ko: 'Team Communication', en: 'Team Communication', subKo: 'LoL 대화 연구', subEn: 'A LoL talk study' }
-];
+/** The labels on the things in the first picture: every project by name, on the thing that shows it. */
+const PINS = STOPS.slice(1).map((s) => ({
+  id: s.id,
+  names: s.shows ? s.shows.map((project, k) => ({ key: project, turn: k * STEPS.length, name: show(project).label })) : [{ key: s.id, turn: 0, name: [s.ko, s.en] }]
+}));
 
 /** A label near the window's edge hangs to the inside of its place. */
 const sideOf = (x, width) => (x < 84 ? ' is-left' : x > width - 84 ? ' is-right' : '');
 
+/** The whole room, seen from the door: what every thing in it is, and who works here. */
 export default function HeroStop({ here, onFocus, style, pins, width, onGo }) {
   const { t } = useLanguage();
+  const tag = (pin) =>
+    pin.names.map((n) => (
+      <button key={n.key} type="button" onClick={() => onGo(indexOf(pin.id), n.turn)}>
+        {t(...n.name)}
+      </button>
+    ));
+  // in an upright window some of the things stand outside the picture
+  const outside = pins ? PINS.filter((p) => !pins[p.id]) : [];
   return (
-    <section className={`ld-stop ld-stop--hero${here ? ' is-here' : ''}`} style={style} onFocus={onFocus} aria-label={t('분석실 입구', 'The way into the room')}>
+    <section className={`ld-stop ld-stop--hero${here ? ' is-here' : ''}`} style={style} onFocus={onFocus} aria-label={t('분석실 전체', 'The whole room')}>
       <div className="ld-words">
         <p className="ld-lede">
           {t('반복되는 수작업은 도구로 바꾸고, 결과는 데이터로 확인합니다.', 'I turn repetitive manual work into tools, and check the results with data.')}
         </p>
-        <p className="ld-now">
-          <strong>{t(PROFILE.currentKo, PROFILE.currentEn)}</strong>
-          <span>{t('2025.11 – 현재', 'Nov 2025 – present')}</span>
+        <p className="ld-text">
+          <strong>{t(PROFILE.currentKo, PROFILE.currentEn)}</strong> {t('2025.11 – 현재', 'Nov 2025 – present')}
         </p>
+        {outside.length > 0 && <div className="ld-outside">{outside.map((p) => tag(p))}</div>}
         <div className="ld-enter">
-          <button type="button" className="ld-btn ld-btn--light" onClick={() => onGo('telemetry')}>
+          <button type="button" className="ld-btn ld-btn--light" onClick={() => onGo(indexOf('telemetry'))}>
             {t('둘러보기', 'Look around')}
           </button>
-          <p className="ld-hint">{t('스크롤하면 걸어가고, 물건을 누르면 바로 그 앞으로 갑니다.', 'Scroll to walk, or press a thing to go straight to it.')}</p>
+          <p className="ld-note">{t('스크롤하면 다가가고, 더 내리면 원본 데이터, 도구, 결과가 차례로 나옵니다.', 'Scroll to walk up to a thing. Keep scrolling for its raw data, tool and result.')}</p>
         </div>
       </div>
       {pins && (
         <div className="ld-pins">
           {PINS.filter((p) => pins[p.id]).map((p) => (
-            <button key={p.id} type="button" className={`ld-pin ld-pin--${p.id}${sideOf(pins[p.id][0], width)}`} style={{ transform: `translate(${Math.round(pins[p.id][0])}px, ${Math.round(pins[p.id][1])}px)` }} onClick={() => onGo(p.id)}>
-              <span className="ld-pin-tag">
-                <b>{t(p.ko, p.en)}</b>
-                <span>{t(p.subKo, p.subEn)}</span>
-              </span>
-            </button>
+            <div key={p.id} className={`ld-pin ld-pin--${p.id}${sideOf(pins[p.id][0], width)}`} style={{ transform: `translate(${Math.round(pins[p.id][0])}px, ${Math.round(pins[p.id][1])}px)` }}>
+              <div className="ld-pin-tag">{tag(p)}</div>
+            </div>
           ))}
         </div>
       )}

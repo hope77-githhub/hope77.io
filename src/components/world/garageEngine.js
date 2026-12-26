@@ -1807,7 +1807,7 @@ export async function createGarageEngine({
   const wallX = (i) => ((i % COLS) - (COLS - 1) / 2) * STEP_X;
   const wallY = (i) => 3.3 - Math.floor(i / COLS) * STEP_Y;
   const WALL = { z: -GD + 0.12, cy: 2.79, w: COLS * STEP_X + 0.46, h: 2.3 };
-  const screenOpts = (e) => ({ lang: language, font: FONT, index: e.index, total: projects.length });
+  const screenOpts = () => ({ lang: language, font: FONT });
   {
     const group = new THREE.Group();
     scene.add(group);
@@ -1840,8 +1840,8 @@ export async function createGarageEngine({
         anchor: new THREE.Vector3(x - SCREEN_W / 2 + 0.12, y + SCREEN_H / 2 + 0.02, z),
         pose: pose(x + 0.75, y - 0.62, z + 3.5, x, y - 0.05, z)
       });
-      const entry = { p, index: i + 1, st, screenMat, tex, canvas: cv, g2d: ctx2, clock: rand() * 0.2, x, y, z: z + 0.027, sphere: new THREE.Sphere(new THREE.Vector3(x, y, z), 1) };
-      paintScreenBase(ctx2, cv.width, cv.height, p, { ...screenOpts(entry), t: 3 });
+      const entry = { p, st, screenMat, tex, canvas: cv, g2d: ctx2, clock: rand() * 0.2, x, y, z: z + 0.027, sphere: new THREE.Sphere(new THREE.Vector3(x, y, z), 1) };
+      paintScreenBase(ctx2, cv.width, cv.height, p, { ...screenOpts(), t: 3 });
       projectScreens.push(entry);
       screenMats.push({ mat: screenMat, level: 1, project: entry });
     });
@@ -2575,7 +2575,7 @@ export async function createGarageEngine({
     tween = { from: camera.position.clone(), fromT: controls.target.clone(), pose: p, start: performance.now(), ms, then };
   };
 
-  // the data wall: framed whole above the project list, or one screen filling the view
+  // the data wall: framed whole above the projects' names, or one screen filling the view
   const BOX_REAR = CAR_Z - 2.7; // the light box ends here; the camera stays behind it when it looks at the wall
   const wallPose = () => {
     const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -2613,14 +2613,12 @@ export async function createGarageEngine({
     t.z = clamp(t.z, -GD + 0.2, 13.4);
   };
 
-  // the panel on the right covers part of the view; the picture slides left to keep the subject visible
-  let inset = 0;
-  let insetWant = 0;
+  // the picture moves up when something stands at the bottom of the view
   let lift = 0;
   let size = { w: 1, h: 1 };
-  const applyInset = () => {
-    if (Math.abs(inset) < 0.5 && Math.abs(lift) < 0.5) camera.clearViewOffset();
-    else camera.setViewOffset(size.w, size.h, inset / 2, lift, size.w, size.h);
+  const applyLift = () => {
+    if (Math.abs(lift) < 0.5) camera.clearViewOffset();
+    else camera.setViewOffset(size.w, size.h, 0, lift, size.w, size.h);
   };
 
   const resize = () => {
@@ -2632,7 +2630,7 @@ export async function createGarageEngine({
     // narrow screens see more of the garage
     camera.fov = w / h < 0.8 ? 58 : w / h < 1.2 ? 48 : 38;
     camera.updateProjectionMatrix();
-    applyInset();
+    applyLift();
     lens?.setSize(w, h, renderer.getPixelRatio(), camera.fov);
     // the floor's reflection is blurred by its roughness: half the CSS pixels is enough
     if (reflector) reflector.reflector.resolutionScale = Math.min(1, (0.5 * screenRatio) / renderer.getPixelRatio());
@@ -2658,7 +2656,6 @@ export async function createGarageEngine({
 
   // ------------------------------------------------------------------ DOM bindings
   const labels = new Map(); // id -> { el, pos }
-  let hud = null;
 
   // ------------------------------------------------------------------ picking
   const raycaster = new THREE.Raycaster();
@@ -2672,10 +2669,12 @@ export async function createGarageEngine({
     const r = dom.getBoundingClientRect();
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   };
+  // the car and the project screens answer to a press; the rest of the room is there to be looked at
+  const answers = new Set(['car', ...projects.map((p) => p.id)]);
   const pick = () => {
     raycaster.setFromCamera(ndc, camera);
-    const hit = raycaster.intersectObjects(hitMeshes, false)[0];
-    return hit ? hit.object.userData.id : null;
+    const id = raycaster.intersectObjects(hitMeshes, false)[0]?.object.userData.id;
+    return answers.has(id) ? id : null;
   };
   const setHover = (id) => {
     if (id === hoverId) return;
@@ -2748,12 +2747,9 @@ export async function createGarageEngine({
   let running = false;
   let paused = false;
   let time = 0;
-  let hudClock = 0;
   let focused = null;
   let savedPose = null;
   let sway = null;
-  const sessionStart = performance.now();
-  const tyreT = [80.4, 79.8, 81.2, 80.6];
 
   // the garage is found lit: the pit stop in front of it ends on this very view
   ledRows.forEach((m) => (m.emissiveIntensity = LED_ON));
@@ -2807,7 +2803,7 @@ export async function createGarageEngine({
     for (let k = 0; k < count; k++) {
       const e = due[k];
       e.clock = 0;
-      paintScreenScene(e.g2d, e.canvas.width, e.canvas.height, e.p, now, screenOpts(e));
+      paintScreenScene(e.g2d, e.canvas.width, e.canvas.height, e.p, now, screenOpts());
       e.tex.needsUpdate = true;
     }
   };
@@ -2838,7 +2834,6 @@ export async function createGarageEngine({
     const near = clamp(1 - camera.position.distanceTo(car.position) / 9, 0, 1);
     const amp = on ? (0.0015 + k * 0.006) * near : 0;
     shake.set(Math.sin(time * 71) * amp, Math.sin(time * 89 + 1) * amp, 0);
-    return rpm;
   };
 
   const updateCamera = (dt, now) => {
@@ -2865,13 +2860,11 @@ export async function createGarageEngine({
     }
     controls.update(dt);
     keepInside();
-    inset = damp(inset, insetWant, 6, dt);
-    if (Math.abs(inset - insetWant) < 0.5) inset = insetWant;
-    // looking at the wall, the picture moves up to clear the project list at the bottom
-    const liftWant = focused === 'projects' && !diving ? size.h * (camera.aspect < 1 ? 0.2 : 0.07) : 0;
+    // looking at the wall, the picture moves up to clear the projects' names at the bottom
+    const liftWant = focused === 'projects' && !diving ? size.h * (camera.aspect < 1 ? 0.1 : 0.02) : 0;
     lift = damp(lift, liftWant, 5, dt);
     if (Math.abs(lift - liftWant) < 0.5) lift = liftWant;
-    applyInset();
+    applyLift();
   };
 
   // labels: placed over their anchors. When one would cover another label, the team's name or the screens,
@@ -2882,7 +2875,7 @@ export async function createGarageEngine({
   const avoidRects = [];
   const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
   let measureClock = Infinity;
-  // the bars over the view (top bar, sections, view switch): a label never goes behind them
+  // the bars over the view (top bar, the buttons under it): a label never goes behind them
   let labelBlocks = [];
   const clear = (left, right, top, bottom, rects) =>
     !rects.some((r) => left < r.right + 4 && right > r.left - 4 && top < r.bottom + 3 && bottom > r.top - 3);
@@ -2965,7 +2958,8 @@ export async function createGarageEngine({
       const pick = (signs) => {
         let best = null;
         let bestCost = Infinity;
-        for (let lift = 0; lift <= 140 && lift < bestCost; lift += 6) {
+        // off a sign only while it stays near its thing
+        for (let lift = 0; lift <= (signs ? 30 : 140) && lift < bestCost; lift += 6) {
           for (let k = 0; k <= reach; k += 6) {
             if (cost(k, lift) >= bestCost) break;
             const dx = fits(k, lift, signs) ? k : k && fits(-k, lift, signs) ? -k : null;
@@ -2981,8 +2975,14 @@ export async function createGarageEngine({
         if (last && best && fits(last[0], last[1], signs) && cost(last[0], last[1]) <= bestCost + 12) return last;
         return best;
       };
-      const found = pick(true) || pick(false);
-      // nowhere clear and its own place under one of the bars: hidden (the sections bar names it)
+      // no room above it (a low window): down onto the thing itself, rather than far away from it
+      const onto = () => {
+        for (let lift = -6; lift >= -60; lift -= 6) if (fits(0, lift, false)) return [0, lift];
+        return null;
+      };
+      const near = pick(true) || pick(false);
+      const found = near && near[1] <= 36 ? near : onto() || near;
+      // nowhere clear and its own place under one of the bars: hidden (the buttons above name it)
       const [l0, r0, t0, b0] = rect(0, 0);
       const blocked = !found && !clear(l0, r0, t0, b0, labelBlocks);
       if ((entry.el.dataset.blocked === '1') !== blocked) entry.el.dataset.blocked = blocked ? '1' : '0';
@@ -3003,30 +3003,6 @@ export async function createGarageEngine({
         entry.el.style.setProperty('--shift', `${shift.toFixed(1)}px`);
       }
     });
-  };
-
-  const pad2 = (n) => String(Math.max(0, Math.floor(n))).padStart(2, '0');
-  const updateHud = (dt, rpm) => {
-    hudClock += dt;
-    if (!hud || hudClock < 0.08) return;
-    hudClock = 0;
-    const kRpm = clamp(rpm / 13000, 0, 1);
-    if (hud.rpm) hud.rpm.textContent = String(Math.round(rpm / 10) * 10).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-    if (hud.rpmBar) hud.rpmBar.style.transform = `scaleX(${kRpm.toFixed(3)})`;
-    if (hud.engine) {
-      const state = fire < 0 ? 'OFF' : fire < 0.6 ? 'CRANK' : rpm > 7000 ? 'BLIP' : fire > 5.3 ? 'CUT' : 'IDLE';
-      if (hud.engine.textContent !== state) hud.engine.textContent = state;
-      hud.engine.dataset.on = fire >= 0 ? '1' : '0';
-    }
-    // blanket temperatures drift around their set point
-    ['tFL', 'tFR', 'tRL', 'tRR'].forEach((key, k) => {
-      tyreT[k] = clamp(tyreT[k] + (rand() - 0.5) * 0.18 + (80.5 - tyreT[k]) * 0.02, 78, 83);
-      if (hud[key]) hud[key].textContent = `${tyreT[k].toFixed(1)}°`;
-    });
-    if (hud.clock) {
-      const left = Math.max(0, 60 * 60 - (performance.now() - sessionStart) / 1000);
-      hud.clock.textContent = `${pad2(left / 60)}:${pad2(left % 60)}`;
-    }
   };
 
   // ------------------------------------------------------------------ the room in the car's paint
@@ -3192,7 +3168,7 @@ export async function createGarageEngine({
     }
     updateStations(dt);
     updateScreens(dt);
-    const rpm = updateCar(dt);
+    updateCar(dt);
     updateCamera(dt, now);
     if (pointerDirty) {
       pointerDirty = false;
@@ -3203,7 +3179,6 @@ export async function createGarageEngine({
     updateLabels(dt);
     render();
     camera.position.sub(shake);
-    updateHud(dt, rpm);
   };
 
   let raf = 0;
@@ -3263,7 +3238,7 @@ export async function createGarageEngine({
   // canvases drawn before the web font arrived are drawn again
   const redrawAll = () => {
     projectScreens.forEach((e) => {
-      paintScreenBase(e.g2d, e.canvas.width, e.canvas.height, e.p, { ...screenOpts(e), t: reducedMotion ? 3 : performance.now() / 1000 });
+      paintScreenBase(e.g2d, e.canvas.width, e.canvas.height, e.p, { ...screenOpts(), t: reducedMotion ? 3 : performance.now() / 1000 });
       e.tex.needsUpdate = true;
     });
     drawRunPlan(boardCanvases.front.g, 1024, 700);
@@ -3348,9 +3323,6 @@ export async function createGarageEngine({
       if (st) labels.set(id, { el, pos: st.anchor });
       measureClock = Infinity;
     },
-    bindHud(refs) {
-      hud = refs;
-    },
     setHighlight({ hover = null, selected = null } = {}) {
       stations.forEach((st) => {
         st.hover = st.id === hover;
@@ -3420,19 +3392,8 @@ export async function createGarageEngine({
       else if (camera.position.z > BOX_REAR + 0.5) flyTo(wallPose(), 1000, () => flyTo(divePose(e), 850, onArrive));
       else flyTo(divePose(e), 950, onArrive);
     },
-    /** Pulls back out of a screen to the whole wall. */
-    leaveScreen({ instant = false } = {}) {
-      diving = null;
-      focused = 'projects';
-      lastInteraction = performance.now();
-      flyTo(wallPose(), instant ? 0 : 900);
-    },
     /** Starts the car's engine on its stands. */
     fireUp,
-    /** Width in pixels of a panel covering the right side of the view (0 when none). */
-    setInset(px) {
-      insetWant = Math.max(0, px || 0);
-    },
     /** Rectangles ({ left, right, top, bottom }, in the view's pixels) the bars cover: labels keep out of them. */
     setLabelBlocks(rects) {
       labelBlocks = rects || [];
@@ -3500,7 +3461,6 @@ export async function createGarageEngine({
       renderer.dispose();
       dom.remove();
       labels.clear();
-      hud = null;
     }
   };
 }

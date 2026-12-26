@@ -9,8 +9,8 @@ const lolResearch = {
   badgeType: 'purple',
   titleKo: 'RTS (LoL) 팀 커뮤니케이션 패턴 연구 — 결정적 순간, 팀은 어떻게 대화하는가',
   titleEn: 'RTS (LoL) Team Communication Research — How Teams Talk at Decisive Moments',
-  tabLabelKo: 'RTS (LoL) 연구',
-  tabLabelEn: 'RTS (LoL) Research',
+  tabLabelKo: 'Team Communication 연구',
+  tabLabelEn: 'Team Communication study',
   spotlight: {
     kind: 'paper',
     icon: 'fas fa-graduation-cap',

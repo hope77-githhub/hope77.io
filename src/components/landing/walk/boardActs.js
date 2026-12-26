@@ -1,9 +1,9 @@
-// The director of the tactics board. Each of the three football projects has an act of its own, played with
-// the board's own things: the magnets, the ball, the marker, strips stuck on it and a laser line.
-//   linker  the proposed trait: the pass in, the heel behind his back, the runner's shot
-//   boost   BoostLab: a line-up gets its Live Boost predictions, and then the announcement tells which held
-//   record  the Data Validation Tool: a goal from a corner as it was recorded, and then a laser line that goes
-//           over that record four times, once for each criterion
+// The director of the tactics board. Each of the three football projects shows its three steps on it with the
+// board's own things: the magnets, the ball, the marker, strips stuck on it and a laser line.
+//   linker  the proposed trait: everyone stands, the coach draws the conditions, the move is played
+//   boost   BoostLab: a line-up with its ratings, then the predictions, then what was announced
+//   record  the Data Validation Tool: a goal as it was recorded, a laser line that goes over that record once
+//           for each criterion, and what came of it
 // Everything on the board is a value in `scene`, and every act starts from the values as they are, so any of
 // them can be broken off at any moment by the next one or by a hand on a magnet.
 import gsap from 'gsap';
@@ -13,38 +13,62 @@ const copy = (at) => Object.fromEntries(IDS.map((id) => [id, { x: at[id].x, y: a
 const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 /** Above and below the pitch, where the laser line turns round. */
 const LASER = [PITCH.y0 - 72, PITCH.y1 + 34];
-const SWEEP = 0.78;
+const SWEEP = 0.62;
+const DRAWN = { pass: 1, run: 1, zone: 1, heel: 1 };
+const BLANK = { pass: 0, run: 0, zone: 0, heel: 0, shot: 0 };
+
+/** The trait's move from where the magnets stand: who does what, and where they all end up. */
+function moveOf(start) {
+  const plan = linkerOf(start);
+  const { nine, to } = plan;
+  // the centre-back steps up tight behind him as the pass comes
+  const back = nearestNavy(start, nine);
+  const tight = far(start[back], nine) < 170 && start[back].y < nine.y;
+  const goalside = { x: nine.x + (start[back].x - nine.x) * 0.9, y: nine.y - 62 };
+  const shot = shotOf(to);
+  const end = copy(start);
+  if (tight) end[back] = goalside;
+  if (plan.on) Object.assign(end, { r10: keep(to.x, to.y), ball: { ...shot.to }, b1: { ...shot.keeper } });
+  // no trait, no help: the nearest defender has it
+  else end.ball = tight ? keep(goalside.x + 34, goalside.y - 30) : keep(start[back].x + 34, start[back].y + 30);
+  return { plan, back, tight, end, trap: keep(nine.x, nine.y + 46), onTo: keep(to.x, to.y - 42) };
+}
 
 /**
  * @param {object} opts
- * @param {boolean} opts.still        nothing travels: an act goes straight to its telling moment, if it has one, and to its end
+ * @param {boolean} opts.still        nothing travels: an act goes straight to its end
  * @param {() => void} opts.onFrame   the scene has changed
  */
 export function createDirector({ still, onFrame }) {
   const scene = {
     tab: 'linker',
+    step: 1,
     at: SETS.linker(),
-    busy: false, // an act is running
     pop: null, // the magnet that is being pointed out
     // the trait
-    draw: { pass: 1, run: 1, zone: 1, heel: 1, shot: 0 }, // how much of each line stands on the board
+    survey: 0, // how many of its two notes are up
+    draw: { ...DRAWN, shot: 0 }, // how much of each line stands on the board
+    judged: false, // the strips with the conditions
     fired: false,
     shot: false,
-    play: null, // null, 'on' (running), 'yes' or 'no'
+    play: null, // null, 'yes' or 'no'
     plan: null, // what the lines show while the magnets are away from where they were drawn for
-    // BoostLab: so many of the team have their prediction, and so many the announcement
+    // BoostLab: so many of the team have their rating up, so many their prediction, and so many the announcement
+    rated: 0,
     tagged: 0,
     told: 0,
     // the checker: whether the goal is down in the record, and how many criteria are through
     goal: false,
-    step: 0,
+    checked: 0,
     laser: LASER[0],
     lit: false,
+    verdict: false,
     passed: false
   };
   let act = null;
+  let base = SETS.linker(); // where this project's magnets stand, as the set has them or as a hand left them
   let home = null; // where the running act leaves the magnets
-  let seen = false; // the first act, which waits for the visitor to come
+  let idle = true; // nobody is at the board: it hangs there as the room's first picture has it
   let held = null; // the magnet in the visitor's hand
 
   // ------------------------------------------------------------------ the tools of every act
@@ -52,14 +76,12 @@ export function createDirector({ still, onFrame }) {
   const begin = (build) => {
     const moving = Boolean(act?.isActive());
     act?.kill();
-    scene.busy = true;
     scene.pop = null;
     const line = gsap.timeline({
       onUpdate: onFrame,
       onComplete: () => {
         act = null;
         home = null;
-        scene.busy = false;
         scene.pop = null;
         onFrame();
         approve();
@@ -68,8 +90,7 @@ export function createDirector({ still, onFrame }) {
     act = line;
     build(line, moving);
     if (!line.duration()) line.to({}, { duration: 0.01 });
-    if (still && line.labels.telling) line.seek('telling', false);
-    else if (still) line.progress(1);
+    if (still) line.progress(1);
     onFrame();
   };
   /** At a moment of the act, not something that travels. */
@@ -92,31 +113,6 @@ export function createDirector({ still, onFrame }) {
     }
     return end;
   };
-  const rest = {
-    linker: () => {
-      Object.assign(scene.draw, { pass: 1, run: 1, zone: 1, heel: 1 });
-      Object.assign(scene, { plan: null, fired: false, shot: false, play: scene.play === 'on' ? null : scene.play });
-    },
-    boost: () => Object.assign(scene, { tagged: BOOST_ORDER.length, told: scene.told ? BOOST_ORDER.length : 0 }),
-    record: () => Object.assign(scene, { goal: true, step: CHECKS.length, lit: false })
-  };
-  /** Ends the act early: its marks are all there at once, and the magnets go where they were bound for. */
-  const settle = (except = null, secs = [0.25, 0.5]) => {
-    if (!act) return;
-    const to = home;
-    if (to && except) to[except] = { ...scene.at[except] };
-    begin((line, moving) => {
-      rest[scene.tab]();
-      home = to;
-      if (!to) return;
-      const end = slide(line, to, { moving, except, secs });
-      if (scene.tab !== 'linker') return;
-      // the lines are for where everyone is going, until they are there
-      scene.plan = linkerOf(to);
-      if (except === 'r8') follow(line, Math.max(0.3, end));
-      cue(line, end, { plan: null });
-    });
-  };
   /** The ball comes back to the passer's feet, wherever the hand takes him meanwhile. */
   const follow = (line, secs) => {
     const { ball } = scene.at;
@@ -132,91 +128,6 @@ export function createDirector({ still, onFrame }) {
       }
     }, 0);
   };
-
-  // ------------------------------------------------------------------ the trait
-  const plays = (line, when) => {
-    const { at, draw } = scene;
-    const start = home;
-    // worked out when the magnets stand, from where they stand
-    const plan = linkerOf(start);
-    const got = keep(plan.nine.x, plan.nine.y + 46);
-    line.call(() => Object.assign(scene, { play: 'on', plan, fired: false, shot: false }), null, when);
-    line.set(draw, { shot: 0 }, when);
-    // the centre-back steps up tight behind him as the pass comes
-    const back = nearestNavy(start, plan.nine);
-    const tight = far(start[back], plan.nine) < 170 && start[back].y < plan.nine.y;
-    const goalside = { x: plan.nine.x + (start[back].x - plan.nine.x) * 0.9, y: plan.nine.y - 62 };
-    if (tight) line.to(at[back], { ...goalside, duration: 0.5, ease: 'power2.out' }, when + 0.08);
-    line.to(at.ball, { ...got, duration: 0.46, ease: 'power1.out' }, when + 0.05);
-    const touch = when + 0.5;
-    if (plan.on) {
-      const shot = shotOf(plan.to);
-      const arrives = touch + 0.56;
-      line.to(at.r10, { ...keep(plan.to.x, plan.to.y), duration: arrives - when - 0.04, ease: 'power1.in' }, when + 0.08);
-      cue(line, touch, { fired: true, pop: 'r9' });
-      line.to(at.ball, { ...keep(plan.to.x, plan.to.y - 42), duration: 0.52, ease: 'power2.out' }, touch + 0.02);
-      cue(line, touch + 0.2, { pop: null });
-      // he hits it first time
-      cue(line, arrives, { shot: true, pop: 'r10' });
-      line.to(draw, { shot: 1, duration: 0.2, ease: 'power2.out' }, arrives);
-      line.to(at.ball, { x: shot.to.x, y: shot.to.y, duration: 0.3, ease: 'power1.out' }, arrives + 0.04);
-      line.to(at.b1, { ...shot.keeper, duration: 0.42, ease: 'power2.out' }, arrives - 0.1);
-      cue(line, arrives + 0.34, { play: 'yes', pop: null });
-      line.addLabel('telling', arrives + 0.36);
-      when = arrives + 1.75;
-    } else {
-      // no trait, no help: the nearest defender has it
-      const lost = tight ? keep(goalside.x + 34, goalside.y - 30) : keep(start[back].x + 34, start[back].y + 30);
-      line.to(at.ball, { ...lost, duration: 0.5, ease: 'power2.out' }, touch + 0.12);
-      cue(line, touch + 0.55, { play: 'no' });
-      line.addLabel('telling', touch + 0.64);
-      when = touch + 1.7;
-    }
-    // and back to where they stood, for the visitor to try a place of his own
-    cue(line, when, { fired: false, shot: false });
-    let end = when;
-    for (const id of IDS) {
-      if (![back, 'r10', 'ball', 'b1'].includes(id)) continue;
-      line.to(at[id], { x: start[id].x, y: start[id].y, duration: still ? 0.01 : 0.7, ease: 'power2.inOut' }, when);
-      end = when + 0.7;
-    }
-    cue(line, end, { plan: null });
-  };
-  const enter = {
-    linker: (line, stand, again) => {
-      const blank = { pass: 0, run: 0, zone: 0, heel: 0, shot: 0 };
-      if (again) line.to(scene.draw, { ...blank, duration: 0.16, ease: 'power2.out' }, 0);
-      else Object.assign(scene.draw, blank);
-      Object.assign(scene, { plan: null, fired: false, shot: false, play: null });
-      // the coach draws it first, each line as the last one is nearly done
-      line.to(scene.draw, { pass: 1, duration: 0.3, ease: 'power1.inOut' }, stand - 0.1);
-      line.to(scene.draw, { zone: 1, duration: 0.42, ease: 'power2.out' }, stand + 0.14);
-      line.to(scene.draw, { run: 1, duration: 0.36, ease: 'power1.inOut' }, stand + 0.4);
-      line.to(scene.draw, { heel: 1, duration: 0.24, ease: 'power2.out' }, stand + 0.62);
-      plays(line, stand + 1.25);
-    },
-    boost: (line, stand) => {
-      Object.assign(scene, { tagged: 0, told: 0 });
-      const tagged = lineByLine(line, stand - 0.06, 'tagged');
-      line.addLabel('telling', tagged + 0.1);
-      lineByLine(line, tagged + 1.15, 'told');
-    },
-    record: (line, stand) => {
-      Object.assign(scene, { goal: false, step: 0, lit: false, passed: false, laser: LASER[0] });
-      // the move as the record has it: the corner, a header by nobody, and a goal
-      line.to(scene.at.ball, { ...HEADER, duration: 0.5, ease: 'power1.out' }, stand + 0.12);
-      line.to(scene.at.ball, { ...home.ball, duration: 0.3, ease: 'power2.out' }, stand + 0.6);
-      cue(line, stand + 0.8, { goal: true });
-      stand += 1.45;
-      cue(line, stand - 0.05, { lit: true });
-      CHECKS.forEach((_, i) => {
-        const from = stand + 0.1 + i * (SWEEP + 0.14);
-        line.fromTo(scene, { laser: LASER[i % 2] }, { laser: LASER[(i + 1) % 2], duration: SWEEP, ease: 'sine.inOut', immediateRender: false }, from);
-        cue(line, from + SWEEP, { step: i + 1 });
-      });
-      cue(line, stand + 0.2 + CHECKS.length * (SWEEP + 0.14), { lit: false });
-    }
-  };
   /** Counts through the team, quick within a line and with a breath between two. */
   const lineByLine = (line, when, what) => {
     let n = 0;
@@ -224,14 +135,13 @@ export function createDirector({ still, onFrame }) {
       for (const id of row) {
         n += 1;
         // a magnet is lifted for a prediction, and again for a rating that did go up
-        const lifts = what === 'tagged' ? BOOSTS[id] : BOOSTS[id]?.got > 0;
+        const lifts = what === 'told' ? BOOSTS[id]?.got > 0 : what === 'tagged' && BOOSTS[id];
         cue(line, when, { [what]: n, pop: lifts ? id : null });
-        when += 0.055;
+        when += 0.05;
       }
-      when += 0.09;
+      when += 0.07;
     }
     cue(line, when + 0.08, { pop: null });
-    return when;
   };
   /** One last time over a record with nothing wrong in it. */
   const confirm = (line, when) => {
@@ -241,140 +151,213 @@ export function createDirector({ still, onFrame }) {
   };
   /** A record that has just been put right by hand is gone over once more. */
   const approve = () => {
-    if (scene.tab !== 'record' || act || held || scene.passed) return;
+    if (idle || scene.tab !== 'record' || scene.step !== 2 || act || held || scene.passed) return;
     if (Object.values(checkRecord(scene.at)).every((c) => c.ok)) begin((line) => confirm(line, 0.1));
   };
-  const start = (again = false) =>
+
+  // ------------------------------------------------------------------ the steps
+  const ALL = BOOST_ORDER.length;
+  /** What a step leaves on the board, apart from the magnets. */
+  const marks = {
+    linker: (s) => {
+      Object.assign(scene.draw, s ? { ...DRAWN, shot: 0 } : BLANK);
+      Object.assign(scene, { survey: s ? 0 : 2, judged: s === 1, fired: false, shot: false, play: null, plan: null });
+      if (s < 2) return;
+      const { plan } = moveOf(base);
+      scene.draw.shot = plan.on ? 1 : 0;
+      Object.assign(scene, { plan, fired: plan.on, shot: plan.on, play: plan.on ? 'yes' : 'no' });
+    },
+    boost: (s) => Object.assign(scene, { rated: ALL, tagged: s > 0 ? ALL : 0, told: s > 1 ? ALL : 0 }),
+    record: (s) => Object.assign(scene, { goal: true, checked: s > 0 ? CHECKS.length : 0, verdict: s > 1, lit: false })
+  };
+  /** Where the magnets stand once a step is through. */
+  const standOf = (tab, s) => (tab === 'linker' && s === 2 ? moveOf(base).end : base);
+
+  /** What happens at a step, from the moment everyone stands where the step before left them. */
+  const acts = {
+    linker: [
+      (line, when) => {
+        line.to(scene.draw, { ...BLANK, duration: 0.16, ease: 'power2.out' }, 0);
+        cue(line, 0, { judged: false, fired: false, shot: false, play: null, plan: null });
+        cue(line, when, { survey: 1 });
+        cue(line, when + 0.16, { survey: 2 });
+      },
+      (line, when) => {
+        cue(line, 0, { survey: 0 });
+        // the coach draws it, each line as the last one is nearly done
+        line.to(scene.draw, { pass: 1, duration: 0.26, ease: 'power1.inOut' }, when);
+        line.to(scene.draw, { zone: 1, duration: 0.36, ease: 'power2.out' }, when + 0.2);
+        line.to(scene.draw, { run: 1, duration: 0.3, ease: 'power1.inOut' }, when + 0.4);
+        line.to(scene.draw, { heel: 1, duration: 0.2, ease: 'power2.out' }, when + 0.58);
+        cue(line, when + 0.66, { judged: true });
+      },
+      (line, when) => {
+        // worked out when the magnets stand, from where they stand
+        const { at, draw } = scene;
+        const { plan, back, tight, end, trap, onTo } = moveOf(base);
+        home = end;
+        cue(line, when, { plan, judged: false, fired: false, shot: false, play: null });
+        if (tight) line.to(at[back], { ...end[back], duration: 0.5, ease: 'power2.out' }, when + 0.08);
+        line.to(at.ball, { ...trap, duration: 0.46, ease: 'power1.out' }, when + 0.05);
+        const touch = when + 0.5;
+        if (!plan.on) {
+          line.to(at.ball, { ...end.ball, duration: 0.5, ease: 'power2.out' }, touch + 0.12);
+          cue(line, touch + 0.55, { play: 'no' });
+          return;
+        }
+        const arrives = touch + 0.56;
+        line.to(at.r10, { ...end.r10, duration: arrives - when - 0.04, ease: 'power1.in' }, when + 0.08);
+        cue(line, touch, { fired: true, pop: 'r9' });
+        line.to(at.ball, { ...onTo, duration: 0.52, ease: 'power2.out' }, touch + 0.02);
+        cue(line, touch + 0.2, { pop: null });
+        // he hits it first time
+        cue(line, arrives, { shot: true, pop: 'r10' });
+        line.to(draw, { shot: 1, duration: 0.2, ease: 'power2.out' }, arrives);
+        line.to(at.ball, { ...end.ball, duration: 0.3, ease: 'power1.out' }, arrives + 0.04);
+        line.to(at.b1, { ...end.b1, duration: 0.42, ease: 'power2.out' }, arrives - 0.1);
+        cue(line, arrives + 0.34, { play: 'yes', pop: null });
+      }
+    ],
+    boost: [
+      (line, when) => lineByLine(line, when, 'rated'),
+      (line, when) => lineByLine(line, when, 'tagged'),
+      (line, when) => lineByLine(line, when, 'told')
+    ],
+    record: [
+      (line, when) => {
+        // the move as the record has it: the corner, a header by nobody, and a goal
+        line.to(scene.at.ball, { ...HEADER, duration: 0.5, ease: 'power1.out' }, when + 0.06);
+        line.to(scene.at.ball, { ...base.ball, duration: 0.3, ease: 'power2.out' }, when + 0.54);
+        cue(line, when + 0.74, { goal: true });
+      },
+      (line, when) => {
+        cue(line, when, { lit: true });
+        CHECKS.forEach((_, i) => {
+          const from = when + 0.1 + i * (SWEEP + 0.08);
+          line.fromTo(scene, { laser: LASER[i % 2] }, { laser: LASER[(i + 1) % 2], duration: SWEEP, ease: 'sine.inOut', immediateRender: false }, from);
+          cue(line, from + SWEEP, { checked: i + 1 });
+        });
+        cue(line, when + 0.16 + CHECKS.length * (SWEEP + 0.08), { lit: false });
+      },
+      (line, when) => cue(line, when, { verdict: true })
+    ]
+  };
+
+  /** Ends the act early: its marks are all there at once, and the magnets go where they were bound for. */
+  const settle = (secs) => {
+    if (!act) return;
     begin((line, moving) => {
-      seen = true;
-      home = SETS[scene.tab]();
-      // even with nothing to move, the last act's marks need a moment to go
-      const first = scene.tab === 'record' ? { ...home, ball: CORNER } : home;
-      enter[scene.tab](line, Math.max(0.32, slide(line, first, { moving })), again);
+      marks[scene.tab](scene.step);
+      home = standOf(scene.tab, scene.step);
+      slide(line, home, { moving, secs });
     });
+  };
 
   return {
     scene,
-    /** The visitor stands at the board: the first act begins, once. */
-    arrive: () => {
-      if (seen) return;
-      if (scene.tab !== 'linker') {
-        start();
+    /** The visitor stands at the board, at this step of this project. */
+    go: (tab, step) => {
+      const { tab: wasTab, step: was } = scene;
+      if (!idle && tab === wasTab && step === was) return;
+      const anew = idle || tab !== wasTab;
+      idle = false;
+      held = null;
+      begin((line, moving) => {
+        scene.tab = tab;
+        scene.step = step;
+        // a project that is come to, or gone back to its beginning, starts from its own set
+        if (anew || !step) base = SETS[tab]();
+        if (!anew && step < was) {
+          // a step back takes the marks away; nothing is played again
+          marks[tab](step);
+          if (tab === 'record') scene.passed = false;
+          home = standOf(tab, step);
+          slide(line, home, { moving, secs: [0.25, 0.5] });
+          return;
+        }
+        if (anew && !step) {
+          Object.assign(scene, { rated: 0, tagged: 0, told: 0, goal: false, checked: 0, verdict: false, passed: false, lit: false, laser: LASER[0] });
+        } else marks[tab](step - 1);
+        if (anew) scene.passed = false;
+        home = standOf(tab, Math.max(0, step - 1));
+        const first = tab === 'record' && !step ? { ...home, ball: CORNER } : home;
+        const stood = slide(line, first, { moving });
+        acts[tab][step](line, Math.max(anew ? 0.3 : 0.04, stood));
+      });
+    },
+    /** He is somewhere else: nothing is left half done. `ahead` when he has yet to come, or is back at the door. */
+    depart: (ahead) => {
+      held = null;
+      if (!ahead) {
+        settle([0.4, 0.75]);
         return;
       }
-      // the lines are on the board already: the pass can go in as soon as everyone stands
-      const from = home || copy(scene.at);
+      if (idle) return;
+      idle = true;
       begin((line, moving) => {
-        seen = true;
-        rest.linker();
-        home = from;
-        plays(line, Math.max(0.8, slide(line, home, { moving })));
-      });
-    },
-    /** He walks on: nothing is left half done. An act that had not come to its end is played when he is back. */
-    depart: () => {
-      if (!act) return;
-      settle(null, [0.4, 0.75]);
-      seen = false;
-    },
-    choose: (tab) => {
-      const again = scene.tab === tab;
-      scene.tab = tab;
-      held = null;
-      start(again);
-    },
-    /** Everything back to where this project's set begins, with all its marks. */
-    reset: () => {
-      seen = true;
-      begin((line, moving) => {
-        scene.play = null;
-        scene.told = 0;
-        scene.passed = false;
-        rest[scene.tab]();
-        home = SETS[scene.tab]();
+        Object.assign(scene, { tab: 'linker', step: 1 });
+        base = SETS.linker();
+        marks.linker(1);
+        scene.judged = false;
+        home = base;
         slide(line, home, { moving });
-      });
-    },
-    /** The trait played from where the magnets stand now. */
-    play: () => {
-      seen = true;
-      const from = home || copy(scene.at);
-      from.ball = atFeet(from.r8);
-      begin((line, moving) => {
-        rest.linker();
-        scene.play = null;
-        home = from;
-        plays(line, slide(line, home, { moving, secs: [0.2, 0.36] }));
-      });
-    },
-    /** The announcement, or back to the predictions. */
-    tell: (real) => {
-      seen = true;
-      const to = home;
-      begin((line, moving) => {
-        home = to;
-        if (to) slide(line, to, { moving, secs: [0.25, 0.5] });
-        scene.tagged = BOOST_ORDER.length;
-        scene.told = 0;
-        if (real) lineByLine(line, 0.12, 'told');
-      });
-    },
-    /** What is wrong is put right one thing after the other, and the record is gone over once more. */
-    mend: () => {
-      seen = true;
-      begin((line, moving) => {
-        rest.record();
-        home = SETS.clean();
-        const found = checkRecord(scene.at);
-        const first = Object.entries({ whole: 'r9', valid: 'r7', match: 'ball', agree: 'b5' }).filter(([k]) => !found[k].ok).map(([, id]) => id);
-        const queue = [...first, ...IDS.filter((id) => !first.includes(id))].filter((id) => far(scene.at[id], home[id]) > 0.5);
-        let when = 0.05;
-        let end = when;
-        for (const id of queue) {
-          const takes = gsap.utils.clamp(0.42, 0.7, 0.4 + far(scene.at[id], home[id]) / 1500);
-          line.to(scene.at[id], { x: home[id].x, y: home[id].y, duration: takes, ease: moving ? 'power2.out' : 'power2.inOut' }, when);
-          end = Math.max(end, when + takes);
-          if (first.includes(id)) when += 0.34;
-        }
-        confirm(line, end + 0.12);
       });
     },
     /** A hand on a magnet: the act gives way, and what it had moved goes home around the hand. */
     grab: (id) => {
-      seen = true;
       held = id;
-      settle(id);
+      const played = scene.tab === 'linker' && scene.step === 2;
+      if (!act && !played) return;
+      begin((line, moving) => {
+        marks[scene.tab](played ? 1 : scene.step);
+        if (played) scene.judged = false;
+        base[id] = { ...scene.at[id] };
+        if (played && id !== 'ball') base.ball = atFeet(base.r8);
+        home = base;
+        const end = slide(line, home, { moving: true, except: id, secs: [0.25, 0.5] });
+        if (scene.tab !== 'linker') return;
+        // the lines are for where everyone is going, until they are there
+        scene.plan = linkerOf(base);
+        if (id === 'r8') follow(line, Math.max(0.3, end));
+        cue(line, end, { plan: null });
+      });
     },
     /** A magnet moved by hand. */
     move: (id, x, y) => {
-      seen = true;
       Object.assign(scene.at[id], keep(x, y));
-      if (home) home[id] = { ...scene.at[id] };
+      base[id] = { ...scene.at[id] };
       if (scene.tab === 'linker') {
-        if (id === 'r8' && !act) Object.assign(scene.at.ball, atFeet(scene.at.r8));
-        if (home) scene.plan = linkerOf(home);
-        scene.play = null;
+        if (id === 'r8') {
+          base.ball = atFeet(base.r8);
+          if (!act) Object.assign(scene.at.ball, base.ball);
+        }
+        if (scene.plan) scene.plan = linkerOf(base);
       }
       scene.passed = false;
       onFrame();
     },
-    /** Let go of. */
+    /** Let go of: a move is played anew from there, and a record gone over once more. */
     drop: () => {
       held = null;
-      approve();
+      if (scene.tab === 'linker' && scene.step === 2) {
+        begin((line, moving) => {
+          marks.linker(1);
+          scene.judged = false;
+          home = base;
+          acts.linker[2](line, slide(line, home, { moving, secs: [0.2, 0.36] }));
+        });
+      } else approve();
     },
     dispose: () => {
       act?.kill();
       act = null;
       home = null;
-      seen = false;
-      scene.busy = false;
     }
   };
 }
 
 /** Whether criterion number k has been put to a place this far down the board: the line has gone over it. */
-export function goneOver({ step, lit, laser }, k, y) {
-  if (step !== k) return step > k;
+export function goneOver({ checked, lit, laser }, k, y) {
+  if (checked !== k) return checked > k;
   return lit && (k % 2 ? laser <= y : laser >= y);
 }

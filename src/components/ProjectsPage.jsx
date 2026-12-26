@@ -95,7 +95,7 @@ function CaseHero({ project }) {
         </dl>
       )}
 
-      <dl className="cx-facts">
+      <dl className="ui-facts">
         {facts.map(([label, items]) => (
           <React.Fragment key={label}>
             <dt>{label}</dt>
@@ -348,8 +348,8 @@ function CaseStudy({ project, prevProject, nextProject, onOpenProject, onNavigat
             </button>
           ) : (
             <button type="button" className="pj-pager-btn is-next" onClick={onNavigateToOverview}>
-              <span className="pj-pager-dir">{t('처음으로', 'Back to start')}</span>
-              <strong className="pj-pager-title">{t('소개 페이지', 'Overview')}</strong>
+              <span className="pj-pager-dir">{t('모두 보셨습니다', 'That was all')}</span>
+              <strong className="pj-pager-title">{t('프로젝트 목록', 'Project list')}</strong>
             </button>
           )}
         </nav>
@@ -362,7 +362,7 @@ function CaseStudy({ project, prevProject, nextProject, onOpenProject, onNavigat
 const BACK_TO = {
   home: ['분석실로 돌아가기', 'Back to the room'],
   overview: ['개러지로 돌아가기', 'Back to the garage'],
-  list: ['소개로 돌아가기', 'Back to the overview']
+  list: ['목록으로 돌아가기', 'Back to the list']
 };
 
 export default function ProjectsPage({ selectedProjectId, onSelectProject, openedFrom, onBack, onNavigateToOverview }) {

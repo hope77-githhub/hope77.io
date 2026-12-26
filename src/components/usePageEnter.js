@@ -9,6 +9,8 @@ export const markFirstRenderDone = () => {
   firstRenderDone = true;
 };
 
+export const isFirstRender = () => !firstRenderDone;
+
 export const setPageDirection = (dir) => {
   direction = dir < 0 ? -1 : 1;
 };

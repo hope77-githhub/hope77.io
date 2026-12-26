@@ -3,11 +3,14 @@ import { useLanguage } from '../../context/LanguageContext';
 
 /** The short version of a project: its key points, his part in it, and the way to the full page. */
 export default function ProjectPreview({ card, onOpen }) {
-  const { t, lang } = useLanguage();
+  const { t } = useLanguage();
   const { study } = card;
-  const pick = (ko, en) => (lang === 'en' ? en || ko : ko);
-
-  const role = pick(study.roleItemsKo, study.roleItemsEn);
+  const role = t(study.roleItemsKo, study.roleItemsEn || study.roleItemsKo);
+  const facts = [
+    [t('기간', 'Period'), `${t(card.periodKo, card.periodEn)}, ${t(card.statusKo, card.statusEn)}`],
+    [t('역할', 'Role'), role ? role.join(', ') : t(study.roleKo, study.roleEn)],
+    [t('기술', 'Stack'), study.techStack?.join(', ')]
+  ].filter(([, fact]) => fact);
   const link = study.paperUrl
     ? { href: study.paperUrl, label: t('논문 보기', 'Read the paper') }
     : study.demoUrl
@@ -16,46 +19,29 @@ export default function ProjectPreview({ card, onOpen }) {
 
   return (
     <div className="pv">
-      {card.shot && <img className="pv-shot" src={card.shot} alt="" />}
-
-      <header>
-        <h3 className="pv-title">{pick(card.titleKo, card.titleEn)}</h3>
-        <p className="pv-when">
-          {pick(card.periodKo, card.periodEn)}, {pick(card.statusKo, card.statusEn)}
-        </p>
-      </header>
-
-      <p className="pv-line">{pick(study.oneLinerKo, study.oneLinerEn)}</p>
-
-      {card.spotlight && (
-        <p className="pv-spot">
-          <strong>{pick(card.spotlight.labelKo, card.spotlight.labelEn)}</strong>
-          {pick(card.spotlight.textKo, card.spotlight.textEn)}
-        </p>
-      )}
-
       {study.highlights && (
         <dl className="pv-points" aria-label={t('핵심 내용', 'Key points')}>
           {study.highlights.map((point) => (
             <div key={point.titleKo}>
-              <dt>{pick(point.titleKo, point.titleEn)}</dt>
-              <dd>{pick(point.textKo, point.textEn)}</dd>
+              <dt>{t(point.titleKo, point.titleEn)}</dt>
+              <dd>{t(point.textKo, point.textEn)}</dd>
             </div>
           ))}
         </dl>
       )}
-
-      <dl className="pv-facts">
-        <dt>{t('역할', 'Role')}</dt>
-        <dd>{role ? role.join(', ') : pick(study.roleKo, study.roleEn)}</dd>
-        {study.techStack?.length > 0 && (
-          <>
-            <dt>{t('기술', 'Stack')}</dt>
-            <dd>{study.techStack.join(', ')}</dd>
-          </>
-        )}
+      {card.spotlight && (
+        <p className="pv-spot">
+          <strong>{t(card.spotlight.labelKo, card.spotlight.labelEn)}</strong> {t(card.spotlight.textKo, card.spotlight.textEn)}
+        </p>
+      )}
+      <dl className="ui-facts">
+        {facts.map(([name, fact]) => (
+          <React.Fragment key={name}>
+            <dt>{name}</dt>
+            <dd>{fact}</dd>
+          </React.Fragment>
+        ))}
       </dl>
-
       <div className="pv-actions">
         <a
           className="ui-btn ui-btn--primary"
@@ -66,7 +52,7 @@ export default function ProjectPreview({ card, onOpen }) {
             onOpen(card.id);
           }}
         >
-          {t('자세히 보기', 'Read the case study')}
+          {t('프로젝트 자세히 보기', 'Open the project')}
         </a>
         {link && (
           <a className="ui-btn ui-btn--gray" href={link.href} target="_blank" rel="noopener noreferrer">

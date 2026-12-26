@@ -87,68 +87,21 @@ export default function DiagramViewer({ diagram, title }) {
     setZoom(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, Math.round((scale + delta) * 10) / 10)));
 
   return (
-    <div className={`cs-mermaid-diagram-card ${isWide ? 'is-wide-mode' : ''}`}>
-      <div className="cs-mermaid-diagram-header">
-        <div className="cs-mermaid-meta-left">
-          {title && (
-            <h4 className="mermaid-card-title">
-              <span>{title}</span>
-            </h4>
-          )}
-        </div>
-
-        <div className="cs-mermaid-zoom-toolbar">
-          <span className="zoom-label">{t('크기 조절:', 'Zoom:')}</span>
-
-          <div className="zoom-btn-group">
-            <button
-              type="button"
-              className="btn-zoom-ctrl"
-              onClick={() => stepZoom(-0.1)}
-              title={t('축소', 'Zoom out')}
-              disabled={scale <= MIN_ZOOM}
-            >
-              <i className="fas fa-minus"></i>
-            </button>
-            <span className="zoom-percent-display">{percent}%</span>
-            <button
-              type="button"
-              className="btn-zoom-ctrl"
-              onClick={() => stepZoom(0.1)}
-              title={t('확대', 'Zoom in')}
-              disabled={scale >= MAX_ZOOM}
-            >
-              <i className="fas fa-plus"></i>
-            </button>
-          </div>
-
-          <div className="zoom-presets">
-            <button
-              type="button"
-              className={`btn-zoom-preset ${zoom === null ? 'is-active' : ''}`}
-              onClick={() => setZoom(null)}
-              title={t('카드 너비에 맞추기', 'Fit to the card')}
-            >
-              {t('맞춤', 'Fit')}
-            </button>
-            <button
-              type="button"
-              className={`btn-zoom-preset ${zoom === 1 ? 'is-active' : ''}`}
-              onClick={() => setZoom(1)}
-              title={t('원래 크기', 'Actual size')}
-            >
-              100%
-            </button>
-          </div>
-
-          <button
-            type="button"
-            className={`btn-zoom-wide ${isWide ? 'is-active' : ''}`}
-            onClick={() => setIsWide((prev) => !prev)}
-            title={isWide ? t('기본 너비로 복원', 'Back to default width') : t('화면 전체 너비로 확장', 'Expand to full width')}
-          >
-            <i className={`fas ${isWide ? 'fa-compress' : 'fa-expand'}`}></i>
-            <span>{isWide ? t('기본 너비', 'Default width') : t('넓게 보기', 'Wide view')}</span>
+    <div className={`dg-card${isWide ? ' is-wide' : ''}`}>
+      <div className="dg-head">
+        {title && <h4 className="dg-title">{title}</h4>}
+        <div className="dg-tools">
+          <button type="button" onClick={() => stepZoom(-0.1)} aria-label={t('축소', 'Zoom out')} disabled={scale <= MIN_ZOOM}>
+            <i className="fas fa-minus" aria-hidden="true"></i>
+          </button>
+          <button type="button" onClick={() => setZoom(null)} aria-label={t(`${percent}%, 너비에 맞추기`, `${percent}%, fit to the width`)} title={t('너비에 맞추기', 'Fit to the width')}>
+            {percent}%
+          </button>
+          <button type="button" onClick={() => stepZoom(0.1)} aria-label={t('확대', 'Zoom in')} disabled={scale >= MAX_ZOOM}>
+            <i className="fas fa-plus" aria-hidden="true"></i>
+          </button>
+          <button type="button" onClick={() => setIsWide((prev) => !prev)} aria-pressed={isWide} aria-label={t('넓게 보기', 'Wide view')} title={t('넓게 보기', 'Wide view')}>
+            <i className={`fas ${isWide ? 'fa-compress' : 'fa-expand'}`} aria-hidden="true"></i>
           </button>
         </div>
       </div>

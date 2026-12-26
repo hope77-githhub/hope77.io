@@ -20,7 +20,7 @@ const CUT = 60;
 /** Below this shape a window shows less of a wide picture, and looks at a place of its own in it. */
 const SLIM = 1.6;
 /** In a window this low (a phone on its side) the picture hangs lower by this much, out from behind the top bar: at the entrance, and further in. */
-const LOW = 480;
+export const LOW = 480;
 const DROP = [16, 34];
 /** A screen's live picture takes over from the rendered one within this many pictures of its stop. */
 const NEAR = 9;
@@ -136,15 +136,18 @@ export function createWalk({ stage, canvas, theme: first = 'dark', still = false
     const [pw, ph] = reel.about.shape;
     const shape = pw / ph;
     const boxW = reel.shape === 'tall' ? Math.min(W, H * WIDEST_UPRIGHT) : W; // a wide tablet held upright keeps a margin either side
-    const h = Math.max(H, boxW / shape);
+    const low = reel.shape === 'wide' && H <= LOW;
+    const near = clamp(at, 0, 1);
+    // a low window is wider than the picture: in front of a thing it is seen whole, and the words have the wall beside it
+    const h = lerp(Math.max(H, boxW / shape), low ? H : Math.max(H, boxW / shape), near);
     const w = h * shape;
     const half = aim(at, 'half') * h; // half the width of the thing looked at
     const u = aim(at, W / H < SLIM ? 'slim' : 'u');
     // as far right as it fits, but never closer to the left edge than the words can do with
     const to = reel.shape === 'tall' ? 0.5 : Math.max(Math.min(aim(at, 'to'), 1 - (half + W * 0.025) / W), aim(at, 'words') + half / W);
     const left = (W - boxW) / 2;
-    const x = clamp(left + boxW * to - u * w, left + boxW - w, left);
-    const y = (H - h) * (reel.shape === 'tall' ? 0.2 : 0.5) + (reel.shape === 'wide' && H <= LOW ? lerp(...DROP, clamp(at, 0, 1)) : 0);
+    const x = clamp(left + boxW * to - u * w, left + boxW - w, Math.max(left, left + boxW - w));
+    const y = (H - h) * (reel.shape === 'tall' ? 0.2 : 0.5) + (low ? lerp(...DROP, near) : 0);
     return { x, y, w, h, left, boxW };
   };
 

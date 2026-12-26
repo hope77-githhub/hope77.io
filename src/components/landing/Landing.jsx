@@ -1,15 +1,20 @@
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { keptPlace } from '../../utils/keepPlace';
+import { isFirstRender } from '../usePageEnter';
 import Walk from './walk/Walk';
 import LeadSection from './LeadSection';
 
-/** The stop the visitor was last at, so that the way back from a project ends where it began. */
-let lastStop = 0;
+/** How far down the page the visitor was last, in screens, so that the way back from a project ends where it began. */
+let lastPlace = 0;
 
 /**
- * The home page: a walk through an analysis room beside the garage, where each project is a thing that
- * works (see walk/Walk), and then how to get in touch.
+ * The home page: one room beside the garage with every project in it, each a thing that works (see walk/Walk),
+ * and then how to get in touch.
  */
-export default function Landing({ canEnterGarage, resume, onEnterGarage, onCallCar, onOpenProject, onOpenRecord }) {
+export default function Landing({ canEnterGarage, resume, onEnterGarage, onCallCar, onOpenProject, onOpenList }) {
+  // Loaded again, the page shows the place the reader was at from its first picture on, and not the whole room.
+  const [openAt] = useState(() => (resume ? lastPlace : isFirstRender() ? keptPlace() / window.innerHeight : 0));
+
   // The page goes dark behind the home page.
   useEffect(() => {
     const root = document.documentElement;
@@ -27,22 +32,22 @@ export default function Landing({ canEnterGarage, resume, onEnterGarage, onCallC
     return () => clearTimeout(timer);
   }, [canEnterGarage]);
 
-  const onStop = useCallback((i) => {
-    lastStop = i;
+  const onPlace = useCallback((screens) => {
+    lastPlace = screens;
   }, []);
 
   return (
     <div className="ld">
       <Walk
-        startAt={resume ? lastStop : 0}
+        startAt={openAt}
         canEnterGarage={canEnterGarage}
         onEnterGarage={onEnterGarage}
         onCallCar={onCallCar}
         onOpenProject={onOpenProject}
-        onOpenRecord={onOpenRecord}
-        onStop={onStop}
+        onOpenList={onOpenList}
+        onPlace={onPlace}
       />
-      <LeadSection onOpenProject={onOpenProject} onOpenRecord={onOpenRecord} />
+      <LeadSection onOpenList={onOpenList} />
     </div>
   );
 }

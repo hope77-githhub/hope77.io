@@ -1,89 +1,59 @@
-import React, { useState } from 'react';
-import { DEFAULT_PROJECT_ID, projectCard } from '../../data/projects';
-import ProfileSection from '../ProfileSection';
-import ProjectsOverview from '../ProjectsOverview';
-import HistorySection from '../HistorySection';
-import { CertificationsSection, PrinciplesSection } from '../CredentialsSection';
-import PaddockLounge from '../PaddockLounge';
+import React from 'react';
+import { useLanguage } from '../../context/LanguageContext';
+import { HISTORY_DATA } from '../../data/historyData';
+import { CERTIFICATIONS } from '../../data/profileData';
 import usePageEnter from '../usePageEnter';
-import useMedia from '../useMedia';
-import OverviewMenu from './OverviewMenu';
-import FindBox from './FindBox';
+import ProfileHead from './ProfileHead';
+import ProjectRows from './ProjectRows';
+import HistoryRows from './HistoryRows';
 
-// No explicit behavior: the CSS decides (smooth, or instant under reduced motion)
-const jumpTo = (id) => document.getElementById(id)?.scrollIntoView({ block: 'start' });
-
-/** The 2D overview: who he is, the projects, career, certifications, how he works, and the mini game. */
-export default function OverviewPage({ lastProjectId, note, onOpenProject }) {
-  const enter = usePageEnter();
-  const wide = useMedia('(min-width: 900px)');
-  // Back from a project, the list still has that one chosen
-  const [selectedId, setSelectedId] = useState(() => (projectCard(lastProjectId) ? lastProjectId : DEFAULT_PROJECT_ID));
-  const [panelOpen, setPanelOpen] = useState(true); // beside the list, on wide windows
-  const [sheetOpen, setSheetOpen] = useState(false);
-
-  const show = (id) => {
-    setSelectedId(id);
-    setPanelOpen(true);
-    if (!wide) setSheetOpen(true);
-  };
-
-  // Pressing the open one again folds it
-  const toggle = (id) => {
-    if (wide && panelOpen && id === selectedId) setPanelOpen(false);
-    else show(id);
-  };
-
-  // From the search the list may be off screen
-  const showFromAfar = (id) => {
-    show(id);
-    if (!wide) return;
-    const top = document.getElementById('projects-overview').getBoundingClientRect().top;
-    if (top < 0 || top > window.innerHeight * 0.4) jumpTo('projects-overview');
-  };
-
-  // The side menu folds only what can be seen folding; otherwise it goes there first
-  const chooseInMenu = (id) => {
-    const panel = document.getElementById('project-panel')?.getBoundingClientRect();
-    const seen = panel && panel.top < window.innerHeight * 0.6 && panel.bottom > window.innerHeight * 0.3;
-    if (seen) toggle(id);
-    else showFromAfar(id);
-  };
-
+/** One part of the page: its name at the left, its rows at the right, all of them along the same two edges. */
+function Part({ id, title, children }) {
   return (
-    <div className={`ui-wrap ov${enter}`}>
-      <div className="ov-rail">
-        <OverviewMenu openId={panelOpen ? selectedId : null} onChooseProject={chooseInMenu} onJump={jumpTo} />
-      </div>
+    <section className="ls-part" aria-labelledby={id}>
+      <h2 className="ls-title" id={id}>
+        {title}
+      </h2>
+      <div className="ls-rows">{children}</div>
+    </section>
+  );
+}
 
-      <div className="ov-main">
-        <div className="ov-top">
-          <div>
-            {note}
-            <ProfileSection
-              onNavigateToProjects={() => jumpTo('projects-overview')}
-              onNavigateToHistory={() => jumpTo('history')}
-            />
-          </div>
-          <ProjectsOverview
-            selectedId={selectedId}
-            wide={wide}
-            panelOpen={panelOpen}
-            sheetOpen={sheetOpen}
-            onChoose={toggle}
-            onCloseSheet={() => setSheetOpen(false)}
-            onOpenProject={onOpenProject}
-          />
-          <FindBox onChoose={showFromAfar} />
-        </div>
-
-        <HistorySection onNavigateToProject={onOpenProject} />
-        <CertificationsSection />
-        <PrinciplesSection />
-        <div className="ui-section ui-lounge">
-          <PaddockLounge />
-        </div>
-      </div>
+/**
+ * The list: everything on one page for a reader in a hurry. Who he is, every project as one row, then the
+ * career, the research and the certifications. `openId` is the project the reader has just come back from.
+ */
+export default function OverviewPage({ openId, onOpenProject }) {
+  const { t } = useLanguage();
+  const enter = usePageEnter();
+  return (
+    <div className={`ui-wrap ls${enter}`}>
+      <ProfileHead />
+      <Part id="ls-projects" title={t('프로젝트', 'Projects')}>
+        <ProjectRows openId={openId} onOpenProject={onOpenProject} />
+      </Part>
+      <Part id="ls-career" title={t('경력', 'Career')}>
+        <HistoryRows items={HISTORY_DATA.career} onOpenProject={onOpenProject} />
+      </Part>
+      <Part id="ls-research" title={t('연구', 'Research')}>
+        <HistoryRows items={HISTORY_DATA.research} onOpenProject={onOpenProject} />
+      </Part>
+      <Part id="ls-certs" title={t('자격증', 'Certifications')}>
+        {CERTIFICATIONS.map((cert) => (
+          <article className="ls-row" key={cert.nameEn}>
+            <header className="ls-row-head">
+              <h3 className="ls-name">{t(cert.nameKo, cert.nameEn)}</h3>
+              <time className="ls-when" dateTime={cert.date.replace('.', '-')}>
+                {cert.date}
+              </time>
+            </header>
+            <p className="ls-line">
+              {cert.subKo && `${t(cert.subKo, cert.subEn)}, `}
+              {t(cert.issuerKo, cert.issuerEn)}, {t(cert.categoryKo, cert.categoryEn)}
+            </p>
+          </article>
+        ))}
+      </Part>
     </div>
   );
 }

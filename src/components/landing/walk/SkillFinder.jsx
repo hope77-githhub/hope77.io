@@ -2,13 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useLanguage } from '../../../context/LanguageContext';
 import galaxies from '../../../assets/images/skills/galaxies.webp';
 
-/** What to try: a request in Korean (the catalogue is Korean), and what the button says in English. */
-export const ASKS = [
-  { q: '에러가 나는데 원인을 모르겠어', en: 'I get an error and do not know why' },
-  { q: 'PDF 여러 개를 합치고 싶어', en: 'Merge several PDFs' },
-  { q: '모달이 부드럽게 열리게 해줘', en: 'Make the modal open smoothly' },
-  { q: '로고 디자인 해줘', en: 'Design a logo' }
-];
+/** What is asked for to begin with (the catalogue is Korean). */
+const ASK = '에러가 나는데 원인을 모르겠어';
 
 /** Where each collection's galaxy stands in the picture, in percent, in the order of the catalogue's `sets`. */
 const AT = [
@@ -22,19 +17,25 @@ const AT = [
   [69.2, 66.8] // Claude Code's own
 ];
 
-// the catalogue and the search, fetched when the laptop first shows them
+// the catalogue and the search, fetched when the visitor comes near the laptop
 let loading = null;
 const fetchFinder = () =>
   (loading ||= Promise.all([import('../../../data/skillBook.json'), import('../../../data/skillMatch')]).then(([book, { skillFinder }]) => ({
     sets: book.default.sets,
+    names: book.default.skills.map(([name]) => name.split(':').pop()),
     find: skillFinder(book.default)
   })));
 
-/** The laptop runs the search of the Skill Collection in small: a request goes in, and the galaxy its skill came from lights up. */
-export default function SkillFinder({ query, onQuery }) {
+/**
+ * The Skill Collection in small: the names of all the skills as they lie about, the collections they belong to
+ * as galaxies, and the search, which rings the galaxy a skill came from.
+ */
+export default function SkillFinder({ step, wake }) {
   const { t, lang } = useLanguage();
   const [tool, setTool] = useState(null);
+  const [query, setQuery] = useState(ASK);
   useEffect(() => {
+    if (!wake) return undefined;
     let gone = false;
     fetchFinder().then(
       (made) => !gone && setTool(made),
@@ -43,7 +44,7 @@ export default function SkillFinder({ query, onQuery }) {
     return () => {
       gone = true;
     };
-  }, []);
+  }, [wake]);
 
   const found = useMemo(() => (tool ? tool.find(query) : []), [tool, query]);
   const best = found[0];
@@ -53,45 +54,54 @@ export default function SkillFinder({ query, onQuery }) {
   const from = lang === 'en' ? english[setName] || setName : setName;
 
   return (
-    <div className="ld-scr ld-scr--skills">
-      <div className="ld-sky">
-        <img src={galaxies} alt={t('스킬 모음집 8개를 은하로 그린 화면', 'Eight collections of skills drawn as galaxies')} width="1160" height="580" decoding="async" />
-        {sure && (
-          <span key={best.set} className="ld-sky-ring" style={{ left: `${AT[best.set][0]}%`, top: `${AT[best.set][1]}%`, '--tint': colour }}>
-            <b>{from}</b>
-          </span>
-        )}
+    <>
+      <p className={`ld-face ld-names${step === 0 ? ' is-on' : ''}`} aria-hidden="true">
+        {tool?.names.map((name, i) => (
+          <span key={i}>{name}</span>
+        ))}
+      </p>
+      <div className={`ld-face ld-finder${step > 0 ? ' is-on' : ''}${step === 2 ? ' is-asking' : ''}`}>
+        <div className="ld-sky">
+          <img src={galaxies} alt={t('스킬 모음집 8개를 은하로 그린 화면', 'Eight collections of skills drawn as galaxies')} width="1160" height="580" decoding="async" />
+          {sure && step === 2 && (
+            <span key={best.set} className="ld-sky-ring" style={{ left: `${AT[best.set][0]}%`, top: `${AT[best.set][1]}%`, '--tint': colour }}>
+              <b>{from}</b>
+            </span>
+          )}
+        </div>
+        <div className="ld-search">
+          <div className="ld-found" role="status">
+            {!tool ? null : sure ? (
+              <p style={{ '--tint': colour }}>
+                <b>{lang === 'en' ? best.name : best.ko}</b>
+                <i>{from}</i>
+                {lang === 'ko' && <span>{best.one}</span>}
+              </p>
+            ) : (
+              query.trim().length > 1 && (
+                <p>
+                  <b>{t('딱 맞는 스킬이 없습니다.', 'No skill fits this.')}</b>
+                  {best && <span>{t(`가까운 스킬: ${best.ko}`, `The closest one: ${best.name}`)}</span>}
+                </p>
+              )
+            )}
+          </div>
+          <label className="ld-sr" htmlFor="ld-ask">
+            {t('하고 싶은 일', 'What you want to do, in Korean')}
+          </label>
+          <input
+            id="ld-ask"
+            className="ld-ask"
+            type="text"
+            maxLength="100"
+            autoComplete="off"
+            spellCheck="false"
+            placeholder={t('하고 싶은 일을 적어 보세요', 'Type in Korean')}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
       </div>
-      <div className="ld-found" role="status">
-        {!tool ? null : sure ? (
-          <p style={{ '--tint': colour }}>
-            <b>{lang === 'en' ? best.name : best.ko}</b>
-            <i>{from}</i>
-            {lang === 'ko' && <span>{best.one}</span>}
-          </p>
-        ) : (
-          query.trim().length > 1 && (
-            <p>
-              <b>{t('딱 맞는 스킬이 없습니다.', 'No skill fits this.')}</b>
-              {best && <span>{t(`가까운 스킬: ${best.ko}`, `The closest one: ${best.name}`)}</span>}
-            </p>
-          )
-        )}
-      </div>
-      <label className="ld-sr" htmlFor="ld-ask">
-        {t('하고 싶은 일', 'What you want to do, in Korean')}
-      </label>
-      <input
-        id="ld-ask"
-        className="ld-ask"
-        type="text"
-        maxLength="100"
-        autoComplete="off"
-        spellCheck="false"
-        placeholder={t('하고 싶은 일을 적어 보세요', 'Type in Korean')}
-        value={query}
-        onChange={(e) => onQuery(e.target.value)}
-      />
-    </div>
+    </>
   );
 }

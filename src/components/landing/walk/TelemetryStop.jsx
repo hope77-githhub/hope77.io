@@ -1,26 +1,21 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLanguage } from '../../../context/LanguageContext';
-import { PROJECT_WORLDS, projectCard } from '../../../data/projects';
-import { CASE_STUDIES_DATA } from '../../../data/caseStudiesData';
 import { LAP, positionAt, sampleLap } from '../lapModel';
 import RunningOrder, { orderAt } from './RunningOrder';
-import Words from './Words';
-
-const F1 = projectCard(PROJECT_WORLDS.race[0]);
-const DEMO = CASE_STUDIES_DATA.find((c) => c.id === F1.id)?.demoUrl;
+import Shows from './Shows';
 
 /** The car drives its lap this many times faster than the clock. */
 const PACE = 2.2;
 const MAP = { w: 620, h: 540, pad: 34 };
 const TRACE = { w: 1000, h: 132 };
 
-/** What the engineer says, and from which point of the lap. */
+/** What is judged at which point of the lap, and what the engineer says to it. */
 const CALLS = [
-  { at: 0.005, ko: '앞차와 1.3초입니다. 지난 랩보다 0.2초 줄었습니다.', en: '1.3 seconds to the car ahead, down 0.2 on the last lap.' },
-  { at: 0.24, ko: '6번 코너, 브레이크가 지난 랩보다 일렀습니다.', en: 'Turn 6, you braked earlier than last lap.' },
-  { at: 0.5, ko: '섹터 3 옐로 플래그입니다. 추월하지 마세요.', en: 'Yellow flag in sector three. No overtaking.' },
-  { at: 0.7, ko: '앞차와 1초 안입니다. 직선 끝에서 공격하세요.', en: 'Within a second. Attack at the end of the straight.' },
-  { at: 0.9, ko: '이번 랩 박스. 이번 랩 박스.', en: 'Box this lap. Box this lap.' }
+  { at: 0.005, caseKo: '앞차와의 간격', caseEn: 'Gap to the car ahead', ko: '앞차와 1.3초입니다. 지난 랩보다 0.2초 줄었습니다.', en: '1.3 seconds to the car ahead, down 0.2 on the last lap.' },
+  { at: 0.24, caseKo: '이른 브레이크', caseEn: 'Early on the brakes', ko: '6번 코너, 브레이크가 지난 랩보다 일렀습니다.', en: 'Turn 6, you braked earlier than last lap.' },
+  { at: 0.5, caseKo: '옐로 플래그', caseEn: 'Yellow flag', ko: '섹터 3 옐로 플래그입니다. 추월하지 마세요.', en: 'Yellow flag in sector three. No overtaking.' },
+  { at: 0.7, caseKo: '추월 기회', caseEn: 'A chance to pass', ko: '앞차와 1초 안입니다. 직선 끝에서 공격하세요.', en: 'Within a second. Attack at the end of the straight.' },
+  { at: 0.9, caseKo: '피트 인', caseEn: 'Time to pit', ko: '이번 랩 박스. 이번 랩 박스.', en: 'Box this lap. Box this lap.' }
 ];
 const callAt = (f) => {
   let i = CALLS.length - 1;
@@ -80,14 +75,18 @@ const areaOf = (values, top, height) => `${traceOf(values, top, height, 1)}L${TR
 const THROTTLE_AREA = areaOf(LAP.throttle, 92, 16);
 const BRAKE_AREA = areaOf(LAP.brake, 114, 16);
 
+/** The last packets of the game, a sixtieth of a second apart. */
+const PACKETS = 7;
+const PACKET_MS = 90;
+
 /**
  * The three monitors: a lap of Shanghai as the F125 Tool sees it. The upper one has the map and what the car
- * is doing, the lower one the engineer's radio and the graph, and the upright one beside them the running
- * order (an upright window is too narrow for it: there its first rows are on the upper one). The car drives by
- * itself; rubbing along the graph (or the arrow keys on it) takes the lap back and forth, and it drives on
- * from there.
+ * is doing, and the upright one beside them the running order (an upright window is too narrow for it: there
+ * its first rows are on the upper one). The lower one goes through the three steps: the values as the game
+ * sends them, the graph with the situations judged on it, and what the engineer says on the radio. The car
+ * drives by itself; rubbing along the graph (or the arrow keys on it) takes the lap back and forth.
  */
-export default function TelemetryStop({ surface, near, still, onOpenProject, ...words }) {
+export default function TelemetryStop({ surface, near, still, turn, ...words }) {
   const { t } = useLanguage();
   const rangeRef = useRef(null);
   const el = useRef({});
@@ -98,6 +97,21 @@ export default function TelemetryStop({ surface, near, still, onOpenProject, ...
   const [parked, setParked] = useState(still);
   const [call, setCall] = useState(() => callAt(lap.current.f));
   const [order, setOrder] = useState(() => orderAt(lap.current.f));
+
+  const packets = useRef(null);
+  const step = useRef(turn);
+  step.current = turn;
+  const wrote = useRef(0);
+  /** The raw values, newest first. */
+  const write = useCallback((time) => {
+    [...packets.current.children].forEach((row, k) => {
+      const at = Math.max(0, time - k / 60);
+      const s = sampleLap(positionAt(at));
+      [at.toFixed(3), Math.round(s.kmh), s.gear, s.throttle.toFixed(2), s.brake.toFixed(2)].forEach((v, i) => {
+        row.children[i].textContent = v;
+      });
+    });
+  }, []);
 
   const show = useCallback((f) => {
     const s = sampleLap(f);
@@ -113,12 +127,17 @@ export default function TelemetryStop({ surface, near, still, onOpenProject, ...
     const m = Math.floor(s.time / 60);
     q.time.textContent = `${m}:${(s.time - m * 60).toFixed(1).padStart(4, '0')}`;
     rangeRef.current.value = String(Math.round(f * 1000));
+    const now = performance.now();
+    if (step.current === 0 && now - wrote.current > PACKET_MS) {
+      wrote.current = now;
+      write(s.time);
+    }
     setCall(callAt(f));
     setOrder((was) => {
       const now = orderAt(f);
       return now.gap === was.gap && now.ahead === was.ahead ? was : now;
     });
-  }, []);
+  }, [write]);
 
   useEffect(() => {
     show(lap.current.f);
@@ -205,56 +224,99 @@ export default function TelemetryStop({ surface, near, still, onOpenProject, ...
             <RunningOrder {...order} rows={4} />
           </div>
         </div>
+        <button type="button" className="ld-park" onClick={park} aria-label={parked ? t('다시 달리기', 'Drive on') : t('차 멈추기', 'Stop the car')}>
+          <i className={`fas ${parked ? 'fa-play' : 'fa-pause'}`} aria-hidden="true"></i>
+        </button>
       </div>
     </div>
   );
+  const face = (i, kind) => `ld-face ld-face--${kind}${turn === i ? ' is-on' : ''}`;
+  const example = <em>{t('예시 랩', 'Example lap')}</em>;
   const lower = (
     <div className="ld-surf" ref={surface('low', { stop: 1 })}>
       <div className="ld-scr ld-scr--low">
-        <p className="ld-radio" key={call}>
-          <span className="ld-radio-wave" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-            <i />
-            <i />
-          </span>
-          <span>{t(CALLS[call].ko, CALLS[call].en)}</span>
-        </p>
-        <div className="ld-trace" onPointerMove={rub} onPointerLeave={hold(false)}>
-          <svg viewBox={`0 0 ${TRACE.w} ${TRACE.h}`} preserveAspectRatio="none" aria-hidden="true">
-            {CALLS.map((c) => (
-              <path key={c.at} className="ld-trace-mark" d={`M${c.at * TRACE.w} 4V${TRACE.h}`} vectorEffect="non-scaling-stroke" />
+        <div className={face(0, 'packets')} aria-hidden="true">
+          <p className="ld-packet ld-packet--head">
+            <span>{t('시간', 'Time')}</span>
+            <span>{t('속도', 'Speed')}</span>
+            <span>{t('기어', 'Gear')}</span>
+            <span>{t('액셀', 'Throttle')}</span>
+            <span>{t('브레이크', 'Brake')}</span>
+          </p>
+          <div className="ld-packets" ref={packets}>
+            {Array.from({ length: PACKETS }, (_, k) => (
+              <p className="ld-packet" key={k}>
+                <span />
+                <span />
+                <span />
+                <span />
+                <span />
+              </p>
             ))}
-            <path className="ld-trace-line" d={SPEED_LINE} vectorEffect="non-scaling-stroke" />
-            <path className="ld-trace-throttle" d={THROTTLE_AREA} />
-            <path className="ld-trace-brake" d={BRAKE_AREA} />
-            <path ref={bind('head')} className="ld-trace-head" d={`M0 0V${TRACE.h}`} vectorEffect="non-scaling-stroke" />
-          </svg>
-          <input
-            type="range"
-            ref={rangeRef}
-            min="0"
-            max="999"
-            step="1"
-            defaultValue="20"
-            aria-label={t('랩에서의 위치', 'Position on the lap')}
-            onInput={(e) => to(Number(e.currentTarget.value) / 1000)}
-            onPointerDown={hold(true)}
-            onPointerUp={hold(false)}
-            onPointerCancel={hold(false)}
-            onFocus={(e) => {
-              if (e.currentTarget.matches(':focus-visible')) lap.current.held = true;
-            }}
-            onBlur={hold(false)}
-          />
+          </div>
+          <p className="ld-keys">
+            <span>{t('1초에 60줄', '60 rows a second')}</span>
+            {example}
+          </p>
         </div>
-        <p className="ld-keys" aria-hidden="true">
-          <span className="is-speed">{t('속도', 'Speed')}</span>
-          <span className="is-throttle">{t('액셀', 'Throttle')}</span>
-          <span className="is-brake">{t('브레이크', 'Brake')}</span>
-          <em>{t('예시 랩', 'Example lap')}</em>
-        </p>
+
+        <div className={face(1, 'graph')}>
+          <p className="ld-judged">
+            <span>{t('판단한 상황', 'Situation')}</span>
+            <b>{t(CALLS[call].caseKo, CALLS[call].caseEn)}</b>
+          </p>
+          <div className="ld-trace" onPointerMove={rub} onPointerLeave={hold(false)}>
+            <svg viewBox={`0 0 ${TRACE.w} ${TRACE.h}`} preserveAspectRatio="none" aria-hidden="true">
+              {CALLS.map((c, i) => (
+                <path key={c.at} className={`ld-trace-mark${i === call ? ' is-on' : ''}`} d={`M${c.at * TRACE.w} 0V${TRACE.h}`} vectorEffect="non-scaling-stroke" />
+              ))}
+              <path className="ld-trace-line" d={SPEED_LINE} vectorEffect="non-scaling-stroke" />
+              <path className="ld-trace-throttle" d={THROTTLE_AREA} />
+              <path className="ld-trace-brake" d={BRAKE_AREA} />
+              <path ref={bind('head')} className="ld-trace-head" d={`M0 0V${TRACE.h}`} vectorEffect="non-scaling-stroke" />
+            </svg>
+            <input
+              type="range"
+              ref={rangeRef}
+              min="0"
+              max="999"
+              step="1"
+              defaultValue="20"
+              aria-label={t('랩에서의 위치', 'Position on the lap')}
+              onInput={(e) => to(Number(e.currentTarget.value) / 1000)}
+              onPointerDown={hold(true)}
+              onPointerUp={hold(false)}
+              onPointerCancel={hold(false)}
+              onFocus={(e) => {
+                if (e.currentTarget.matches(':focus-visible')) lap.current.held = true;
+              }}
+              onBlur={hold(false)}
+            />
+          </div>
+          <p className="ld-keys" aria-hidden="true">
+            <span className="is-speed">{t('속도', 'Speed')}</span>
+            <span className="is-throttle">{t('액셀', 'Throttle')}</span>
+            <span className="is-brake">{t('브레이크', 'Brake')}</span>
+            {example}
+          </p>
+        </div>
+
+        <div className={face(2, 'radio')}>
+          <p className="ld-radio" key={call}>
+            <span className="ld-radio-wave" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+            </span>
+            <span>{t(CALLS[call].ko, CALLS[call].en)}</span>
+          </p>
+          <p className="ld-keys">
+            <span>{t('AI 엔지니어', 'AI engineer')}</span>
+            <em>{t('예시 무전', 'Example radio')}</em>
+          </p>
+        </div>
       </div>
     </div>
   );
@@ -268,44 +330,10 @@ export default function TelemetryStop({ surface, near, still, onOpenProject, ...
   );
 
   return (
-    <Words
-      id="telemetry"
-      {...words}
-      title={t(F1.titleKo, F1.titleEn)}
-      surfaces={
-        <>
-          {upper}
-          {lower}
-          {beside}
-        </>
-      }
-    >
-      <p className="ld-words-text">
-        {t('F1 게임이 1초에 60번 보내는 값을 읽고, AI 엔지니어 목소리로 무전하는 앱입니다.', 'Reads what the F1 game sends 60 times a second and talks to you on the radio as an AI race engineer.')}
-      </p>
-      <p className="ld-words-stat">
-        <b>{t('73가지', '73')}</b>
-        <span>{t('게임 데이터로 판단해 무전하는 상황', 'race situations it judges from live game data')}</span>
-      </p>
-      <p className="ld-try">
-        {t('아래 모니터의 그래프를 문질러 보세요. 차와 무전이 그 지점으로 갑니다.', 'Rub along the graph: car and radio follow.')}
-      </p>
-      <div className="ld-actions">
-        <button type="button" className="ld-btn ld-btn--light" onClick={() => onOpenProject(F1.id)}>
-          {t('프로젝트 자세히 보기', 'Open the project')}
-        </button>
-        {DEMO && (
-          <a className="ld-btn ld-btn--quiet" href={DEMO} target="_blank" rel="noopener noreferrer">
-            {t('데모 보기', 'Demo')}
-          </a>
-        )}
-        <button type="button" className="ld-link" onClick={park}>
-          {parked ? t('다시 달리기', 'Drive on') : t('차 멈추기', 'Stop the car')}
-        </button>
-      </div>
-      <p className="ld-small">
-        {t('랩은 상하이 서킷의 모양으로 계산한 예시이고, 무전도 예시 문장입니다.', 'The lap is an example worked out from the shape of the Shanghai circuit, and the radio lines are examples too.')}
-      </p>
-    </Words>
+    <Shows id="telemetry" turn={turn} {...words}>
+      {upper}
+      {lower}
+      {beside}
+    </Shows>
   );
 }

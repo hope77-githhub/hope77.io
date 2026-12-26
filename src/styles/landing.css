@@ -2,38 +2,31 @@
    Home page: a walk through an analysis room at night, beside the
    garage. The room is a film of rendered pictures; the screens and the
    tactics board on it are live. The words stand on the dark beside each
-   thing. Yellow is kept for what is chosen and for keyboard focus.
+   thing, laid out alike at every one of them. Yellow is kept for what is
+   chosen and for keyboard focus. Sizes are the site's five (variables.css);
+   what is on the room's own screens has three of its own.
    ===================================================================== */
 
 /* the room by night; the screens in it and the games keep these in both versions of the site */
 .ld,
-.ld :is(.ld-surf, .ld-play) {
+.ld .ld-surf {
     --ld-night: #070a12;
     --ld-night-2: #0b1020;
     --ld-strong: #fff;
     --ld-ink: #eef2f8;
-    --ld-text: #d3dae7;
     --ld-soft: #b2bccd;
     --ld-steel: #97a2b7;
-    --ld-faint: #56617a;
     --ld-line: 214, 224, 255;
     --ld-rule: rgba(214, 224, 255, 0.1);
     --ld-shade: 4, 6, 11;
     --ld-room-back: #05070c;
     --ld-solid: #f1f4fa;
     --ld-on-solid: #0c1120;
-    --ld-on-solid-soft: #48516a;
     --ld-quiet: rgba(7, 10, 18, 0.4);
     --ld-tag: rgba(7, 10, 18, 0.82);
     --ld-tag-down: #000;
     --ld-tag-drop: rgba(0, 0, 0, 0.4);
     --ld-field: rgba(214, 224, 255, 0.05);
-    --ld-field-on: rgba(52, 255, 126, 0.13);
-    --ld-tick: #34ff7e;
-    --ld-glow: rgba(52, 255, 126, 0.08);
-    --ld-good: #4fd07e;
-    --ld-good-mark: #35b56a;
-    --ld-bad: #ff6a5c;
     --ld-yellow: #f2c230;
     --ld-chosen: #f2c230;
     --ld-scheme: dark;
@@ -45,29 +38,20 @@
     --ld-night-2: #e4e9f1;
     --ld-strong: #0c111b;
     --ld-ink: #141a26;
-    --ld-text: #263043;
     --ld-soft: #3c475b;
     --ld-steel: #465268;
-    --ld-faint: #8994a7;
     --ld-line: 18, 30, 62;
     --ld-rule: rgba(18, 30, 62, 0.14);
     --ld-shade: 249, 250, 252;
     --ld-room-back: #e9edf3;
     --ld-solid: #121824;
     --ld-on-solid: #fff;
-    --ld-on-solid-soft: #ccd4e2;
     --ld-quiet: rgba(255, 255, 255, 0.72);
     --ld-tag: rgba(255, 255, 255, 0.94);
     --ld-tag-down: #dfe5ee;
     --ld-tag-drop: rgba(20, 32, 60, 0.2);
     --ld-field: rgba(255, 255, 255, 0.82);
-    --ld-field-on: #d5f3e0;
-    --ld-tick: #0c7f43;
-    --ld-glow: rgba(24, 170, 90, 0.1);
-    --ld-good: #117a42;
-    --ld-good-mark: #13834a;
-    --ld-bad: #c42a1f;
-    --ld-chosen: #96650a;
+    --ld-chosen: #855808;
     --ld-scheme: light;
 }
 
@@ -102,9 +86,7 @@ html.ld-page .app-container {
 
 .ld-wrap {
     width: 100%;
-    max-width: 1280px;
-    margin-inline: auto;
-    padding-inline: clamp(20px, 5vw, 64px);
+    padding: 0 var(--ui-edge);
 }
 
 .ld-sr {
@@ -125,9 +107,9 @@ html.ld-page .app-container {
 .ld-h2 {
     margin: 0;
     text-wrap: balance;
-    font-size: clamp(40px, 5.4vw, 72px);
+    font-size: var(--fs-page);
     font-weight: 800;
-    line-height: 1.02;
+    line-height: 1.05;
     letter-spacing: -0.035em;
     color: var(--ld-ink);
 }
@@ -144,9 +126,8 @@ html.ld-page .app-container {
     border: 1px solid transparent;
     border-radius: 28px;
     font: inherit;
-    font-size: 15px;
-    font-weight: 700;
-    letter-spacing: -0.005em;
+    font-size: var(--fs-note);
+    font-weight: 600;
     text-decoration: none;
     white-space: nowrap;
     cursor: pointer;
@@ -162,11 +143,6 @@ html.ld-page .app-container {
     transition-duration: var(--press-dur), var(--press-hover-in), var(--press-hover-in), var(--press-hover-in);
 }
 
-.ld-btn i {
-    font-size: 14px;
-}
-
-.ld-btn--primary,
 .ld-btn--light {
     background: var(--ui-signal);
     color: var(--ui-on-signal);
@@ -192,7 +168,7 @@ html.ld-page .app-container {
     border: 0;
     background: none;
     font: inherit;
-    font-size: 15px;
+    font-size: var(--fs-note);
     font-weight: 600;
     color: var(--ld-steel);
     text-decoration: underline;
@@ -203,7 +179,6 @@ html.ld-page .app-container {
 }
 
 @media (hover: hover) and (pointer: fine) {
-    .ld-btn--primary:hover,
     .ld-btn--light:hover {
         background: var(--ui-signal-hover);
     }
@@ -225,7 +200,7 @@ html.ld-page .app-container {
 
 .ld-walk {
     --ld-h: 100vh;
-    --ld-pad: clamp(20px, 5vw, 80px);
+    --ld-pad: var(--ui-edge);
     --ld-nav: 76px;
     position: relative;
     height: calc((var(--ld-length) + 1) * var(--ld-h));
@@ -304,7 +279,7 @@ html.ld-page .app-container {
 [data-theme='light'] .ld-room-shade {
     background:
         linear-gradient(180deg, rgba(var(--ld-shade), 0.74) 0, rgba(var(--ld-shade), 0) 110px),
-        linear-gradient(0deg, rgba(var(--ld-shade), 0.92) 0, rgba(var(--ld-shade), 0.8) 46px, rgba(var(--ld-shade), 0) 104px);
+        linear-gradient(0deg, rgba(var(--ld-shade), 0.94) 0, rgba(var(--ld-shade), 0.88) 48px, rgba(var(--ld-shade), 0) 104px);
 }
 
 /* the monitors begin further to the left than the other things do */
@@ -369,9 +344,10 @@ html.ld-page .app-container {
     z-index: 3;
     display: flex;
     flex-direction: column;
+    justify-content: safe center;
     align-items: flex-start;
-    gap: clamp(12px, 2vh, 20px);
-    width: min(30rem, calc(var(--ld-left, 50vw) - var(--ld-pad) - 44px));
+    gap: 20px;
+    width: min(28rem, calc(var(--ld-left, 50vw) - var(--ld-pad) - 44px));
     overflow-y: auto;
     scrollbar-width: none;
     opacity: 0;
@@ -388,79 +364,40 @@ html.ld-page .app-container {
     pointer-events: auto;
 }
 
-/* in the middle of the height while there is room, from the top when there is not */
-.ld-words > :first-child {
-    margin-top: auto;
+.ld-words p {
+    margin: 0;
 }
 
-.ld-words > :last-child {
-    margin-bottom: auto;
-}
-
-.ld-words p,
-.ld-words ul {
-    margin-block: 0;
-}
-
-.ld-words > p:first-child {
-    margin-top: auto;
-}
-
-.ld-words > p:last-child {
-    margin-bottom: auto;
-}
-
-.ld-words-title {
-    margin-block: 0;
-    font-size: clamp(30px, 3.2vw, 46px);
+.ld-title {
+    margin: 0;
+    font-size: var(--fs-title);
     font-weight: 800;
-    line-height: 1.12;
+    line-height: 1.14;
     letter-spacing: -0.035em;
     color: var(--ld-strong);
     text-wrap: balance;
     word-break: keep-all;
 }
 
-.ld-words-text {
-    font-size: 17px;
+.ld-text {
+    font-size: var(--fs-text);
     line-height: 1.6;
-    color: var(--ld-text);
+    color: var(--ld-soft);
     text-wrap: pretty;
     word-break: keep-all;
 }
 
-.ld-words-stat {
-    display: flex;
-    align-items: baseline;
-    gap: 12px;
-    font-size: 15px;
+.ld-text strong {
+    margin-right: 0.4em;
+    font-weight: 600;
+    color: var(--ld-strong);
+}
+
+.ld-note {
+    font-size: var(--fs-note);
     line-height: 1.5;
     color: var(--ld-soft);
-    word-break: keep-all;
-}
-
-.ld-words-stat b {
-    flex: none;
-    font-size: 30px;
-    font-weight: 800;
-    line-height: 1.1;
-    letter-spacing: -0.035em;
-    color: var(--ld-strong);
-}
-
-/* what the visitor can do here */
-.ld-try {
-    font-size: 15px;
-    font-weight: 700;
-    line-height: 1.5;
-    color: var(--ld-strong);
-    word-break: keep-all;
-}
-
-.ld-small {
-    font-size: 13px;
-    line-height: 1.5;
-    color: var(--ld-steel);
+    text-wrap: pretty;
     word-break: keep-all;
 }
 
@@ -468,32 +405,160 @@ html.ld-page .app-container {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px 12px;
+    gap: 10px;
 }
 
-.ld-actions .ld-link {
-    margin-left: 6px;
+/* ---------- a project beside its thing: what it does, the three steps, the step at hand ---------- */
+
+/* several projects on one thing lie in one place and take turns, so their steps never move */
+.ld-shows {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: safe center;
+    gap: 0;
+}
+
+.ld-show {
+    display: flex;
+    grid-area: 1 / 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 28px;
+    min-width: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 120ms ease, visibility 0s 120ms;
+}
+
+.ld-show.is-on {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 200ms ease 60ms, visibility 0s;
+}
+
+.ld-show-head {
+    display: grid;
+    gap: 12px;
+}
+
+.ld-show-foot {
+    display: grid;
+    justify-items: start;
+    gap: 24px;
+}
+
+.ld-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ld-steps button {
+    display: grid;
+    align-content: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: var(--fs-note);
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--ld-soft);
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 160ms ease;
+}
+
+.ld-steps .is-on {
+    color: var(--ld-strong);
+}
+
+/* it fills with the scrolling */
+.ld-steps-bar {
+    display: block;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: rgba(var(--ld-line), 0.24);
+}
+
+.ld-steps-bar i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--ld-chosen);
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .ld-steps button:hover {
+        color: var(--ld-strong);
+    }
+
+    .ld-steps button:not(.is-on):hover .ld-steps-bar {
+        background: rgba(var(--ld-line), 0.44);
+    }
+}
+
+.ld-says {
+    display: grid;
+}
+
+.ld-says p {
+    grid-area: 1 / 1;
+    font-size: var(--fs-text);
+    line-height: 1.6;
+    color: var(--ld-strong);
+    text-wrap: pretty;
+    word-break: keep-all;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 100ms ease, visibility 0s 100ms;
+}
+
+.ld-says .is-on {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 180ms ease 50ms, visibility 0s;
 }
 
 /* ---------- the way round the room ---------- */
 
-.ld-steps {
+.ld-menu {
     position: absolute;
     left: calc(var(--ld-pad) - 12px);
+    right: 0;
     bottom: 18px;
     z-index: 4;
     display: flex;
     gap: 2px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    padding-right: 14px;
 }
 
-.ld-steps button {
+.ld-menu::-webkit-scrollbar {
+    display: none;
+}
+
+.ld-menu button {
     position: relative;
+    flex: none;
     min-height: 40px;
     padding: 0 12px;
     border: 0;
     background: none;
     font: inherit;
-    font-size: 14px;
+    font-size: var(--fs-note);
     font-weight: 600;
     color: var(--ld-soft);
     white-space: nowrap;
@@ -501,32 +566,21 @@ html.ld-page .app-container {
     transition: color 160ms ease;
 }
 
-.ld-steps button::before {
-    content: '';
-    position: absolute;
-    inset: 0 12px auto;
-    height: 3px;
-    border-radius: 2px;
-    background: var(--ld-chosen);
-    transform: scaleX(0);
-    transition: transform var(--duration-fast) var(--ld-ease-out);
+.ld-menu button:focus-visible {
+    outline-offset: -3px;
 }
 
-.ld-steps .is-on {
-    color: var(--ld-strong);
-}
-
-.ld-steps .is-on::before {
-    transform: none;
+.ld-menu .is-on {
+    color: var(--ld-chosen);
 }
 
 @media (hover: hover) and (pointer: fine) {
-    .ld-steps button:hover {
+    .ld-menu button:not(.is-on):hover {
         color: var(--ld-strong);
     }
 }
 
-/* ---------- the entrance ---------- */
+/* ---------- the whole room ---------- */
 
 .ld-stop--hero .ld-words {
     top: auto;
@@ -540,7 +594,7 @@ html.ld-page .app-container {
 [data-theme='light'] .is-wide .ld-stop--hero .ld-words::before {
     content: '';
     position: absolute;
-    inset: 48px 152px 40px 0;
+    inset: 48px 130px 40px 0;
     z-index: -1;
     border-radius: 60px;
     background: rgba(var(--ld-shade), 0.88);
@@ -551,15 +605,9 @@ html.ld-page .app-container {
     background: linear-gradient(0deg, rgba(var(--ld-shade), 0.9) 0, rgba(var(--ld-shade), 0.4) 14%, rgba(var(--ld-shade), 0) 30%);
 }
 
-.ld-enter {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-}
-
 .ld-lede {
-    font-size: clamp(21px, 1.9vw, 28px);
-    font-weight: 700;
+    font-size: var(--fs-lede);
+    font-weight: 800;
     line-height: 1.36;
     letter-spacing: -0.025em;
     color: var(--ld-strong);
@@ -567,25 +615,14 @@ html.ld-page .app-container {
     word-break: keep-all;
 }
 
-.ld-now {
+.ld-enter {
     display: flex;
-    flex-wrap: wrap;
-    gap: 4px 12px;
-    font-size: 16px;
-    color: var(--ld-soft);
+    align-items: center;
+    gap: 16px;
 }
 
-.ld-now strong {
-    font-weight: 700;
-    color: var(--ld-strong);
-}
-
-.ld-hint {
-    font-size: 14px;
-    line-height: 1.45;
-    color: var(--ld-soft);
-    text-wrap: balance;
-    word-break: keep-all;
+.ld-enter .ld-btn {
+    flex: none;
 }
 
 .ld-pins {
@@ -597,8 +634,9 @@ html.ld-page .app-container {
     opacity: 1;
 }
 
-.ld-stop--hero:not(.is-here) .ld-pin {
-    pointer-events: none;
+.ld-stop--hero:not(.is-here) .ld-pins {
+    visibility: hidden;
+    transition: opacity 180ms ease, visibility 0s 180ms;
 }
 
 .ld-pin {
@@ -608,15 +646,6 @@ html.ld-page .app-container {
     z-index: 3;
     width: 0;
     height: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-    font: inherit;
-    cursor: pointer;
-}
-
-.ld-pin:focus-visible {
-    outline: none;
 }
 
 .ld-pin-tag {
@@ -624,19 +653,38 @@ html.ld-page .app-container {
     left: 0;
     bottom: 8px;
     display: grid;
-    gap: 1px;
-    padding: 8px 12px;
+    padding: 4px;
     border-radius: 10px;
     background: var(--ld-tag);
     box-shadow: 0 0 0 1px rgba(var(--ld-line), 0.18), 0 8px 24px var(--ld-tag-drop);
-    font-size: 13px;
-    line-height: 1.35;
-    color: var(--ld-soft);
+    transform: translateX(-50%);
+}
+
+.ld-pin-tag button,
+.ld-outside button {
+    min-height: 30px;
+    padding: 0 10px;
+    border: 0;
+    border-radius: 7px;
+    background: none;
+    font: inherit;
+    font-size: var(--fs-note);
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--ld-strong);
     text-align: left;
     white-space: nowrap;
-    transform: translateX(-50%);
-    transform-origin: 0 100%;
+    cursor: pointer;
     transition: background-color 160ms ease, color 160ms ease;
+}
+
+.ld-pin-tag button:focus-visible {
+    outline-offset: 0;
+}
+
+.ld-pin-tag button:active,
+.ld-outside button:active {
+    background: var(--ld-tag-down);
 }
 
 /* the tag's foot points at the thing */
@@ -650,12 +698,6 @@ html.ld-page .app-container {
     margin-left: -5px;
     background: inherit;
     clip-path: polygon(0 50%, 100% 50%, 50% 100%);
-}
-
-.ld-pin-tag b {
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--ld-strong);
 }
 
 .ld-pin.is-left .ld-pin-tag {
@@ -674,24 +716,25 @@ html.ld-page .app-container {
     left: calc(100% - 26px);
 }
 
-.ld-pin:focus-visible .ld-pin-tag {
-    outline: 2px solid var(--ld-chosen);
-    outline-offset: 2px;
-}
-
-.ld-pin:active .ld-pin-tag {
-    background: var(--ld-tag-down);
-}
-
 @media (hover: hover) and (pointer: fine) {
-    .ld-pin:hover .ld-pin-tag {
+    .ld-pin-tag button:hover,
+    .ld-outside button:hover {
         background: var(--ld-solid);
-        color: var(--ld-on-solid-soft);
-    }
-
-    .ld-pin:hover .ld-pin-tag b {
         color: var(--ld-on-solid);
     }
+}
+
+/* what an upright window leaves out of the picture */
+.ld-outside {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.ld-outside button {
+    min-height: 36px;
+    background: var(--ld-tag);
+    box-shadow: 0 0 0 1px rgba(var(--ld-line), 0.18);
 }
 
 /* ---------- what hangs in the room ---------- */
@@ -715,10 +758,41 @@ html.ld-page .app-container {
 }
 
 .ld-scr {
+    --s-small: max(11px, 2.6cqw);
+    --s-text: max(13px, 3.7cqw);
+    --s-large: max(18px, 6.2cqw);
     position: absolute;
     inset: 0;
     background: #070b14;
     color: #e8edf7;
+}
+
+.ld-scr p {
+    margin: 0;
+}
+
+/* a screen has one face for every step */
+.ld-face {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 5cqh 4.5cqw;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 120ms ease, visibility 0s 120ms;
+}
+
+.ld-face.is-on {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 220ms ease 40ms, visibility 0s;
+}
+
+.ld-scr em {
+    font-size: var(--s-small);
+    font-style: normal;
+    font-weight: 400;
+    color: #aab4c7;
 }
 
 /* upper monitor: the map, and what the car is doing */
@@ -756,10 +830,6 @@ html.ld-page .app-container {
     gap: 5cqh 3cqw;
 }
 
-.ld-dash p {
-    margin: 0;
-}
-
 .ld-dash-speed {
     grid-column: 1 / -1;
 }
@@ -777,7 +847,7 @@ html.ld-page .app-container {
 }
 
 .ld-dash span {
-    font-size: max(11px, 2.7cqw);
+    font-size: var(--s-small);
     font-weight: 600;
     color: #aab4c7;
 }
@@ -824,10 +894,35 @@ html.ld-page .app-container {
 
 .ld-dash-clock {
     grid-column: 1 / -1;
-    font-size: max(12px, 3.6cqw);
-    font-weight: 700;
+    font-size: var(--s-text);
+    font-weight: 600;
     color: #cdd5e3;
     font-variant-numeric: tabular-nums;
+}
+
+/* the car can be stopped: it moves for as long as anyone looks */
+.ld-park {
+    position: absolute;
+    right: 3cqw;
+    bottom: 4cqh;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: #1b2336;
+    font-size: 12px;
+    color: #cdd5e3;
+    cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .ld-park:hover {
+        background: #2a3550;
+        color: #fff;
+    }
 }
 
 /* the running order: on the upright monitor, and its first rows on the upper one where that is out of view */
@@ -835,7 +930,6 @@ html.ld-page .app-container {
     padding: 2cqh calc(4.5cqw + var(--ld-cut, 0px)) 2cqh 4.5cqw;
     container: order / inline-size;
 }
-
 
 .ld-order {
     display: flex;
@@ -917,27 +1011,77 @@ html.ld-page .app-container {
     display: none;
 }
 
-/* lower monitor: the radio, and the graph to rub along */
-.ld-scr--low {
+/* lower monitor: the values as they come, the graph to rub along, and the radio */
+.ld-face--packets,
+.ld-face--graph,
+.ld-face--radio {
     display: grid;
-    grid-template-rows: 27cqh 1fr auto;
-    gap: 5cqh;
-    padding: 5cqh 4cqw 4cqh;
+    grid-template-rows: auto 1fr auto;
+    gap: 4cqh;
+}
+
+.ld-packet {
+    display: grid;
+    grid-template-columns: 1.4fr repeat(4, 1fr);
+    align-items: center;
+    font-size: var(--s-text);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.ld-packet > :not(:first-child) {
+    text-align: right;
+}
+
+.ld-packet--head {
+    font-size: var(--s-small);
+    font-weight: 600;
+    color: #aab4c7;
+}
+
+.ld-packets {
+    display: grid;
+    grid-auto-rows: 1fr;
+    min-height: 0;
+}
+
+.ld-packets .ld-packet {
+    border-top: 1px solid #1a2336;
+    color: #97a2b7;
+}
+
+.ld-packets .ld-packet:first-child {
+    color: #fff;
+}
+
+.ld-judged {
+    display: flex;
+    align-items: baseline;
+    gap: 3cqw;
+    font-size: var(--s-small);
+    line-height: 1.2;
+    color: #aab4c7;
+}
+
+.ld-judged b {
+    font-size: var(--s-large);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--ld-yellow);
+}
+
+.ld-face--radio {
+    grid-template-rows: 1fr auto;
 }
 
 .ld-radio {
     display: grid;
-    grid-template-columns: auto 1fr;
-    align-items: center;
-    gap: 3cqw;
-    margin: 0;
-    padding: 0 4cqw;
-    border-radius: 4px 12px 12px 12px;
-    background: #17204a;
-    font-size: max(12.5px, 3.5cqw);
-    font-weight: 700;
+    align-content: center;
+    gap: 6cqh;
+    font-size: var(--s-large);
+    font-weight: 800;
     line-height: 1.35;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.03em;
     color: #fff;
     text-wrap: balance;
     word-break: keep-all;
@@ -954,12 +1098,12 @@ html.ld-page .app-container {
 .ld-radio-wave {
     display: flex;
     align-items: center;
-    gap: 0.5cqw;
+    gap: 1cqw;
     height: 13cqh;
 }
 
 .ld-radio-wave i {
-    width: 0.8cqw;
+    width: 1.4cqw;
     height: 100%;
     border-radius: 2px;
     background: var(--ld-yellow);
@@ -1018,10 +1162,17 @@ html.ld-page .app-container {
     fill: #ff4334;
 }
 
+/* where a situation is judged, and the one the car is in */
 .ld-trace-mark {
-    stroke: rgba(242, 194, 48, 0.4);
-    stroke-width: 1;
+    stroke: rgba(242, 194, 48, 0.55);
+    stroke-width: 1.5;
     stroke-dasharray: 3 4;
+}
+
+.ld-trace-mark.is-on {
+    stroke: var(--ld-yellow);
+    stroke-width: 2;
+    stroke-dasharray: none;
 }
 
 .ld-trace-head {
@@ -1048,8 +1199,8 @@ html.ld-page .app-container {
 .ld-keys {
     display: flex;
     gap: 4cqw;
-    margin: 0;
-    font-size: max(11px, 2.4cqw);
+    align-items: baseline;
+    font-size: var(--s-small);
     font-weight: 600;
     line-height: 1.2;
     color: #aab4c7;
@@ -1057,11 +1208,9 @@ html.ld-page .app-container {
 
 .ld-keys em {
     margin-left: auto;
-    font-style: normal;
-    font-weight: 500;
 }
 
-.ld-keys span::before {
+.ld-keys [class]::before {
     content: '';
     display: inline-block;
     width: 10px;
@@ -1080,115 +1229,192 @@ html.ld-page .app-container {
     background: #ff4334;
 }
 
-/* the voice desk's monitor: five voices, and the line being spoken */
-.ld-scr--voice {
-    display: grid;
-    grid-template-rows: 44cqh 1fr;
-    padding: 5cqh 5cqw;
+/* the voice desk's monitor: five voices over the game's log, the lines sorted, and what was found */
+.ld-scr--voice [data-kind='inform'] {
+    --kind: #8fbcff;
 }
 
-.ld-voices {
-    display: grid;
-    gap: 1.2cqh;
+.ld-scr--voice [data-kind='direct'] {
+    --kind: #ffb25e;
 }
 
-.ld-voices p {
+.ld-scr--voice [data-kind='accept'] {
+    --kind: #6fe09b;
+}
+
+.ld-face--voices {
+    display: grid;
+    grid-template-rows: repeat(5, 1fr) 1.2fr;
+    gap: 1.5cqh;
+}
+
+.ld-voice {
+    display: grid;
+    grid-template-columns: 4.4em 1fr;
+    align-items: center;
+    min-height: 0;
+    font-size: var(--s-small);
+    font-weight: 600;
+    line-height: 1.2;
+    color: #cdd5e3;
+}
+
+.ld-voice:lang(en) {
+    grid-template-columns: 5em 1fr;
+}
+
+.ld-voice-wave {
     display: flex;
     align-items: center;
-    gap: 0.7cqw;
-    min-height: 0;
-    margin: 0;
-    opacity: 0.32;
+    gap: 0.35cqw;
+    height: 100%;
 }
 
-.ld-voices i {
+.ld-voice-wave i {
     flex: 1;
     height: 100%;
     border-radius: 1px;
     background: var(--c);
-    transform: scaleY(calc(var(--h) * 0.6));
 }
 
-.ld-voices .is-on {
+.ld-voice-log {
+    position: relative;
+    align-self: stretch;
+    border-top: 2px solid #3a4560;
+}
+
+.ld-voice-log b {
+    position: absolute;
+    top: 0;
+    padding-top: 1.8cqh;
+    border-left: 2px solid var(--ld-yellow);
+    padding-left: 1.4cqw;
+    font-weight: 600;
+    color: var(--ld-yellow);
+    white-space: nowrap;
+}
+
+.ld-face--lines {
+    display: grid;
+    grid-auto-rows: 1fr;
+    list-style: none;
+}
+
+.ld-face--lines li {
+    display: grid;
+    grid-template-columns: 3.6em 1fr auto;
+    align-items: center;
+    font-size: var(--s-text);
+    line-height: 1.2;
+    color: #fff;
+}
+
+.ld-face--lines li + li {
+    border-top: 1px solid #1a2336;
+}
+
+.ld-line-at {
+    font-size: var(--s-small);
+    color: #aab4c7;
+    font-variant-numeric: tabular-nums;
+}
+
+/* one line after the other gets its kind */
+.ld-face--lines b {
+    font-weight: 600;
+    color: var(--kind);
+    opacity: 0;
+    transition: opacity 120ms ease;
+}
+
+.ld-face--lines.is-on b {
     opacity: 1;
+    transition: opacity 200ms ease calc(140ms + var(--i) * 80ms);
 }
 
-.ld-voices .is-on i {
-    animation: ld-speak 380ms ease-in-out var(--d) 5 alternate;
+.ld-face--shift {
+    display: grid;
+    grid-template-rows: 1fr 1fr;
 }
 
-@keyframes ld-speak {
-    to {
-        transform: scaleY(var(--h));
-    }
-}
-
-.ld-said {
+.ld-face--shift p {
     display: grid;
     align-content: center;
-    gap: 2cqh;
-    text-align: center;
-}
-
-.ld-said p {
-    margin: 0;
-}
-
-.ld-said-line {
-    font-size: max(18px, 6.6cqw);
-    font-weight: 800;
+    gap: 1.5cqh;
+    font-size: var(--s-text);
     line-height: 1.2;
-    letter-spacing: -0.03em;
-    color: #fff;
-    word-break: keep-all;
-}
-
-.ld-voices.is-quiet + .ld-said .ld-said-line {
-    font-size: max(16px, 4.6cqw);
-}
-
-.ld-said-tag {
-    font-size: max(13px, 3.1cqw);
-    font-weight: 600;
     color: #aab4c7;
 }
 
-.ld-said-tag.is-right {
-    color: #5fdc92;
+.ld-face--shift p + p {
+    border-top: 1px solid #1a2336;
 }
 
-.ld-said-tag.is-wrong {
-    color: #ff8a7d;
+.ld-face--shift b {
+    display: flex;
+    gap: 5cqw;
+    font-size: var(--s-large);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: var(--kind);
 }
 
-.ld-kinds .ld-btn.is-right {
-    border-color: var(--ld-good);
-    background: color-mix(in srgb, var(--ld-good) 20%, transparent);
+.ld-face--shift i {
+    font-style: normal;
+    color: var(--kind);
 }
 
-.ld-kinds .ld-btn.is-wrong {
-    border-color: var(--ld-bad);
-    background: color-mix(in srgb, var(--ld-bad) 18%, transparent);
+/* the laptop's screen: one project's page over the other's */
+.ld-app {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 160ms ease, visibility 0s 160ms;
 }
 
-/* the laptop's screen: the byte counter */
-.ld-scr--laptop {
+.ld-app.is-on {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 220ms ease, visibility 0s;
+}
+
+.ld-app:not(.is-on) * {
+    visibility: hidden;
+}
+
+.ld-app--record {
     background: #eef1f6;
     color: #1a1d24;
 }
 
+.ld-app--record em {
+    margin-left: auto;
+    font-size: 13px;
+    color: #555c6b;
+}
+
+/* a sentence, and what it weighs */
 .ld-bytes {
     display: flex;
     flex-direction: column;
-    height: 100%;
-    padding: 5cqh 5cqw;
 }
 
-.ld-bytes-label {
+.ld-bytes-label,
+.ld-sheet caption {
+    display: flex;
+    align-items: baseline;
     margin-bottom: 2cqh;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 600;
     color: #555c6b;
+}
+
+.ld-bytes-out {
+    transition: opacity 160ms ease;
+}
+
+/* the sentence alone, before it is counted */
+.is-raw .ld-bytes-out {
+    opacity: 0;
 }
 
 .ld-bytes-text {
@@ -1211,12 +1437,12 @@ html.ld-page .app-container {
     outline-offset: 1px;
 }
 
-.ld-bytes-total {
+.ld-scr .ld-bytes-total {
     display: flex;
     align-items: baseline;
     gap: 5px;
     margin: 3cqh 0 2.5cqh;
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 600;
 }
 
@@ -1230,7 +1456,7 @@ html.ld-page .app-container {
 
 .ld-bytes-count {
     margin-left: 8px;
-    font-weight: 500;
+    font-weight: 400;
     color: #555c6b;
     font-variant-numeric: tabular-nums;
 }
@@ -1270,8 +1496,8 @@ html.ld-page .app-container {
     height: 21px;
     border-radius: 3px;
     background: var(--tint);
-    font-size: 12px;
-    font-weight: 700;
+    font-size: 13px;
+    font-weight: 600;
     line-height: 1;
     color: var(--on);
     animation: ld-block-in 160ms var(--ld-ease-out);
@@ -1332,15 +1558,115 @@ html.ld-page .app-container {
     }
 }
 
-/* the laptop's other screen: the search for a skill, over a picture of the real site */
-.ld-scr--skills {
-    --field: 46px;
+/* the rows of a sheet that say the same */
+.ld-sheet {
+    display: flex;
+    flex-direction: column;
+    font-size: 15px;
+    line-height: 1.3;
+}
+
+.ld-sheet tbody {
     display: grid;
-    grid-template-rows: minmax(0, 1fr) auto var(--field);
-    gap: 1.5cqh;
-    padding: 0 3cqw 4cqh;
+    flex: 1;
+    grid-auto-rows: 1fr;
+    min-height: 0;
+    overflow: hidden;
+    border: 1px solid #bfc6d4;
+    border-radius: 6px;
+    background: #fff;
+}
+
+.ld-sheet tr {
+    display: grid;
+    grid-template-columns: 2.4em 1fr auto;
+    align-items: center;
+    gap: 12px;
+    padding-right: 12px;
+}
+
+.ld-sheet tr + tr {
+    border-top: 1px solid #dfe3eb;
+}
+
+.ld-sheet th {
+    display: grid;
+    align-self: stretch;
+    place-items: center;
+    background: #eef1f6;
+    font-size: 13px;
+    font-weight: 400;
+    color: #555c6b;
+    font-variant-numeric: tabular-nums;
+}
+
+.ld-sheet td {
+    overflow: hidden;
+    padding: 0;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ld-sheet td:last-child {
+    font-size: 13px;
+    font-weight: 600;
+    color: #a52317;
+}
+
+.ld-sheet .is-same {
+    background: #ffeceb;
+}
+
+.ld-sheet .is-same th {
+    background: #ffd9d6;
+    color: #7d1a11;
+}
+
+/* the laptop's other project: the names as they lie about, the galaxies, and the search */
+.ld-app--skills {
     background: #05070c;
     color: #eef2fa;
+}
+
+.ld-scr .ld-names {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: center;
+    justify-content: center;
+    gap: 4px 14px;
+    overflow: hidden;
+    font-size: 13px;
+    line-height: 1.5;
+    color: #aab4c7;
+}
+
+/* a small window has room for some of the names: the rest go on past the edges */
+:is(.is-tall, .is-low) .ld-scr .ld-names {
+    -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+    mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+}
+
+.ld-finder {
+    --field: 46px;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr);
+    padding: 0 3cqw;
+}
+
+/* the picture makes room for the search, and has the whole screen before it */
+.ld-finder.is-asking {
+    grid-template-rows: minmax(0, 1fr) auto;
+    padding-bottom: 4cqh;
+}
+
+.ld-search {
+    display: none;
+}
+
+.is-asking .ld-search {
+    display: grid;
+    grid-template-rows: auto var(--field);
+    gap: 1.5cqh;
 }
 
 .ld-sky {
@@ -1356,8 +1682,11 @@ html.ld-page .app-container {
     width: 100%;
     height: 100%;
     object-fit: contain;
-    -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
-    mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent);
+    /* it has no edge on the black of the screen */
+    -webkit-mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent), linear-gradient(transparent, #000 12%, #000 84%, transparent);
+    -webkit-mask-composite: source-in;
+    mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent), linear-gradient(transparent, #000 12%, #000 84%, transparent);
+    mask-composite: intersect;
 }
 
 /* a ring around the galaxy the skill came from; its shadow dims the others */
@@ -1378,8 +1707,8 @@ html.ld-page .app-container {
     padding: 3px 8px;
     border-radius: 6px;
     background: #05070c;
-    font-size: 12px;
-    font-weight: 700;
+    font-size: 13px;
+    font-weight: 600;
     line-height: 1.2;
     color: var(--tint);
     white-space: nowrap;
@@ -1396,19 +1725,15 @@ html.ld-page .app-container {
 /* room for its two lines is kept, so the picture above does not change size with the answer */
 .ld-found {
     min-height: 58px;
-    font-size: 14px;
-    line-height: 1.45;
+    font-size: 13px;
+    line-height: 1.5;
     color: #c3ccdc;
-}
-
-.ld-found p {
-    margin: 0;
 }
 
 .ld-found b {
     display: block;
-    font-size: 17px;
-    font-weight: 700;
+    font-size: 16px;
+    font-weight: 600;
     color: var(--tint, #eef2fa);
 }
 
@@ -1443,8 +1768,11 @@ html.ld-page .app-container {
 
 /* a small laptop: the skill's name, and no more */
 @container (max-height: 215px) {
-    .ld-scr--skills {
+    .ld-finder {
         --field: 38px;
+    }
+
+    .ld-finder.is-asking {
         padding-bottom: 5px;
     }
 
@@ -1476,43 +1804,6 @@ html.ld-page .app-container {
     }
 }
 
-/* what to try */
-.ld-asks {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-}
-
-.ld-asks button {
-    min-height: 38px;
-    padding: 0 13px;
-    border: 1px solid rgba(var(--ld-line), 0.22);
-    border-radius: 999px;
-    background: var(--ld-quiet);
-    font: inherit;
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--ld-ink);
-    white-space: nowrap;
-    cursor: pointer;
-    transition: transform 160ms var(--ld-ease-out), background-color 160ms ease;
-}
-
-.ld-asks button:active {
-    transform: scale(0.97);
-}
-
-.ld-asks .is-on {
-    border-color: var(--ld-strong);
-    color: var(--ld-strong);
-}
-
-@media (hover: hover) and (pointer: fine) {
-    .ld-asks button:hover {
-        background: rgba(var(--ld-line), 0.1);
-    }
-}
-
 /* ---------- the tactics board ---------- */
 
 .ld-board {
@@ -1530,11 +1821,6 @@ html.ld-page .app-container {
     user-select: none;
     -webkit-user-select: none;
     touch-action: pan-y;
-}
-
-.is-pen .ld-board-face {
-    cursor: crosshair;
-    touch-action: none;
 }
 
 .ld-board-face svg {
@@ -1585,10 +1871,6 @@ html.ld-page .app-container {
     cursor: grabbing;
 }
 
-.is-pen .ld-mag {
-    pointer-events: none;
-}
-
 .ld-mag:focus-visible {
     outline: none;
 }
@@ -1629,14 +1911,12 @@ html.ld-page .app-container {
 }
 
 .ld-plan,
-.ld-shot,
-.ld-inks {
+.ld-shot {
     transition: opacity 180ms ease;
 }
 
 .ld-shot:not(.is-on),
-.ld-plan.is-gone,
-.ld-inks.is-gone {
+.ld-plan.is-gone {
     opacity: 0;
 }
 
@@ -1676,14 +1956,6 @@ html.ld-page .app-container {
 .is-off .ld-zone {
     fill: rgba(120, 130, 148, 0.14);
     stroke: rgba(110, 120, 138, 0.6);
-}
-
-.ld-ink {
-    fill: none;
-    stroke: #1d3c9a;
-    stroke-width: 7;
-    stroke-linecap: round;
-    stroke-linejoin: round;
 }
 
 /* what the checker finds is ringed with a marker */
@@ -1771,7 +2043,7 @@ html.ld-page .app-container {
     transform: translate(-100%, -50%);
 }
 
-/* on a tall page the tools lie over the board's lower edge, so the keeper's strip goes beside him */
+/* on a tall page the words begin right under the board, so the keeper's strip goes beside him */
 .is-tall .is-keeper > div {
     top: 0;
     left: calc(var(--mag) * -1.34);
@@ -1850,24 +2122,24 @@ html.ld-page .app-container {
     color: #fff;
 }
 
-/* turned over for the announcement: the front goes up out of sight, then the back comes round */
-.ld-strip--under span {
-    transition: transform 110ms ease-out 110ms;
+/* a prediction's strip has three faces: the one before goes up out of sight, then the next comes round */
+.ld-strip .is-now {
+    transition: transform 160ms var(--ld-ease-out) 110ms;
 }
 
-.ld-strip--under span + span {
-    transform: rotateX(-90deg);
-    transition: transform 110ms ease-in;
-}
-
-.ld-strip--under.is-told span:not(:only-child) {
+.ld-strip .is-past {
     transform: rotateX(90deg);
     transition: transform 110ms ease-in;
 }
 
-.ld-strip--under.is-told span + span:not(:only-child) {
-    transform: none;
-    transition: transform 160ms var(--ld-ease-out) 110ms;
+.ld-strip .is-next {
+    transform: rotateX(-90deg);
+    transition: transform 110ms ease-in;
+}
+
+/* what the board says about the whole of it */
+.ld-strip--big > div {
+    font-size: max(13px, 3.9cqw);
 }
 
 /* a laser level's line, going over the record */
@@ -1888,507 +2160,129 @@ html.ld-page .app-container {
     opacity: 1;
 }
 
-/* the pen and the wiper lie beside the board */
-.ld-tools {
-    position: absolute;
-    left: calc(var(--ld-right, 80vw) + 22px);
-    top: 50%;
-    z-index: 3;
-    display: grid;
-    gap: 6px;
-    transform: translateY(-50%);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 200ms ease;
-}
-
-.ld-stop.is-here .ld-tools {
-    opacity: 1;
-    pointer-events: auto;
-}
-
-.ld-tools button {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    min-height: 44px;
-    padding: 0 14px;
-    border: 1px solid rgba(var(--ld-line), 0.18);
-    border-radius: 12px;
-    background: var(--ld-tag);
-    font: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--ld-ink);
-    white-space: nowrap;
-    cursor: pointer;
-    transition: transform 160ms var(--ld-ease-out), background-color 160ms ease, color 160ms ease;
-}
-
-.ld-tools button:active {
-    transform: scale(0.97);
-}
-
-.ld-tools button:disabled {
-    opacity: 0.45;
-    cursor: default;
-}
-
-.ld-tools .is-on {
-    border-color: var(--ld-yellow);
-    background: var(--ld-yellow);
-    color: #14171f;
-}
-
-@media (hover: hover) and (pointer: fine) {
-    .ld-tools button:not(.is-on):not(:disabled):hover {
-        background: color-mix(in srgb, var(--ld-strong) 14%, var(--ld-night));
-        color: var(--ld-strong);
-    }
-}
-
-/* no room for their names beside the board */
-@media (max-width: 1100px) {
-    .is-wide .ld-tools button {
-        justify-content: center;
-        width: 44px;
-        padding: 0;
-    }
-
-    .is-wide .ld-tools span {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-    }
-}
-
-/* the three football projects */
-.ld-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-}
-
-.ld-tabs button {
-    min-height: 40px;
-    padding: 0 14px;
-    border: 1px solid rgba(var(--ld-line), 0.18);
-    border-radius: 10px;
-    background: var(--ld-quiet);
-    font: inherit;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--ld-soft);
-    white-space: nowrap;
-    cursor: pointer;
-    transition: transform 160ms var(--ld-ease-out), background-color 160ms ease, color 160ms ease;
-}
-
-.ld-tabs button:active {
-    transform: scale(0.97);
-}
-
-.ld-tabs .is-on {
-    border-color: transparent;
-    background: var(--ld-solid);
-    color: var(--ld-on-solid);
-}
-
-@media (hover: hover) and (pointer: fine) {
-    .ld-tabs button:not(.is-on):hover {
-        background: rgba(var(--ld-line), 0.1);
-        color: var(--ld-strong);
-    }
-}
-
-/* the three projects' words lie in one place, so the tabs above them never move */
-.ld-panels {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: inherit;
-    width: 100%;
-}
-
-.ld-panel {
-    display: flex;
-    grid-area: 1 / 1;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: inherit;
-    min-width: 0;
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 120ms ease, visibility 0s 120ms;
-}
-
-.ld-panel.is-on {
-    opacity: 1;
-    visibility: visible;
-    transition: opacity 200ms ease 70ms, visibility 0s;
-}
-
-.ld-live {
-    display: grid;
-    gap: 12px;
-    width: 100%;
-}
-
-/* the longest a text can get is laid out unseen under what it says now */
-.ld-longest {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-}
-
-.ld-longest > span,
-.ld-longest::after {
-    grid-area: 1 / 1;
-    min-width: 0;
-}
-
-.ld-longest::after {
-    content: attr(data-longest);
-    visibility: hidden;
-}
-
-/* its two lines are kept free, so the button below stays put */
-.ld-try--two {
-    min-height: 3em;
-}
-
-.ld-checks {
-    display: grid;
-    gap: 8px;
-    padding: 0;
-    list-style: none;
-}
-
-.ld-checks li {
-    display: grid;
-    grid-template-columns: 20px 5.2em 1fr;
-    gap: 10px;
-    font-size: 15px;
-    line-height: 1.45;
-    color: var(--ld-text);
-    word-break: keep-all;
-}
-
-.ld-checks b {
-    font-weight: 700;
-    color: var(--ld-strong);
-}
-
-/* a tick or a cross */
-.ld-checks li::before {
-    content: '';
-    width: 18px;
-    height: 18px;
-    margin-top: 2px;
-    border-radius: 50%;
-    background: var(--ld-good-mark);
-    clip-path: path('M9 0a9 9 0 1 0 0 18A9 9 0 0 0 9 0ZM13.6 6.6 8 12.6 4.6 9.4 5.8 8l2.1 2L12.3 5.4Z');
-}
-
-.ld-checks .is-bad::before {
-    background: var(--ld-bad);
-    clip-path: path('M9 0a9 9 0 1 0 0 18A9 9 0 0 0 9 0ZM12.6 6.6 10.3 9l2.3 2.4-1.2 1.2L9 10.3l-2.4 2.3-1.2-1.2L7.7 9 5.4 6.6l1.2-1.2L9 7.7l2.4-2.3Z');
-}
-
-.ld-checks li::before {
-    transition: background-color 160ms ease;
-}
-
-.ld-checks .is-waiting {
-    color: var(--ld-steel);
-}
-
-.ld-checks .is-waiting b {
-    color: var(--ld-soft);
-}
-
-.ld-checks .is-waiting::before {
-    background: var(--ld-faint);
-    clip-path: path('M9 0a9 9 0 1 0 0 18A9 9 0 0 0 9 0ZM9 2.2a6.8 6.8 0 1 1 0 13.6A6.8 6.8 0 0 1 9 2.2Z');
-}
-
-/* the wide page has room for every check's own line */
-.ld-fault {
-    display: none;
-}
-
-.ld-formation {
-    display: grid;
-    gap: 4px;
-    font-size: 15px;
-    line-height: 1.5;
-    color: var(--ld-soft);
-}
-
-.ld-formation b {
-    font-size: clamp(40px, 4.4vw, 64px);
-    font-weight: 800;
-    line-height: 1;
-    letter-spacing: -0.03em;
-    color: var(--ld-strong);
-    font-variant-numeric: tabular-nums;
-}
-
-.ld-btn:disabled {
-    opacity: 0.6;
-    cursor: default;
-}
-
 /* ---------- low windows ---------- */
 
 @media (max-height: 760px) {
-    .is-wide .ld-words {
-        gap: 12px;
+    .is-wide .ld-show {
+        gap: 20px;
     }
 
-    .is-wide .ld-words-text {
-        font-size: 16px;
-        line-height: 1.55;
-    }
-
-    .is-wide .ld-words-title {
-        font-size: clamp(28px, 2.8vw, 36px);
-    }
-
-    .is-wide .ld-checks {
-        gap: 5px;
-    }
-
-    .is-wide .ld-checks li {
-        font-size: 14px;
-    }
-
-    .is-wide .ld-formation b {
-        font-size: 44px;
-    }
-
-    /* two lines at most: the board hangs right above them */
-    .is-wide .ld-lede {
-        font-size: 22px;
+    .is-wide .ld-show-foot {
+        gap: 16px;
     }
 }
 
-/* the names of all the stops are wider than the window: they slide sideways, as on an upright phone */
-@media (max-width: 900px) {
-    .is-wide .ld-steps {
-        right: 0;
-        overflow-x: auto;
-        overscroll-behavior-x: contain;
-        scrollbar-width: none;
-        padding-right: 14px;
-        -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent 100%);
-        mask-image: linear-gradient(90deg, #000 calc(100% - 18px), transparent 100%);
-    }
+/* ---------- little room for words: under the thing, or beside it on a phone on its side ---------- */
 
-    .is-wide .ld-steps button {
-        flex: none;
-    }
+/* the way in moves up beside the name */
+.is-tall .ld-show,
+.is-low .ld-show {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-content: start;
+    align-items: center;
+    gap: 8px 12px;
 }
 
-/* a phone on its side */
-@media (max-height: 480px) {
-    .is-wide {
-        --ld-nav: 48px;
-        --ld-pad: 24px;
-    }
-
-    /* out from behind the top bar, as walkEngine's DROP does with the film */
-    .is-wide .ld-room-still {
-        transform: translateY(16px);
-    }
-
-    .is-wide .ld-words {
-        top: calc(var(--ui-topbar-h) + 4px);
-        gap: 8px;
-        width: max(17.5rem, min(30rem, calc(var(--ld-left, 50vw) - var(--ld-pad) - 28px)));
-    }
-
-    .is-wide .ld-words-title {
-        font-size: 22px;
-    }
-
-    .is-wide .ld-words-text,
-    .is-wide .ld-try {
-        font-size: 14px;
-        line-height: 1.45;
-    }
-
-    .is-wide .ld-words-stat,
-    .is-wide .ld-hint,
-    .is-wide .ld-more,
-    .is-wide .ld-stop--telemetry .ld-small,
-    .is-wide .ld-stop--board .ld-words-title,
-    .is-wide .ld-stop--board .ld-words-text {
-        display: none;
-    }
-
-    /* the words stay under the tactics board */
-    .is-wide .ld-stop--hero .ld-words {
-        top: auto;
-        bottom: var(--ld-nav);
-        flex-flow: row wrap;
-        align-items: center;
-        gap: 6px 12px;
-    }
-
-    .is-wide .ld-stop--hero .ld-lede {
-        flex: 0 0 100%;
-        order: -2;
-    }
-
-    [data-theme='light'] .is-wide .ld-stop--hero .ld-words::before {
-        inset: 22px 70px 14px 0;
-        border-radius: 24px;
-        box-shadow: 0 0 28px 28px rgba(var(--ld-shade), 0.88);
-    }
-
-    /* the replay's own buttons and the monitors reach down to the menu */
-    [data-theme='light'] .is-wide .ld-room-shade {
-        background:
-            linear-gradient(180deg, rgba(var(--ld-shade), 0.74) 0, rgba(var(--ld-shade), 0) 80px),
-            linear-gradient(0deg, rgba(var(--ld-shade), 0.98) 0, rgba(var(--ld-shade), 0.97) 34px, rgba(var(--ld-shade), 0) 52px);
-    }
-
-    .is-wide .ld-enter {
-        order: -1;
-    }
-
-    .is-wide .ld-pin-tag span,
-    .is-wide .ld-stop--window .ld-try {
-        display: none;
-    }
-
-    .is-wide .ld-lede {
-        font-size: 17px;
-    }
-
-    .is-wide .ld-now {
-        font-size: 14px;
-    }
-
-    /* right of the ball, clear of the words */
-    .is-wide .ld-pin--ball .ld-pin-tag {
-        bottom: -30px;
-        left: 22px;
-        transform: none;
-    }
-
-    .is-wide .ld-pin--ball .ld-pin-tag::after {
-        display: none;
-    }
-
-    .is-wide .ld-small {
-        font-size: 12px;
-    }
-
-    .is-wide .ld-live {
-        gap: 7px;
-    }
-
-    .is-wide .ld-checks {
-        gap: 2px;
-    }
-
-    .is-wide .ld-checks li {
-        font-size: 13px;
-    }
-
-    .is-wide .ld-try--two {
-        min-height: 2.9em;
-    }
-
-    .is-wide .ld-formation b {
-        font-size: 30px;
-    }
-
-    .is-wide .ld-words .ld-btn {
-        min-height: 40px;
-        padding-inline: 14px;
-        font-size: 14px;
-    }
-
-    .is-wide .ld-tabs button {
-        min-height: 36px;
-        padding-inline: 10px;
-        font-size: 13px;
-    }
-
-    .is-wide .ld-asks {
-        flex: none;
-        flex-wrap: nowrap;
-        max-width: 100%;
-        overflow-x: auto;
-        scrollbar-width: none;
-    }
-
-    .is-wide .ld-asks button {
-        flex: none;
-        min-height: 36px;
-        padding-inline: 11px;
-        font-size: 13px;
-    }
-
-    .is-wide .ld-try:has(~ .ld-asks) {
-        display: none;
-    }
-
-    .is-wide .ld-steps {
-        bottom: 4px;
-        left: calc(var(--ld-pad) - 12px);
-    }
+.is-tall :is(.ld-show-head, .ld-show-foot),
+.is-low :is(.ld-show-head, .ld-show-foot) {
+    display: contents;
 }
 
-@media (max-height: 480px) and (max-width: 800px) {
-    .is-wide .ld-now span {
-        display: none;
-    }
-
-    .is-wide .ld-lede {
-        font-size: 14px;
-    }
+.is-tall .ld-show :is(.ld-text, .ld-steps, .ld-says),
+.is-low .ld-show :is(.ld-text, .ld-steps, .ld-says) {
+    grid-column: 1 / -1;
 }
 
-/* a phone on its side with the browser's bars in view: everything a stop says fits above the menu */
-@media (max-height: 400px) {
-    .is-wide .ld-words {
-        gap: 5px;
-    }
-
-    .is-wide .ld-words-title {
-        font-size: 20px;
-        line-height: 1.15;
-    }
-
-    .is-wide .ld-words-text,
-    .is-wide .ld-try {
-        font-size: 13px;
-        line-height: 1.4;
-    }
-
-    .is-wide .ld-tabs button {
-        min-height: 32px;
-    }
-
-    .is-wide .ld-words .ld-btn {
-        min-height: 36px;
-    }
+.is-tall .ld-show .ld-btn,
+.is-low .ld-show .ld-btn {
+    grid-area: 1 / 2;
+    min-height: 40px;
+    padding: 0 16px;
 }
 
-/* in English the dates would run across the ball */
-@media (max-height: 480px) and (max-width: 900px) {
-    .is-wide .ld-now:lang(en) span {
-        display: none;
-    }
+.is-tall .ld-steps button,
+.is-low .ld-steps button {
+    gap: 7px;
+    min-height: 40px;
+}
+
+.is-tall .ld-text,
+.is-tall .ld-says p,
+.is-low .ld-text,
+.is-low .ld-says p {
+    line-height: 1.5;
+}
+
+/* ---------- a phone on its side ---------- */
+
+.is-low {
+    --fs-text: 14px;
+    --fs-title: 22px;
+    --fs-lede: 17px;
+    --ld-nav: 48px;
+}
+
+/* out from behind the top bar, as walkEngine's DROP does with the film */
+.is-low .ld-room-still {
+    transform: translateY(16px);
+}
+
+.is-low .ld-words {
+    top: calc(var(--ui-topbar-h) + 4px);
+    gap: 10px;
+    width: max(17.5rem, min(26rem, calc(var(--ld-left, 50vw) - var(--ld-pad) - 28px)));
+}
+
+.is-low .ld-words .ld-btn {
+    min-height: 40px;
+}
+
+/* the words stay under the tactics board */
+.is-low .ld-stop--hero .ld-words {
+    top: auto;
+    bottom: var(--ld-nav);
+    gap: 6px;
+    width: min(27rem, 60vw);
+}
+
+.is-low .ld-stop--hero :is(.ld-text, .ld-note),
+.is-low .ld-stop--window .ld-note {
+    display: none;
+}
+
+[data-theme='light'] .is-low .ld-stop--hero .ld-words::before {
+    inset: 22px 70px 14px 0;
+    border-radius: 24px;
+    box-shadow: 0 0 28px 28px rgba(var(--ld-shade), 0.88);
+}
+
+/* the monitors reach down to the menu */
+[data-theme='light'] .is-low .ld-room-shade {
+    background:
+        linear-gradient(180deg, rgba(var(--ld-shade), 0.74) 0, rgba(var(--ld-shade), 0) 80px),
+        linear-gradient(0deg, rgba(var(--ld-shade), 0.98) 0, rgba(var(--ld-shade), 0.97) 34px, rgba(var(--ld-shade), 0) 52px);
+}
+
+/* the menu below has the same names in full size */
+.is-low .ld-pin-tag button {
+    min-height: 21px;
+    padding-block: 0;
+}
+
+.is-low .ld-menu {
+    left: 0;
+    bottom: 0;
+    padding: 10px 14px 2px calc(var(--ld-pad) - 12px);
+    background: linear-gradient(0deg, rgba(var(--ld-shade), 0.96) 60%, rgba(var(--ld-shade), 0));
 }
 
 /* ---------- upright windows: the words stand under the thing ---------- */
 
 .is-tall {
+    --fs-text: 15px;
+    --fs-title: 23px;
+    --fs-lede: 20px;
     --ld-nav: 54px;
     --ld-pad: 18px;
 }
@@ -2396,13 +2290,11 @@ html.ld-page .app-container {
 .is-tall .ld-words {
     left: max(var(--ld-pad), calc(50% - var(--ld-h) * 0.29));
     right: max(var(--ld-pad), calc(50% - var(--ld-h) * 0.29));
-    top: var(--ld-floor, 60%);
-    gap: 9px;
+    top: calc(var(--ld-floor, 60%) + 4px);
+    justify-content: flex-start;
+    align-content: start;
+    gap: 10px;
     width: auto;
-}
-
-.is-tall .ld-words > :first-child {
-    margin-top: 0;
 }
 
 .is-tall .ld-stop--hero .ld-words,
@@ -2411,62 +2303,13 @@ html.ld-page .app-container {
     bottom: calc(var(--ld-nav) + 8px);
 }
 
-.is-tall .ld-stop--hero .ld-words > :last-child,
-.is-tall .ld-stop--window .ld-words > :last-child {
-    margin-bottom: 0;
-}
-
-.is-tall .ld-words-title {
-    font-size: 25px;
-}
-
-.is-tall .ld-words-text {
-    font-size: 15px;
-    line-height: 1.5;
-}
-
-.is-tall .ld-words-stat {
-    font-size: 13.5px;
-}
-
-.is-tall .ld-words-stat b {
-    font-size: 22px;
-}
-
-.is-tall .ld-try {
-    font-size: 14px;
-    line-height: 1.4;
-}
-
 .is-tall .ld-actions {
-    gap: 8px;
     width: 100%;
 }
 
 .is-tall .ld-actions .ld-btn {
     flex: 1 1 auto;
-    min-height: 44px;
-    padding: 0 10px;
-    font-size: 13.5px;
-}
-
-.is-tall .ld-actions .ld-link {
-    margin-left: 2px;
-    font-size: 13.5px;
-}
-
-/* the monitor itself says that the lap is an example */
-.is-tall .ld-stop--telemetry .ld-small {
-    display: none;
-}
-
-.is-tall .ld-lede {
-    font-size: 21px;
-}
-
-.is-tall .ld-now,
-.is-tall .ld-hint {
-    font-size: 13.5px;
+    padding: 0 14px;
 }
 
 /* the running order's own monitor is out of view here: its first rows take the place of the small dials */
@@ -2518,271 +2361,106 @@ html.ld-page .app-container {
     display: none;
 }
 
-.is-tall .ld-steps {
+.is-tall .ld-park {
+    right: auto;
+    left: 3cqw;
+}
+
+.is-tall .ld-menu {
     left: 0;
-    right: 0;
     bottom: 4px;
-    justify-content: safe center;
-    gap: 0;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
     padding-inline: 10px;
-    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
-    mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
 }
 
-.is-tall .ld-steps button {
-    flex: none;
+.is-tall .ld-menu button {
     min-height: 44px;
-    padding: 0 clamp(5px, 2vw, 14px);
-    font-size: 12.5px;
+    padding: 0 10px;
 }
 
-.is-tall .ld-steps button::before {
-    inset-inline: clamp(5px, 2vw, 14px);
+/* the menu goes on past the window's edge */
+.is-tall .ld-menu,
+.is-low .ld-menu {
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent 100%);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent 100%);
 }
 
-.is-tall .ld-pin-tag {
-    padding: 6px 9px;
-}
-
-.is-tall .ld-pin-tag b {
-    font-size: 13px;
-}
-
-.is-tall .ld-pin-tag span {
-    font-size: 12px;
-}
-
-/* on a phone they lie on the board's own tray */
-.is-tall .ld-tools {
-    left: auto;
-    right: calc(100% - var(--ld-right, 80vw) + 4px);
-    top: calc(var(--ld-floor) - 45px);
-    grid-auto-flow: column;
-    gap: 4px;
-    transform: none;
-}
-
-.is-tall .ld-tools button {
-    justify-content: center;
-    width: 40px;
-    min-height: 36px;
-    padding: 0;
-    border-radius: 10px;
-    background: var(--ld-tag);
-}
-
-.is-tall .ld-tools button:not(.is-on) {
-    color: var(--ld-ink);
-}
-
-.is-tall .ld-tools .is-on {
-    background: var(--ld-yellow);
-}
-
-.is-tall .ld-tools button::after {
-    content: '';
-    position: absolute;
-    top: -5px;
-    bottom: -5px;
-    width: 44px;
-}
-
-.is-tall .ld-tools button:disabled {
-    opacity: 1;
-    color: var(--ld-steel);
-}
-
-.is-tall .ld-tools span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-}
-
-.is-tall .ld-tabs {
-    flex-wrap: nowrap;
-    width: 100%;
-}
-
-.is-tall .ld-tabs button {
-    flex: 1 1 auto;
-    min-height: 38px;
-    padding: 0 6px;
-    font-size: 13px;
-}
-
-.is-tall .ld-asks {
-    flex-wrap: nowrap;
-    width: 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
-}
-
-.is-tall .ld-asks button {
-    flex: none;
-}
-
-.is-tall .ld-try:has(~ .ld-asks) {
-    display: none;
-}
-
-/* the chosen tab already names the project */
-.is-tall .ld-stop--board .ld-words-title,
-.is-tall .ld-stop--board .ld-words-text {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-}
-
-.is-tall .ld-live {
-    gap: 7px;
-}
-
-.is-tall .ld-checks {
-    gap: 3px;
-}
-
-.is-tall .ld-checks li {
-    grid-template-columns: 16px auto 1fr;
-    gap: 7px;
-    font-size: 13px;
-}
-
-.is-tall .ld-checks li::before {
-    width: 18px;
-    margin: 0 -2px 0 0;
-    scale: 0.8;
-}
-
-/* the buttons keep one place, whichever project is on */
-.is-tall .ld-panel .ld-actions {
-    margin-top: auto;
-}
-
-.is-tall .ld-checks span {
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-}
-
-.is-tall .ld-formation {
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
-    font-size: 12.5px;
-    line-height: 1.35;
-}
-
-.is-tall .ld-formation b {
-    flex: none;
-    font-size: 28px;
-}
-
-/* a phone with its address bar in view: what the visitor does here comes first */
-@media (max-height: 830px) {
-    .is-tall .ld-try + .ld-checks {
-        display: flex;
-        justify-content: space-between;
-        gap: 4px;
+/* a phone on its side with its address bar in view: the board's three names side by side, under the top bar */
+@media (max-height: 370px) {
+    .is-low .ld-pin--board .ld-pin-tag {
+        grid-auto-flow: column;
+        transform: translateX(-44%);
     }
 
-    .is-tall .ld-try + .ld-checks li {
-        grid-template-columns: 16px auto;
-        gap: 5px;
+    .is-low .ld-pin--board .ld-pin-tag::after {
+        left: 44%;
+    }
+}
+
+/* a phone with its address bar in view: the name, the steps and the step at hand come first */
+@media (max-height: 740px) {
+    .is-tall .ld-stop--hero .ld-note {
+        display: none;
     }
 
-    .is-tall .ld-try + .ld-checks span {
+    .is-tall .ld-show .ld-text,
+    .is-tall .ld-stop--window .ld-note {
         position: absolute;
         width: 1px;
         height: 1px;
+        overflow: hidden;
         clip-path: inset(50%);
-    }
-
-    .is-tall .ld-fault {
-        display: block;
-        min-height: 1.4em;
-        font-size: 13px;
-        line-height: 1.4;
-        color: #c3ccdb;
     }
 }
 
-@media (max-height: 760px) {
-    .is-tall .ld-words,
-    .is-tall .ld-live {
+/* a small window that is nearly square: the picture is narrow, so the words take the width beside it too */
+@media (max-height: 600px) {
+    .is-tall {
+        --fs-text: 14px;
+        --fs-title: 20px;
+        --fs-lede: 17px;
+        --ld-nav: 44px;
+    }
+
+    .is-tall .ld-words {
+        left: max(var(--ld-pad), calc(50% - 15rem));
+        right: max(var(--ld-pad), calc(50% - 15rem));
+        top: auto;
+        bottom: calc(var(--ld-nav) + 6px);
         gap: 6px;
     }
 
-    .is-tall .ld-words-stat,
-    .is-tall .ld-stop--window .ld-try,
-    .is-tall .ld-more {
+    [data-theme='light'] .is-tall .ld-room-shade.ld-room-shade:not(.is-at-window)::after {
+        --ld-dawn: calc(100% - 196px);
+        --ld-rise: 30px;
+    }
+
+    .is-tall .ld-keys {
         display: none;
     }
 
-    .is-tall .ld-actions .ld-btn {
-        min-height: 42px;
-    }
-
-    .is-tall .ld-tabs button {
-        min-height: 34px;
-    }
-}
-
-@media (max-height: 680px) {
-    .is-tall .ld-words,
-    .is-tall .ld-live {
-        gap: 5px;
-    }
-
-    .is-tall .ld-stop:not(.ld-stop--hero) .ld-words-title {
-        font-size: 22px;
-        line-height: 1.15;
-    }
-
-    .is-tall .ld-words-text {
-        line-height: 1.4;
-    }
-
-    .is-tall .ld-actions .ld-btn {
-        min-height: 40px;
-    }
-
-    .is-tall .ld-dash-gear span:lang(en) {
+    /* the menu right below has these names too */
+    .is-tall .ld-stop--hero :is(.ld-text, .ld-outside) {
         display: none;
+    }
+
+    .is-tall .ld-pin-tag button {
+        min-height: 21px;
+        padding-block: 0;
+    }
+
+    .is-tall .ld-stop--hero .ld-enter {
+        justify-content: flex-start;
     }
 }
 
 @media (max-width: 380px) {
-    .is-tall .ld-tabs {
-        gap: 4px;
+    .is-tall {
+        --fs-text: 14px;
+        --fs-title: 21px;
     }
 
-    .is-tall .ld-tabs button {
-        padding: 0 4px;
-        font-size: 12px;
-    }
-
-    .is-tall .ld-words-text {
-        font-size: 14px;
-    }
-
-    .is-tall .ld-try {
-        font-size: 13.5px;
-    }
-
-    .is-tall .ld-try--two {
-        min-height: 2.6em;
-        line-height: 1.3;
-    }
-
-    .is-tall .ld-formation b {
-        font-size: 24px;
+    .is-tall .ld-dash-gear span:lang(en) {
+        display: none;
     }
 }
 
@@ -2802,78 +2480,79 @@ html.ld-page .app-container {
     opacity: 1;
 }
 
+/* ---------- into a project: the thing comes up to the visitor, and the page opens where it was ---------- */
+
+.ld-room-film,
+.ld-stops {
+    transform-origin: var(--ld-into, 50% 50%);
+}
+
+.ld-walk.is-in :is(.ld-room-film, .ld-stops) {
+    transform: scale(1.5);
+    transition: transform 340ms cubic-bezier(0.45, 0, 0.25, 1);
+}
+
+.ld-walk.is-in :is(.ld-words, .ld-menu, .ld-room-shade) {
+    opacity: 0;
+    transition: opacity 120ms ease;
+}
+
+.ld-walk.is-in .ld-veil {
+    background: var(--ld-night);
+    transition: opacity 200ms ease 140ms;
+}
+
 /* =====================================================================
-   3. The substitution
+   2. Getting in touch
    ===================================================================== */
 
 .ld-lead {
-    padding-block: clamp(88px, 13vh, 150px) 40px;
-    background:
-        radial-gradient(50% 46% at 78% 20%, var(--ld-glow) 0%, rgba(52, 255, 126, 0) 100%),
-        linear-gradient(180deg, var(--ld-night) 0%, var(--ld-night-2) 100%);
-    scroll-margin-top: var(--ui-topbar-h);
-}
-
-.ld-lead-grid {
     display: grid;
-    gap: 56px 64px;
-    align-items: center;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    min-height: 100vh;
+    min-height: 100svh;
+    padding-block: calc(var(--ui-topbar-h) + 24px) 32px;
+    background: linear-gradient(180deg, var(--ld-night) 0%, var(--ld-night-2) 100%);
 }
 
-.ld-lead-text {
-    max-width: 30em;
-    margin: 18px 0 26px;
-    font-size: 18px;
-    line-height: 1.6;
-    color: var(--ld-text);
-    text-wrap: pretty;
+.ld-lead .ld-text {
+    margin: 16px 0 32px;
 }
 
 .ld-needs {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.5rem), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
     gap: 8px;
-    max-width: 40rem;
-    margin-bottom: 26px;
-}
-
-/* an odd one out takes the whole row */
-.ld-need:last-child:nth-child(odd) {
-    grid-column: 1 / -1;
+    max-width: 1300px;
+    margin-bottom: 32px;
 }
 
 .ld-need {
     position: relative;
-    display: flex;
-    align-items: center;
-    min-height: 66px;
-    padding: 8px 16px 8px 52px;
+    display: grid;
+    align-content: center;
+    gap: 4px;
+    min-height: 68px;
+    padding: 10px 16px 10px 52px;
     border-radius: 14px;
     background: var(--ld-field);
-    color: var(--ld-text);
-    cursor: pointer;
-    transition: background-color 160ms ease, color 160ms ease, transform 160ms var(--ld-ease-out);
-}
-
-.ld-need-words {
-    display: grid;
-    gap: 3px;
-    line-height: 1.25;
-}
-
-.ld-need-words b {
-    font-size: 17px;
-    font-weight: 700;
-    letter-spacing: -0.02em;
-}
-
-.ld-need-words span {
-    font-size: 14px;
+    font-size: var(--fs-note);
+    line-height: 1.3;
     color: var(--ld-soft);
+    cursor: pointer;
+    transition: background-color 160ms ease, scale 160ms var(--ld-ease-out);
+}
+
+.ld-need b {
+    font-size: var(--fs-text);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--ld-strong);
 }
 
 .ld-need:active {
-    transform: scale(0.985);
+    scale: 0.985;
 }
 
 .ld-need input {
@@ -2883,13 +2562,12 @@ html.ld-page .app-container {
     width: 18px;
     height: 18px;
     margin: -9px 0 0;
-    accent-color: var(--ld-tick);
+    accent-color: var(--ld-chosen);
     color-scheme: var(--ld-scheme);
 }
 
 .ld-need.is-on {
-    background: var(--ld-field-on);
-    color: var(--ld-strong);
+    background: color-mix(in srgb, var(--ld-chosen) 18%, var(--ld-night));
 }
 
 .ld-need:has(input:focus-visible) {
@@ -2903,28 +2581,23 @@ html.ld-page .app-container {
 
 @media (hover: hover) and (pointer: fine) {
     .ld-need:not(.is-on):hover {
-        background: rgba(var(--ld-line), 0.09);
+        background: rgba(var(--ld-line), 0.1);
     }
 }
 
-.ld-lead-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px 16px;
+.ld-lead .ld-actions {
+    gap: 12px;
 }
 
-.ld-btn--big {
-    min-height: 56px;
-    padding: 0 28px;
-    font-size: 17px;
+.ld-lead .ld-link {
+    margin-left: 6px;
 }
 
 .ld-lead-address {
-    margin: 26px 0 0;
-    font-size: clamp(20px, 2.1vw, 27px);
-    font-weight: 700;
-    line-height: 1.2;
+    margin: 24px 0 0;
+    font-size: var(--fs-lede);
+    font-weight: 600;
+    line-height: 1.3;
     letter-spacing: -0.02em;
     color: var(--ld-strong);
     overflow-wrap: anywhere;
@@ -2933,154 +2606,35 @@ html.ld-page .app-container {
 
 .ld-lead-status {
     min-height: 1.5em;
-    margin: 8px 0 0;
-    font-size: 14px;
+    margin: 6px 0 0;
+    font-size: var(--fs-note);
     color: var(--ld-soft);
 }
 
-/* the fourth official's board */
-.ld-sub {
-    position: relative;
-    padding-bottom: 34px;
-}
-
-.ld-sub-case {
-    position: relative;
-    z-index: 1;
-    padding: clamp(12px, 1.6vw, 20px);
-    border-radius: 22px;
-    background: linear-gradient(180deg, #2b303c 0%, #171a22 22%, #101319 100%);
-    box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.16),
-        inset 0 0 0 1px rgba(255, 255, 255, 0.05),
-        0 40px 80px -24px rgba(0, 0, 0, 0.85);
-}
-
-.ld-sub-lamps {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 128 / 40;
-    border-radius: 8px;
-}
-
-.ld-sub-grip {
-    position: absolute;
-    left: 50%;
-    bottom: 0;
-    width: 42%;
-    height: 50px;
-    margin-left: -21%;
-    border: 13px solid #2a2f3b;
-    border-top: 0;
-    border-radius: 0 0 26px 26px;
-}
-
-.ld-lead-what {
-    max-width: 30em;
-    margin: 26px 0 4px;
-    font-size: 17px;
-    line-height: 1.6;
-    color: var(--ld-text);
-    text-wrap: pretty;
-}
-
-.ld-record {
+.ld-lead-foot {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 20px 48px;
-    margin-top: clamp(72px, 11vh, 120px);
-}
-
-.ld-record-list {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 20px clamp(28px, 4vw, 60px);
-    margin: 0;
-}
-
-.ld-record-row {
-    display: flex;
-    flex-direction: column-reverse;
-    gap: 4px;
-}
-
-.ld-record-row dt {
-    font-size: 14px;
+    gap: 4px 24px;
+    margin: 72px 0 0;
+    padding-top: 20px;
+    border-top: 1px solid var(--ld-rule);
+    font-size: var(--fs-note);
     color: var(--ld-soft);
 }
 
-.ld-record-row dd {
-    display: flex;
-    align-items: baseline;
-    gap: 3px;
-    margin: 0;
-    font-size: 15px;
-    color: var(--ld-text);
-}
-
-.ld-record-row dd b {
-    font-size: 34px;
-    font-weight: 800;
-    line-height: 1;
-    letter-spacing: -0.04em;
-    color: var(--ld-strong);
-    font-variant-numeric: tabular-nums;
-}
-
-.ld-lead-foot {
-    margin: 40px 0 0;
-    padding-top: 22px;
-    border-top: 1px solid var(--ld-rule);
-    font-size: 13px;
-    color: var(--ld-steel);
-}
-
-@media (min-width: 960px) {
-    .ld-lead-grid {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    }
-}
-
 @media (max-width: 700px) {
-    /* one column, with the board between the words and the choices that change it */
-    .ld-lead-grid {
-        display: flex;
-        flex-direction: column;
-        gap: 0;
-        align-items: stretch;
+    .ld-lead {
+        --fs-text: 15px;
     }
 
-    .ld-lead-main {
-        display: contents;
-    }
-
-    .ld-lead-board {
-        order: 1;
-        margin-bottom: 28px;
-    }
-
-    .ld-needs {
-        order: 2;
+    .ld-lead .ld-actions .ld-btn {
         width: 100%;
     }
 
-    .ld-lead-actions {
-        order: 3;
-    }
-
-    .ld-lead-address {
-        order: 4;
-    }
-
-    .ld-lead-status {
-        order: 5;
-    }
-
-    .ld-lead-actions .ld-btn--big {
-        width: 100%;
+    .ld-lead .ld-link {
+        margin-left: 0;
     }
 }
 
@@ -3098,16 +2652,10 @@ html.ld-page .app-container {
         transform: scaleY(0.6);
     }
 
-    .ld-voices .is-on i {
-        transform: scaleY(var(--h));
-        animation: none;
-    }
-
     .ld-btn,
     .ld-need,
     .ld-mag span,
-    .ld-steps button::before,
-    .ld-strip--under > div > span,
+    .ld-strip span,
     .ld-strip > div,
     .ld-ring {
         transition: none;

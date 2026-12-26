@@ -108,8 +108,6 @@ export const BOOSTS = {
 /** The order the team is gone through, line by line from the back. */
 export const BOOST_LINES = [['r1'], ['r5', 'r4', 'r3', 'r2'], ['r6', 'r8'], ['r11', 'r10', 'r7'], ['r9']];
 export const BOOST_ORDER = BOOST_LINES.flat();
-/** Of the whole round, substitutes and second leg included. */
-export const BOOST_ROUND = { hit: 10, of: 13 };
 
 /** The Data Validation Tool's four criteria, in the order it goes through them. */
 export const CHECKS = ['whole', 'valid', 'match', 'agree'];

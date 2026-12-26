@@ -1,6 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { LanguageProvider, useLanguage } from './context/LanguageContext';
-import LogStreamOverlay from './components/LogStreamOverlay';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { LanguageProvider } from './context/LanguageContext';
 import TopAppBar from './components/TopAppBar';
 import OverviewPage from './components/overview/OverviewPage';
 import ProjectsPage from './components/ProjectsPage';
@@ -9,26 +8,11 @@ import GarageWorld, { canUseWebGL } from './components/world/GarageWorld';
 import Landing from './components/landing/Landing';
 import { DEFAULT_PROJECT_ID, PROJECT_ORDER } from './data/projects';
 import { markFirstRenderDone, setPageDirection } from './components/usePageEnter';
+import { keepPlace, takePlace } from './utils/keepPlace';
 import './styles/style.css';
 
-/** 2D view: shown above the overview when the 3D garage is available. */
-function BackToGarage({ onClick, remembered }) {
-  const { t } = useLanguage();
-  return (
-    <p className="ov-note">
-      <span>
-        {t('가벼운 2D 화면으로 보고 있습니다.', 'You are on the light 2D view.')}
-        {remembered && t(' 다음에 와도 2D로 열립니다.', ' It will open in 2D next time too.')}
-      </span>
-      <button type="button" className="ui-text-btn" onClick={onClick}>
-        {t('3D 개러지로 보기', 'Open the 3D garage')}
-      </button>
-    </p>
-  );
-}
-
-// '#/' (or no hash) = home page, '#/overview' = 3D garage (or the 2D overview when that was chosen),
-// '#/list' = 2D overview, '#/projects?id=<project id>'
+// '#/' (or no hash) = the analysis room, '#/overview' = the 3D garage behind its window, '#/list' = the list of
+// projects with the career, '#/projects?id=<project id>'
 const readHash = () => {
   const hash = typeof window !== 'undefined' ? window.location.hash : '';
   const [path, query] = hash.split('?');
@@ -49,25 +33,13 @@ const orderOf = (id) => PROJECT_ORDER.indexOf(id);
 
 const HASH_OF = { home: '#/', overview: '#/overview', list: '#/list' };
 
-// 2D or 3D for the overview, kept for the next visit: the 3D garage is heavy on slower computers and phones
-const VIEW_KEY = 'hope77.view';
-const readViewPref = () => {
-  try {
-    return window.localStorage.getItem(VIEW_KEY) === '2d' ? '2d' : '3d';
-  } catch {
-    return '3d';
-  }
-};
-
 export default function App() {
-  const [isTerminalOpen, setIsTerminalOpen] = useState(false);
   const [hasWebGL] = useState(() => canUseWebGL());
-  const [viewPref, setViewPref] = useState(readViewPref);
 
   const [currentPage, setCurrentPage] = useState(() => readHash().page);
   const [selectedProjectId, setSelectedProjectId] = useState(() => readHash().id || DEFAULT_PROJECT_ID);
-  // When the reader comes back from a project, the garage opens on that project's screen
-  const [garageFocus, setGarageFocus] = useState(null);
+  // The project the reader has just come back from: its screen in the garage, or its row in the list, is open
+  const [backFrom, setBackFrom] = useState(null);
 
   // The garage is entered from the home page by calling car #77 in for its pit stop
   const [callCar, setCallCar] = useState(false);
@@ -95,13 +67,19 @@ export default function App() {
       }
       setPageDirection(DEPTH[page] - DEPTH[was]);
       setCallCar(false);
-      setGarageFocus(latest.current.page === 'projects' && page === 'overview' ? latest.current.projectId : null);
+      setBackFrom(latest.current.page === 'projects' ? latest.current.projectId : null);
       setResumeHome(latest.current.page !== 'home' && page === 'home');
       setCurrentPage(page);
       if (id) setSelectedProjectId(id);
     };
     window.addEventListener('hashchange', handleHashChange);
     return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  // A page that is loaded again opens where the reader was
+  useLayoutEffect(() => {
+    takePlace();
+    return keepPlace();
   }, []);
 
   // From here on, a page or project that mounts is a switch, so it animates in
@@ -114,7 +92,7 @@ export default function App() {
     setResumeHome(resume);
     setCallCar(false);
     if (page === 'projects') setOpenedFrom(currentPage === 'projects' ? openedFrom : currentPage);
-    setGarageFocus(currentPage === 'projects' && page === 'overview' ? selectedProjectId : null);
+    setBackFrom(currentPage === 'projects' ? selectedProjectId : null);
     setCurrentPage(page);
     if (projectId) setSelectedProjectId(projectId);
     if (page === 'projects') {
@@ -127,72 +105,46 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
-  const switchView = (mode) => {
-    setViewPref(mode);
-    try {
-      window.localStorage.setItem(VIEW_KEY, mode);
-    } catch {
-      // private mode: the choice lasts for this visit only
-    }
-    navigateTo(mode === '2d' ? 'list' : 'overview');
-  };
-
-  const showGarage = currentPage === 'overview' && hasWebGL && viewPref === '3d';
-  const showList = currentPage === 'list' || (currentPage === 'overview' && !showGarage);
-  // the 2D / 3D switch: on the overview, when this browser can show the 3D garage at all
-  const viewMode = hasWebGL && (currentPage === 'overview' || currentPage === 'list') ? (showGarage ? '3d' : '2d') : null;
+  // without WebGL there is no garage: its address shows the list
+  const showGarage = currentPage === 'overview' && hasWebGL;
+  const showList = currentPage === 'list' || (currentPage === 'overview' && !hasWebGL);
   const isHome = currentPage === 'home';
+  const openProject = (projectId) => navigateTo('projects', projectId);
 
   return (
     <LanguageProvider>
-      {/* Pit Wall telemetry overlay (opened from the top bar) */}
-      <LogStreamOverlay isOpen={isTerminalOpen} onClose={() => setIsTerminalOpen(false)} />
-
-      <TopAppBar
-        onOpenTerminal={() => setIsTerminalOpen(true)}
-        currentPage={currentPage === 'list' ? 'overview' : currentPage}
-        onNavigate={navigateTo}
-        variant={showGarage || isHome ? 'world' : 'default'}
-        garageTab={hasWebGL && viewPref === '3d' && currentPage !== 'list'}
-        viewMode={viewMode}
-        onSwitchView={switchView}
-      />
+      {/* two places: the room, with the garage behind its window, and the list, with the project pages */}
+      <TopAppBar currentPage={isHome || showGarage ? 'home' : 'list'} onNavigate={navigateTo} variant={showGarage || isHome ? 'world' : 'default'} />
 
       <main className="app-container">
         {isHome && (
           <Landing
             canEnterGarage={hasWebGL}
             resume={resumeHome}
-            onEnterGarage={() => switchView('3d')}
+            onEnterGarage={() => navigateTo('overview')}
             onCallCar={() => {
-              switchView('3d');
+              navigateTo('overview');
               setCallCar(true);
             }}
-            onOpenProject={(projectId) => navigateTo('projects', projectId)}
-            onOpenRecord={() => navigateTo('list')}
+            onOpenProject={openProject}
+            onOpenList={() => navigateTo('list')}
           />
         )}
 
         {showGarage && (
           <GarageWorld
-            key={garageFocus || 'garage'}
-            focusProjectId={garageFocus}
+            key={backFrom || 'garage'}
+            focusProjectId={backFrom}
             callCar={callCar}
-            paused={isTerminalOpen}
-            onOpenProject={(projectId) => navigateTo('projects', projectId)}
-            onOpenList={() => switchView('2d')}
-            onOpenPitWall={() => setIsTerminalOpen(true)}
+            onOpenProject={openProject}
+            onOpenList={() => navigateTo('list')}
             onBackHome={() => navigateTo('home', undefined, true)}
           />
         )}
 
         {showList && (
           <>
-            <OverviewPage
-              lastProjectId={selectedProjectId}
-              note={hasWebGL && <BackToGarage onClick={() => switchView('3d')} remembered={viewPref === '2d'} />}
-              onOpenProject={(projectId) => navigateTo('projects', projectId)}
-            />
+            <OverviewPage openId={backFrom} onOpenProject={openProject} />
             <AppFooter />
           </>
         )}
@@ -208,7 +160,7 @@ export default function App() {
                 setSelectedProjectId(id);
                 window.location.hash = `#/projects?id=${id}`;
               }}
-              onNavigateToOverview={() => navigateTo('overview')}
+              onNavigateToOverview={() => navigateTo('list')}
             />
             <AppFooter />
           </>

@@ -165,11 +165,9 @@ export default function PitCall({ film, start, speedRef, onStands, onCalled, onS
   useEffect(() => {
     if (!playing) return undefined;
     goRef.current?.focus({ preventScroll: true });
-    const covered = () => document.querySelector('.log-stream-overlay'); // the Pit Wall is open over it
     const elsewhere = (e) => e.target.closest?.('[data-exit], header');
-    const down = (e) => !covered() && !elsewhere(e) && press(e.timeStamp);
+    const down = (e) => !elsewhere(e) && press(e.timeStamp);
     const key = (e) => {
-      if (covered()) return;
       if (e.key === 'Escape') calls.current.onBack();
       else if (!elsewhere(e) && (e.key === ' ' || e.key === 'Enter') && !e.repeat) {
         e.preventDefault();

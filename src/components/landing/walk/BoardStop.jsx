@@ -1,24 +1,22 @@
 import React, { memo, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { useLanguage } from '../../../context/LanguageContext';
-import { PROJECT_WORLDS, projectCard } from '../../../data/projects';
 import { BOARD, BOOSTS, BOOST_ORDER, CHECKS, HEADER, IDS, SETS, checkRecord, linkerOf, shotOf } from './tactics';
 import { createDirector, goneOver } from './boardActs';
-import { BoostWords, CheckerWords, LinkerWords, Panel, boostTag, nameOf } from './BoardWords';
 import magnets from '../../../assets/images/landing/magnets.webp';
-import { indexOf } from './stops';
-import Words from './Words';
+import { STEPS, STOPS, indexOf } from './stops';
+import Shows from './Shows';
 
-const [BOOST, TRAIT, CHECKER] = PROJECT_WORLDS.football.map(projectCard);
-const TABS = [
-  { id: 'linker', card: TRAIT },
-  { id: 'boost', card: BOOST },
-  { id: 'record', card: CHECKER }
-];
+/** The acts on the board, in the order the stop shows its projects. */
+const TABS = ['linker', 'boost', 'record'];
+const [TRAIT, , CHECKER] = STOPS[indexOf('board')].shows;
 /** Where a magnet's own picture is on the sheet: red above, navy below, the ball at the end of the red row. */
 const cellOf = (id) => (id === 'ball' ? [11, 0] : [Number(id.slice(1)) - 1, id[0] === 'r' ? 0 : 1]);
 /** How far round a magnet a press still picks it up, in the page's pixels: as far as its own ::after goes. */
 const REACH = 7;
 const ARROWS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+/** What the magnets are called: red and navy with a number, and the ball. */
+const nameOf = (id, t) => (id === 'ball' ? t('공', 'Ball') : id[0] === 'r' ? t(`빨강 ${id.slice(1)}번`, `Red ${id.slice(1)}`) : t(`남색 ${id.slice(1)}번`, `Navy ${id.slice(1)}`));
+const signed = (n) => (n > 0 ? `+${n}` : `${n}`);
 
 /** To a place on the board, which is laid out in container units. */
 const place = (x, y) => ({ transform: `translate(${((x / BOARD.w) * 100).toFixed(3)}cqw, ${((y / BOARD.h) * 100).toFixed(3)}cqh)` });
@@ -42,26 +40,38 @@ const Magnet = memo(function Magnet({ id, x, y, up, label, tab, onKey, onPick })
   );
 });
 
-/** A magnetic strip under a player: what was predicted for him, and on its back what was announced. */
-const BoostStrip = memo(function BoostStrip({ id, x, y, on, told, none }) {
-  const b = boostTag(id);
+/** A magnetic strip under a player with three faces: his rating, what was predicted for it, and what was announced. */
+const BoostStrip = memo(function BoostStrip({ id, x, y, on, face, none }) {
+  const b = BOOSTS[id];
+  const turned = (i) => (i === face ? 'is-now' : i < face ? 'is-past' : 'is-next');
   return (
-    <div className={`ld-strip ld-strip--under${id === 'r1' ? ' is-keeper' : ''}${on ? ' is-on' : ''}${told ? ' is-told' : ''}`} style={place(x, y)}>
-      <div>
-        <span className={b ? (b.up > 0 ? 'is-up' : '') : 'is-none'}>{b ? <><b>{b.said}</b><em>{b.odds}%</em></> : none}</span>
-        {b && (
-          <span className={b.hit ? 'is-hit' : 'is-miss'}>
-            <b>{b.got}</b><i className={`fas ${b.hit ? 'fa-check' : 'fa-xmark'}`}></i>
+    <div className={`ld-strip ld-strip--under${id === 'r1' ? ' is-keeper' : ''}${on ? ' is-on' : ''}`} style={place(x, y)}>
+      {b ? (
+        <div>
+          <span className={turned(0)}>
+            <b>{b.was}</b>
           </span>
-        )}
-      </div>
+          <span className={`${turned(1)}${b.up > 0 ? ' is-up' : ''}`}>
+            <b>{signed(b.up)}</b>
+            <em>{b.odds}%</em>
+          </span>
+          <span className={`${turned(2)} ${b.hit ? 'is-hit' : 'is-miss'}`}>
+            <b>{signed(b.got)}</b>
+            <i className={`fas ${b.hit ? 'fa-check' : 'fa-xmark'}`}></i>
+          </span>
+        </div>
+      ) : (
+        <div>
+          <span className="is-none">{none}</span>
+        </div>
+      )}
     </div>
   );
 });
 
 /** A strip with a word on it. With a side it begins there instead of lying across its place. */
-const Note = ({ x, y, side = '', on, tone = '', children }) => (
-  <div className={`ld-strip${side && ` ld-strip--${side}`}${on ? ' is-on' : ''}`} style={place(x, y)}>
+const Note = ({ x, y, side = '', on, tone = '', big, children }) => (
+  <div className={`ld-strip${side && ` ld-strip--${side}`}${big ? ' ld-strip--big' : ''}${on ? ' is-on' : ''}`} style={place(x, y)}>
     <div>
       <span className={tone}>{children}</span>
     </div>
@@ -106,12 +116,11 @@ function LinkerLines({ plan, draw, fired, shot, gone }) {
 }
 
 /**
- * The tactics board. Each of the three football projects plays its own act on it (see boardActs) when the
- * visitor arrives or picks it, and leaves the board to him: every magnet moves with the mouse, a finger or the
- * arrow keys, and the board answers with whether the proposed trait would fire, what was predicted for the
- * player under the hand, or whether the record is clean.
+ * The tactics board. Three football projects go through their steps on it (see boardActs), and at every step
+ * the board is the visitor's: each magnet moves with the mouse, a finger or the arrow keys, and the board
+ * answers with whether the proposed trait would fire, or whether the record is clean.
  */
-export default function BoardStop({ surface, still, onOpenProject, ...words }) {
+export default function BoardStop({ surface, still, near, turn, ahead, ...words }) {
   const { t } = useLanguage();
   const { here } = words;
   const [, redraw] = useReducer((n) => n + 1, 0);
@@ -120,35 +129,16 @@ export default function BoardStop({ surface, still, onOpenProject, ...words }) {
   const { tab, at } = scene;
   const [up, setUp] = useState(null); // the magnet in the hand
   const [focus, setFocus] = useState('r9'); // the magnet the keyboard is on
-  const [picked, setPicked] = useState(null); // the player whose prediction is read
-  const [pen, setPen] = useState(false);
-  const [ink, setInk] = useState({ lines: [], gone: false }); // strokes, each a list of points
   const boardRef = useRef(null);
   const hand = useRef(null);
 
   useEffect(() => () => director.dispose(), [director]);
   useEffect(() => {
-    if (here) director.arrive();
-    else director.depart();
-  }, [here, director]);
-
-  const wipe = () => setInk((was) => (was.gone || !was.lines.length ? was : { ...was, gone: true }));
-  const letGo = () => {
     hand.current = null;
     setUp(null);
-  };
-  const choose = (id) => {
-    letGo();
-    wipe();
-    setPicked(null);
-    director.choose(id);
-  };
-  const reset = () => {
-    letGo();
-    wipe();
-    setPicked(null);
-    director.reset();
-  };
+    if (here) director.go(TABS[Math.floor(turn / STEPS.length)], turn % STEPS.length);
+    else director.depart(ahead);
+  }, [here, turn, ahead, director]);
 
   // ---------------------------------------------------------------- moving a magnet
   const placeOf = (e) => {
@@ -158,12 +148,6 @@ export default function BoardStop({ surface, still, onOpenProject, ...words }) {
   const onDown = (e) => {
     if (e.button !== 0 || hand.current) return;
     const p = placeOf(e);
-    if (pen) {
-      hand.current = { id: e.pointerId, pen: true };
-      boardRef.current.setPointerCapture(e.pointerId);
-      setInk((was) => ({ lines: [...(was.gone ? [] : was.lines), [p]], gone: false }));
-      return;
-    }
     // the nearest one within reach, so that a finger need not hit a small disc exactly
     let id = null;
     let far = (boardRef.current.querySelector('.ld-mag').offsetWidth / 2 + REACH) * p.unit;
@@ -177,31 +161,28 @@ export default function BoardStop({ surface, still, onOpenProject, ...words }) {
     if (!id) return;
     e.preventDefault();
     boardRef.current.setPointerCapture(e.pointerId);
-    hand.current = { id: e.pointerId, magnet: id, dx: at[id].x - p.x, dy: at[id].y - p.y };
-    director.grab(id);
+    hand.current = { id: e.pointerId, magnet: id, dx: at[id].x - p.x, dy: at[id].y - p.y, from: p, moved: false };
     setUp(id);
     setFocus(id);
-    if (id in BOOSTS) setPicked(id);
   };
   const onMove = (e) => {
     const h = hand.current;
     if (!h || h.id !== e.pointerId) return;
     const p = placeOf(e);
-    if (h.pen) {
-      setInk((was) => {
-        const line = was.lines[was.lines.length - 1];
-        const end = line[line.length - 1];
-        return Math.hypot(p.x - end.x, p.y - end.y) < 5 ? was : { ...was, lines: [...was.lines.slice(0, -1), [...line, p]] };
-      });
-      return;
+    if (!h.moved) {
+      // a press alone leaves the board as it is
+      if (Math.hypot(p.x - h.from.x, p.y - h.from.y) < 4 * p.unit) return;
+      h.moved = true;
+      director.grab(h.magnet);
     }
     director.move(h.magnet, p.x + h.dx, p.y + h.dy);
   };
   const onUp = (e) => {
-    if (hand.current?.id !== e.pointerId) return;
-    const { magnet } = hand.current;
-    letGo();
-    if (magnet) director.drop();
+    const h = hand.current;
+    if (h?.id !== e.pointerId) return;
+    hand.current = null;
+    setUp(null);
+    if (h.moved) director.drop();
   };
   const onKey = useCallback(
     (e) => {
@@ -223,179 +204,120 @@ export default function BoardStop({ surface, still, onOpenProject, ...words }) {
     },
     [director]
   );
-  const onPick = useCallback((e) => {
-    const { id } = e.currentTarget.dataset;
-    setFocus(id);
-    if (id in BOOSTS && e.currentTarget.matches(':focus-visible')) setPicked(id);
-  }, []);
+  const onPick = useCallback((e) => setFocus(e.currentTarget.dataset.id), []);
 
   // ---------------------------------------------------------------- what the board says
-  // Each project's part keeps what it said last while it fades, so nothing in it changes on the way out.
-  const said = useRef({});
-  if (!said.current.linker) {
-    const plan = linkerOf(SETS.linker());
-    said.current = { linker: { plan }, boost: { at: SETS.boost(), tagged: 0, told: 0, busy: true }, record: { at: SETS.record(), found: checkRecord(SETS.record()), goal: false, step: 0, lit: false, laser: 0, passed: false } };
-  }
-  if (tab === 'linker') said.current.linker = { plan: scene.plan || linkerOf(at) };
-  if (tab === 'boost') said.current.boost = { at, tagged: scene.tagged, told: scene.told, busy: scene.busy };
+  // Each project's marks stay as they were last while they fade, so nothing in them changes on the way out.
+  const last = useRef(null);
+  last.current ??= { plan: linkerOf(SETS.linker()), boost: SETS.boost(), faces: [0, 0, 0], record: { found: checkRecord(SETS.record()), goal: false, checked: 0, lit: false, laser: 0, verdict: false, passed: false } };
+  if (tab === 'linker') last.current.plan = scene.plan || linkerOf(at);
+  if (tab === 'boost') Object.assign(last.current, { boost: at, faces: [scene.rated, scene.tagged, scene.told] });
   if (tab === 'record') {
-    const { goal, step, lit, laser, passed } = scene;
-    said.current.record = { at: Object.fromEntries(IDS.map((id) => [id, { ...at[id] }])), found: checkRecord(at), goal, step, lit, laser, passed };
+    const { goal, checked, lit, laser, verdict, passed } = scene;
+    last.current.record = { found: checkRecord(at), goal, checked, lit, laser, verdict, passed };
   }
-  const { linker, boost, record } = said.current;
-  const { plan } = linker;
+  const { plan, boost, faces, record } = last.current;
   const { found } = record;
   const wrong = CHECKS.filter((k) => !found[k].ok).length;
 
   // the checker's marks: each stands where its fault is, and stays there while it is wiped off
-  const marks = useRef({ valid: record.at.r7, match: record.at.ball, agree: record.at.b5 });
+  const marks = useRef(null);
+  marks.current ??= { valid: { ...SETS.record().r7 }, match: { ...SETS.record().ball }, agree: { ...SETS.record().b5 } };
   if (tab === 'record') {
     const m = marks.current;
-    if (!found.valid.ok) m.valid = record.at.r7;
-    if (!found.match.ok) m.match = record.at.ball;
-    if (!found.agree.ok) m.agree = record.at.b5;
+    if (!found.valid.ok) m.valid = { ...at.r7 };
+    if (!found.match.ok) m.match = { ...at.ball };
+    if (!found.agree.ok) m.agree = { ...at.b5 };
   }
   const { valid, match, agree } = marks.current;
   const checking = tab === 'record';
   const seen = Object.fromEntries(CHECKS.map((k, i) => [k, checking && !found[k].ok && goneOver(record, i, { whole: HEADER, valid, match, agree }[k].y)]));
 
-  // the trait's name goes on the side the ball does not, while there is room for it
+  // the trait's own strips go on the side the ball does not, while there is room for them
+  const linker = tab === 'linker';
   const linkerSide = plan.nine.x < 370 ? 'right' : plan.nine.x > 590 || plan.to.x > plan.nine.x ? 'left' : 'right';
-  const card = TABS.find((x) => x.id === tab).card;
-  const board = (
-    <div className={`ld-surf ld-board${pen ? ' is-pen' : ''}`} ref={surface('board', { stop: indexOf('board'), always: true })}>
-      <div className="ld-board-face" ref={boardRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} role="group" aria-label={t('전술 보드', 'Tactics board')}>
-        <svg viewBox={`0 0 ${BOARD.w} ${BOARD.h}`} aria-hidden="true">
-          <defs>
-            {['ink', 'on', 'off'].map((k) => (
-              <marker key={k} id={`ld-tip-${k}`} viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.4" markerHeight="4.4" orient="auto-start-reverse">
-                <path d="M1 1.2 8 5 1 8.8" className={`ld-tip is-${k}`} />
-              </marker>
-            ))}
-          </defs>
-          <LinkerLines plan={plan} draw={scene.draw} fired={scene.fired} shot={scene.shot} gone={tab !== 'linker'} />
-          <circle className={`ld-empty${seen.whole ? ' is-on' : ''}`} cx={HEADER.x} cy={HEADER.y} r="38" />
-          {[
-            ['valid', valid, 43],
-            ['match', match, 42],
-            ['agree', agree, 54]
-          ].map(([k, p, r]) => (
-            <path key={k} className={`ld-ring${seen[k] ? ' is-on' : ''}`} d={ring(r)} pathLength="1" transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`} />
-          ))}
-          <g className={`ld-inks${ink.gone ? ' is-gone' : ''}`}>
-            {ink.lines.map((line, i) => (
-              <path key={i} className="ld-ink" d={line.length > 1 ? `M${line.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L')}` : `M${line[0].x} ${line[0].y}l.1 0`} />
-            ))}
-          </g>
-        </svg>
-        <div className="ld-strips" aria-hidden="true">
-          <Note {...beside(plan.nine, 134, linkerSide)} on={tab === 'linker' && scene.fired} tone="is-red">
-            {t('블라인드 링커', 'Blind Linker')}
-          </Note>
-          {BOOST_ORDER.map((id, i) => (
-            <BoostStrip key={id} id={id} x={boost.at[id].x} y={boost.at[id].y} on={tab === 'boost' && i < boost.tagged} told={i < boost.told} none={t('없음', 'None')} />
-          ))}
-          <Note x={640} y={44} on={checking && record.goal} tone="is-red">
-            {t('골', 'Goal')}
-          </Note>
-          <Note {...beside(HEADER, 48, 'left')} on={seen.whole} tone="is-amber">
-            {t('득점자 없음', 'No scorer')}
-          </Note>
-          <Note x={Math.max(100, Math.min(860, valid.x))} y={valid.y + (valid.y > 1180 ? -84 : 84)} on={seen.valid} tone="is-amber">
-            {found.valid.axis} {found.valid.value}
-          </Note>
-          <Note {...beside(match, 54)} on={seen.match} tone="is-amber">
-            {t('골라인 앞', 'Not over the line')}
-          </Note>
-          <Note {...beside(agree, 68)} on={seen.agree} tone="is-amber">
-            {t('퇴장 선수', 'Sent off')}
-          </Note>
-          <Note x={480} y={1000} on={checking && record.passed && !wrong} tone="is-green">
-            {t('통과', 'Pass')}
-          </Note>
-        </div>
-        {IDS.map((id) => (
-          <Magnet key={id} id={id} x={at[id].x} y={at[id].y} up={up === id || scene.pop === id} label={nameOf(id, t)} tab={focus === id} onKey={onKey} onPick={onPick} />
-        ))}
-        <div className={`ld-laser${checking && record.lit ? ' is-on' : ''}`} style={place(0, record.laser)} aria-hidden="true" />
-      </div>
-      <p className="ld-sr" id="ld-board-help">
-        {t('화살표 키로 옮기고, Enter 키로 다음 자석으로 갑니다.', 'Move it with the arrow keys; Enter goes to the next magnet.')}
-      </p>
-    </div>
-  );
 
-  const toolbar = (
-    <div className="ld-tools" role="group" aria-label={t('보드 도구', 'Board tools')}>
-      <button type="button" className={pen ? 'is-on' : ''} aria-pressed={pen} onClick={() => setPen(!pen)}>
-        <i className="fas fa-pen" aria-hidden="true"></i>
-        <span>{t('펜', 'Pen')}</span>
-      </button>
-      <button type="button" disabled={ink.gone || !ink.lines.length} onClick={wipe}>
-        <i className="fas fa-eraser" aria-hidden="true"></i>
-        <span>{t('지우기', 'Wipe')}</span>
-      </button>
-      <button type="button" onClick={reset}>
-        <i className="fas fa-rotate-left" aria-hidden="true"></i>
-        <span>{t('처음대로', 'Reset')}</span>
-      </button>
-    </div>
-  );
+  const said = {
+    [TRAIT]: { 2: scene.play === 'no' ? t('조건이 맞지 않아 특성이 발동하지 않았습니다. 빨강 8, 9, 10번을 옮기면 다시 시도합니다.', 'The conditions were not met, so the trait did not fire. Move red 8, 9 or 10 to try again.') : undefined },
+    [CHECKER]: {
+      2: wrong
+        ? t(`이 골 기록에 오류가 ${wrong}건 있습니다. 자석을 옮겨 바로잡으면 통과로 바뀝니다.`, `This record has ${wrong} error${wrong > 1 ? 's' : ''}. Move the magnets to put it right, and it passes.`)
+        : t('오류가 없습니다. 분석에 써도 되는 기록입니다.', 'No errors. This record is fit for analysis.')
+    }
+  };
 
-  const open = () => onOpenProject(card.id);
   return (
-    <Words
-      id="board"
-      {...words}
-      label={t(card.titleKo, card.titleEn)}
-      surfaces={
-        <>
-          {board}
-          {toolbar}
-        </>
-      }
-      before={
-        <div className="ld-tabs" role="group" aria-label={t('축구 프로젝트', 'Football projects')}>
-          {TABS.map((x) => (
-            <button key={x.id} type="button" className={x.id === tab ? 'is-on' : ''} aria-pressed={x.id === tab} onClick={() => choose(x.id)}>
-              {t(x.card.titleKo, x.card.titleEn)}
-            </button>
+    <Shows id="board" turn={turn} said={said} {...words}>
+      <div className="ld-surf ld-board" ref={surface('board', { stop: indexOf('board'), always: true })}>
+        <div className="ld-board-face" ref={boardRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} role="group" aria-label={t('전술 보드', 'Tactics board')}>
+          <svg viewBox={`0 0 ${BOARD.w} ${BOARD.h}`} aria-hidden="true">
+            <defs>
+              {['ink', 'on', 'off'].map((k) => (
+                <marker key={k} id={`ld-tip-${k}`} viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4.4" markerHeight="4.4" orient="auto-start-reverse">
+                  <path d="M1 1.2 8 5 1 8.8" className={`ld-tip is-${k}`} />
+                </marker>
+              ))}
+            </defs>
+            <LinkerLines plan={plan} draw={scene.draw} fired={scene.fired} shot={scene.shot} gone={!linker} />
+            <circle className={`ld-empty${seen.whole ? ' is-on' : ''}`} cx={HEADER.x} cy={HEADER.y} r="38" />
+            {[
+              ['valid', valid, 43],
+              ['match', match, 42],
+              ['agree', agree, 54]
+            ].map(([k, p, r]) => (
+              <path key={k} className={`ld-ring${seen[k] ? ' is-on' : ''}`} d={ring(r)} pathLength="1" transform={`translate(${p.x.toFixed(1)} ${p.y.toFixed(1)})`} />
+            ))}
+          </svg>
+          <div className="ld-strips" aria-hidden="true">
+            <Note x={480} y={946} big on={linker && scene.survey > 0}>
+              {t('신규 특성 17종', '17 new traits')}
+            </Note>
+            <Note x={480} y={1010} big on={linker && scene.survey > 1} tone="is-amber">
+              {t('패스 계열 1종', '1 about passing')}
+            </Note>
+            <Note {...beside(plan.nine, 134, linkerSide)} on={linker && scene.judged} tone={plan.back ? 'is-green' : 'is-amber'}>
+              {t(`등진 각도 ${Math.round(plan.turned)}°`, `Turned ${Math.round(plan.turned)}°`)}
+            </Note>
+            <Note {...beside(plan.to, 34, plan.to.x > 660 ? 'left' : 'right')} on={linker && scene.judged} tone={plan.behind ? 'is-green' : 'is-amber'}>
+              {plan.behind ? t('등 뒤 패스', 'Behind him') : t('몸 앞 패스', 'In front')}
+            </Note>
+            <Note {...beside(plan.nine, 134, linkerSide)} on={linker && scene.fired} tone="is-red">
+              {t('블라인드 링커', 'Blind Linker')}
+            </Note>
+            {BOOST_ORDER.map((id, i) => (
+              <BoostStrip key={id} id={id} x={boost[id].x} y={boost[id].y} on={tab === 'boost' && i < faces[0]} face={i < faces[2] ? 2 : i < faces[1] ? 1 : 0} none={t('없음', 'None')} />
+            ))}
+            <Note x={640} y={44} on={checking && record.goal} tone="is-red">
+              {t('골', 'Goal')}
+            </Note>
+            <Note {...beside(HEADER, 48, 'left')} on={seen.whole} tone="is-amber">
+              {t('득점자 없음', 'No scorer')}
+            </Note>
+            <Note x={Math.max(100, Math.min(860, valid.x))} y={valid.y + (valid.y > 1180 ? -84 : 84)} on={seen.valid} tone="is-amber">
+              {found.valid.axis} {found.valid.value}
+            </Note>
+            <Note {...beside(match, 54)} on={seen.match} tone="is-amber">
+              {t('골라인 앞', 'Not over the line')}
+            </Note>
+            <Note {...beside(agree, 68)} on={seen.agree} tone="is-amber">
+              {t('퇴장 선수', 'Sent off')}
+            </Note>
+            <Note x={480} y={1010} big on={checking && record.verdict && wrong > 0} tone="is-red">
+              {t(`오류 ${wrong}건`, `${wrong} error${wrong > 1 ? 's' : ''}`)}
+            </Note>
+            <Note x={480} y={1010} big on={checking && record.verdict && record.passed && !wrong} tone="is-green">
+              {t('통과', 'Pass')}
+            </Note>
+          </div>
+          {IDS.map((id) => (
+            <Magnet key={id} id={id} x={at[id].x} y={at[id].y} up={up === id || scene.pop === id} label={nameOf(id, t)} tab={focus === id} onKey={onKey} onPick={onPick} />
           ))}
+          <div className={`ld-laser${checking && record.lit ? ' is-on' : ''}`} style={place(0, record.laser)} aria-hidden="true" />
         </div>
-      }
-    >
-      <div className="ld-panels">
-        <Panel
-          on={tab === 'linker'}
-          title={t(TRAIT.titleKo, TRAIT.titleEn)}
-          text={t('골문을 등진 공격수가 힐이나 노룩으로 한 번에 이어 주는 특성, 블라인드 링커를 제안해 넥슨 공모전에 당첨됐습니다.', 'Blind Linker is a trait for a striker with his back to goal who passes on first time with a heel or no-look ball. It won a place in Nexon’s contest.')}
-          action={t('패스 넣기', 'Play the pass')}
-          onAct={director.play}
-          onOpen={open}
-        >
-          <LinkerWords turned={Math.round(plan.turned)} back={plan.back} behind={plan.behind} play={scene.play} />
-        </Panel>
-        <Panel
-          on={tab === 'boost'}
-          title={t(BOOST.titleKo, BOOST.titleEn)}
-          text={t('라운드마다 바뀌는 FC온라인 챔스 카드의 능력치를 예측하는 서비스입니다. 보드에는 16강 리버풀 선발의 예측을 붙였습니다.', 'Predicts how FC Online’s Champions League cards change every round. On the board are the predictions for Liverpool’s eleven in the round of 16.')}
-          action={boost.told ? t('예측 다시 보기', 'Back to the predictions') : t('발표 결과 보기', 'Show the announcement')}
-          onAct={() => director.tell(!scene.told)}
-          onOpen={open}
-        >
-          <BoostWords tagged={boost.tagged} told={boost.told} busy={boost.busy} picked={picked} />
-        </Panel>
-        <Panel
-          on={tab === 'record'}
-          title={t(CHECKER.titleKo, CHECKER.titleEn)}
-          text={t('경기 녹화부터 데이터 검증까지 진행하고, 데이터 간의 연관성을 로직으로 만들어 확인하는 도구입니다.', 'One program from recording the match to validating its data, with logic built from how the values relate.')}
-          action={wrong ? t('바로잡기', 'Put it right') : t('처음부터 보기', 'From the start')}
-          onAct={() => (wrong ? director.mend() : choose('record'))}
-          onOpen={open}
-        >
-          <CheckerWords step={record.step} wrong={wrong} scorer={found.whole.scorer} validOk={found.valid.ok} axis={found.valid.axis} value={found.valid.value} matchOk={found.match.ok} agreeOk={found.agree.ok} />
-        </Panel>
+        <p className="ld-sr" id="ld-board-help">
+          {t('화살표 키로 옮기고, Enter 키로 다음 자석으로 갑니다.', 'Move it with the arrow keys; Enter goes to the next magnet.')}
+        </p>
       </div>
-    </Words>
+    </Shows>
   );
 }

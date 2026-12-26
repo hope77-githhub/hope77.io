@@ -105,7 +105,7 @@ export default function CaseDeepDive({ project, open, onToggle, onSetAll }) {
     <section className="cx-deep" aria-labelledby={`cx-${project.id}-deep`}>
       <div className="cx-deep-head">
         <div>
-          <h2 className="cx-deep-title" id={`cx-${project.id}-deep`}>
+          <h2 className="ui-title" id={`cx-${project.id}-deep`}>
             {t('기술 상세', 'Technical deep dive')}
           </h2>
           <p className="cx-deep-sub">

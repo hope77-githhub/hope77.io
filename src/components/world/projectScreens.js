@@ -8,7 +8,7 @@
 
 import { TRACK_POINTS } from './shanghaiTrack';
 
-export const SCREEN_FONT = '"Pretendard Variable", Pretendard, system-ui, -apple-system, "Segoe UI", sans-serif';
+const SCREEN_FONT = '"Pretendard Variable", Pretendard, system-ui, -apple-system, "Segoe UI", sans-serif';
 
 const REF_W = 1024;
 const REF_H = 576;
@@ -30,7 +30,7 @@ const TONES = {
   'log-entry-skill-collection': '#f28fc0'
 };
 /** The colour each project's screen is drawn in. */
-export const toneOf = (id) => TONES[id] || '#4d8bff';
+const toneOf = (id) => TONES[id] || '#4d8bff';
 
 // ------------------------------------------------------------------ helpers
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -53,7 +53,6 @@ const alpha = (hex, a) => {
   const n = parseInt(hex.slice(1), 16);
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
 };
-const pad2 = (n) => String(n).padStart(2, '0');
 
 function rrect(g, x, y, w, h, r) {
   const k = Math.max(0, Math.min(r, w / 2, h / 2));
@@ -125,10 +124,10 @@ function backdrop(g, tone) {
 
 // ------------------------------------------------------------------ the left column
 /**
- * Paints the whole picture once: the left column with the project's index, title, status, summary and
+ * Paints the whole picture once: the left column with the project's title, status, summary and
  * headline number, and the panel's first frame. Call it again when the language or the font changes.
  */
-export function paintScreenBase(g, W, H, p, { lang = 'ko', font = SCREEN_FONT, index = p.rank, total = 6, t = 0 } = {}) {
+export function paintScreenBase(g, W, H, p, { lang = 'ko', font = SCREEN_FONT, t = 0 } = {}) {
   const T = (ko, en) => (lang === 'en' ? en : ko) || '';
   const tone = toneOf(p.id);
   const s = W / REF_W;
@@ -139,16 +138,12 @@ export function paintScreenBase(g, W, H, p, { lang = 'ko', font = SCREEN_FONT, i
   const MAXW = 352;
   g.textAlign = 'left';
   g.textBaseline = 'alphabetic';
-  g.fillStyle = tone;
-  g.font = `800 17px ${font}`;
-  g.fillText(`PROJECT ${pad2(index)} / ${pad2(total)}`, X, 52);
-
   // title, up to three lines
   g.fillStyle = INK;
   g.font = `800 42px ${font}`;
   const lines = evenOut(g, wrapLines(g, T(p.titleKo, p.titleEn), MAXW, 3));
-  lines.forEach((l, i) => g.fillText(l, X, 112 + i * 52));
-  let y = 112 + (lines.length - 1) * 52;
+  lines.forEach((l, i) => g.fillText(l, X, 84 + i * 52));
+  let y = 84 + (lines.length - 1) * 52;
 
   // status and period
   y += 46;
