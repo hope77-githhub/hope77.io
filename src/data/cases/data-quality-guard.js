@@ -13,29 +13,18 @@ const dataQualityGuard = {
   titleEn: 'Data Validation Tool — Checking Automatically That Match Records Are Accurate',
   tabLabelKo: '데이터 검증 도구',
   tabLabelEn: 'Data Validation Tool',
-  oneLinerKo: '경기 기록이 빠짐없이, 형식에 맞게, 모순 없이 쌓였는지 자동 확인하는 도구입니다.',
-  oneLinerEn: 'A tool that checks, instead of a person, that game match data is complete, well-formed, and free of contradictions.',
-  // The three things to know first, shown under the name: what it does, then the fact behind it
-  highlights: [
-    {
-      titleKo: '녹화부터 검증까지',
-      titleEn: 'From recording to validation',
-      textKo: '경기 녹화와 데이터 검증을 한 프로그램에서 진행',
-      textEn: 'Match recording and data checks in one program'
-    },
-    {
-      titleKo: '실시간 로직 수정',
-      titleEn: 'Live logic edits',
-      textKo: '서버에 반영하면 바로 검증에 적용',
-      textEn: 'Update the server and the checks use it right away'
-    },
-    {
-      titleKo: '스키마 로직화',
-      titleEn: 'Schema turned into logic',
-      textKo: '데이터 간의 연관성을 로직으로 만들어 검증',
-      textEn: 'Links between values become logic that checks the data'
-    }
-  ],
+  // One sentence that says exactly what it is: the same one in the room, the list, the garage and on its page
+  summaryKo: '경기 한 판에 쌓이는 수백 개 값이 서로 맞는지 규칙으로 확인하고, 어긋난 장면까지 찾아 주는 도구입니다.',
+  summaryEn: 'A tool that checks match records by rule, and finds the scene behind every mismatch.',
+  // The story in three lines (room and list): what was wrong, how it was fixed, what came of it
+  brief: {
+    startKo: '경기 기록이 맞는지 보려면 값을 하나씩 열어 합계와 내역을 직접 계산해야 했습니다.',
+    startEn: 'To check a match record, someone had to do the sums by hand.',
+    fixKo: '녹화부터 검증까지 한 프로그램에 모으고, 데이터 간의 연관성을 로직으로 만들어 검사하게 했습니다.',
+    fixEn: 'I put recording and validation in one program, and turned the links between values into logic.',
+    resultKo: '반복 확인은 규칙이 대신하고, 누가 확인해도 같은 기준으로 판정합니다.',
+    resultEn: 'Rules now do the repeated checking, and the verdict is the same whoever runs it.'
+  },
   roleKo: '개인 프로젝트 · 설계 및 풀스택 개발',
   roleEn: 'Personal Project · Design & Full-Stack Development',
   roleItemsKo: ['개인 프로젝트', '설계', '풀스택 개발'],
@@ -49,93 +38,50 @@ const dataQualityGuard = {
   dataUsedEn: ['Nexon Open API match detail', 'Player & season metadata', 'Data specification', 'Match recordings'],
 
   story: {
-    problem: {
-      headlineKo: '경기 한 판의 수백 개 기록을 사람이 눈으로 다 확인할 수는 없습니다.',
-      headlineEn: 'A single match leaves hundreds of recorded values, and checking by eye that every one is correct does not scale.',
-      pointsKo: [
-        '**수백 개 값** 중 하나만 틀려도 그 위의 전적 · 통계 · 밸런스 분석이 어긋납니다.',
-        '손으로는 "총 골 수 = 골로 끝난 슈팅 수"를 **경기마다** 계산해야 합니다.',
-        '형식은 맞아도 **값끼리 어긋나는** 경우는 찾기 어렵고, 기준도 사람마다 다릅니다.'
+    kind: 'trouble',
+    start: {
+      headlineKo: '경기 기록이 맞는지 보려면 값을 하나씩 열어 직접 계산해야 했습니다.',
+      headlineEn: 'To know whether a match record was right, someone had to open value after value and do the sums.',
+      textKo: [
+        '경기 한 판에는 수백 개 값이 남습니다. "총 골 수 = 골로 끝난 슈팅 수"가 맞는지 경기마다 계산하고, 의심스러운 장면은 다시 재현해 봐야 했습니다. 기준도 확인하는 사람마다 달랐습니다.',
+        '그렇다고 넘어갈 수도 없었습니다. 값 하나만 틀려도 그 위의 전적, 통계, 밸런스 분석이 모두 어긋납니다.'
       ],
-      pointsEn: [
-        'Match history, statistics, and balance analysis all build on the **hundreds of values** one FC Online match leaves behind. One wrong value skews them all.',
-        'Checking by hand means **calculating relations for every match**, such as "total goals = shots that ended in a goal".',
-        'Values can each be well-formed yet **contradict each other**, which is hard to spot by eye, and every checker judges differently.'
+      textEn: [
+        'One match leaves hundreds of values. Someone had to work out for every match whether “total goals = shots that ended in a goal”, and act a doubtful scene out again. Everyone judged a little differently.',
+        'Skipping it was no option either. One wrong value skews the match history, statistics and balance analysis built on it.'
       ]
     },
-    approach: {
-      headlineKo: '"정상"은 규칙으로 정하고, 반복은 툴에, 예외는 사람에게 맡겼습니다.',
-      headlineEn: 'Define "what correct looks like" once as rules, let the tool do the repetitive checks, and leave judgment calls on exceptions to people.',
-      pointsKo: [
-        '코드 규칙: "성공 패스 ≤ 시도 패스" 같은 기준을 옮겨, 누가 돌려도 결과가 같습니다.',
-        '스키마 로직화: **데이터 간의 연관성**을 로직으로 만들고, 기준값은 스키마 파일에서 읽습니다.',
-        '목표 3가지: 반복 확인 줄이기 · 누구든 같은 판정 · 예외에 집중하기.'
-      ],
-      pointsEn: [
-        'Checks people did in their heads, such as "pass successes can never exceed attempts", became **code rules**, so anyone gets the same answer at any time.',
-        'The schema became logic: **links between values** are written as rules, and the expected values are read from the data specification (schema) file.',
-        'Three goals: less repetitive checking, the same pass / fail verdict whoever checks, and more time for rare edge cases.'
-      ]
-    },
-    method: {
-      headlineKo: '매치 · 메타데이터 · 녹화 영상으로 품질 기준 4가지를 자동 검사했습니다.',
-      headlineEn: 'Using FC Online match data, metadata, and match recordings, I turned four data quality criteria into automatic checks.',
-      data: [
+    fix: {
+      turns: [
         {
-          nameKo: '매치 상세 (넥슨 Open API)',
-          nameEn: 'Match detail (Nexon Open API)',
-          descKo: '경기마다 두 참가자의 팀 기록, 슈팅 상세, 선수별 기록',
-          descEn: 'Team stats, shot details, and per-player stats for both participants in every match'
+          titleKo: '머릿속에 있던 기준을 규칙으로 옮겼습니다',
+          titleEn: 'I moved the criteria from people’s heads into rules',
+          textKo: '"성공한 패스는 시도한 패스보다 많을 수 없다" 같은 **데이터 간의 연관성**을 로직으로 만들었습니다. 이제 누가 돌려도 같은 판정이 나옵니다.',
+          textEn: '**Links between values**, such as “successful passes can never exceed attempts”, became logic. Now anyone who runs it gets the same verdict.'
         },
         {
-          nameKo: '메타데이터',
-          nameEn: 'Metadata',
-          descKo: '선수 · 시즌 · 매치 종류 목록. 기록된 ID가 실제 값인지 대조',
-          descEn: 'Lists of players, seasons, match types, and more, used to confirm recorded IDs really exist'
+          titleKo: '그러자 정상인 기록까지 문제로 잡혔습니다',
+          titleEn: 'Then correct records were flagged as well',
+          textKo: '명세를 문자 그대로 적용하니 몰수 경기나 승부차기처럼 겉보기에만 이상한 기록에도 경고가 떴습니다. 예외를 규칙에 넣고 관련 값끼리 교차 확인하게 해, 리포트에 실제 문제만 남겼습니다.',
+          textEn: 'Taking the specification literally raised warnings for records that only look odd, such as forfeits and shoot-outs. I wrote the exceptions into the rules and cross-checked related values, so only real problems stay in the report.'
         },
         {
-          nameKo: '데이터 명세 (스키마)',
-          nameEn: 'Data specification (schema)',
-          descKo: '값마다 정한 형식 · 허용 범위 · 코드',
-          descEn: 'The format, allowed range, and codes set for each value'
+          titleKo: '다시 재현하던 장면은 녹화 영상에서 찾았습니다',
+          titleEn: 'Scenes no longer had to be acted out again',
+          textKo: '기록된 골 시각을 녹화 영상의 시각과 맞췄습니다. 값이 어긋나면 그 장면을 바로 재생하고, 슈팅 위치는 2D / 3D 피치 위에서 확인합니다.',
+          textEn: 'I matched the recorded goal times to the time in the video. When a value is off, its scene plays right away and the shot position shows on a 2D / 3D pitch.'
         },
         {
-          nameKo: '경기 녹화 영상',
-          nameEn: 'Match recordings',
-          descKo: '기록된 골 시간 · 슈팅 위치가 실제 장면과 맞는지 대조',
-          descEn: 'Video used to confirm that recorded goal times and shot positions match the actual scene'
-        }
-      ],
-      methods: [
-        {
-          nameKo: '데이터 품질 4가지 기준',
-          nameEn: 'Four data quality criteria',
-          descKo: '완전성 → 유효성 → 정합성 → 일관성 순으로, 빠진 값부터 모순까지',
-          descEn: 'Checked in order: completeness → validity → consistency → cross-record agreement, from missing values to contradictions'
-        },
-        {
-          nameKo: '스키마 로직화',
-          nameEn: 'Schema turned into logic',
-          descKo: '데이터 간의 연관성을 영역별 로직으로 만들고, 기준값은 명세에서 읽어 판정',
-          descEn: 'Links between values become one logic module per check area, with expected values read from the spec'
-        },
-        {
-          nameKo: '시간 동기화',
-          nameEn: 'Time synchronization',
-          descKo: '골 시각을 녹화 영상의 시각과 맞춰, 문제 장면을 바로 재생',
-          descEn: 'Aligns goal times with the recording so a flagged scene can be played right away'
-        },
-        {
-          nameKo: '유사도 매칭',
-          nameEn: 'Similarity matching',
-          descKo: '알려진 이슈 목록과 비교해 **처음 보는 문제만** 남김',
-          descEn: 'Compares new findings with the known-issue list so **only genuinely new problems** remain'
+          titleKo: '경기가 쌓이면서 느려진 원인은 짐작과 달랐습니다',
+          titleEn: 'It slowed down as matches piled up, and not where I thought',
+          textKo: '검사 로직을 의심했지만, 재 보니 선수 ID를 이름으로 바꾸는 부분이 원인이었습니다. 수만 명의 목록을 매번 처음부터 찾던 것을 한 번만 읽도록 고쳤습니다.',
+          textEn: 'I suspected the checks, but measuring showed it was turning player IDs into names. It searched a list of tens of thousands each time; now the list is read once.'
         }
       ]
     },
-    solution: {
-      headlineKo: '녹화부터 검증 · 장면 확인 · 판정까지 한 프로그램에서 끝냅니다.',
-      headlineEn: 'I built one program that covers everything from recording the match to validation, scene review, and the pass / fail verdict.',
+    made: {
+      headlineKo: '녹화부터 검증, 장면 확인, 판정까지 한 프로그램에서 끝냅니다.',
+      headlineEn: 'One program covers the recording, the checks, the scene review and the verdict.',
       flow: [
         { titleKo: '경기 녹화 · 데이터 불러오기', titleEn: 'Record the match, load its data' },
         { titleKo: '스키마 로직으로 검증', titleEn: 'Validate with schema logic' },
@@ -143,24 +89,30 @@ const dataQualityGuard = {
         { titleKo: '기존 이슈와 대조', titleEn: 'Match against known issues' },
         { titleKo: 'Pass / Fail 리포트', titleEn: 'Pass / fail report' }
       ],
-      pointsKo: [
-        '녹화부터 검증까지: 경기 녹화와 데이터 검증을 **한 프로그램**에서 진행합니다.',
-        '실시간 로직 수정: 고친 로직을 **서버에 반영하면** 바로 검증에 적용됩니다.',
-        '오탐 줄이기: 정상을 문제로 잡지 않도록 몰수 경기 같은 **예외까지 규칙**에 넣었습니다.',
-        '피치 시각화: 슈팅 · 어시스트 좌표를 **2D / 3D 피치**에 그려 이상을 바로 봅니다.',
-        '바로 실행: 설치 없이 실행되는 단일 프로그램으로 배포합니다.'
-      ],
-      pointsEn: [
-        'From recording to validation: recording the match and checking its data happen **in one program**.',
-        'Live logic edits: once changed logic **is on the server**, the checks use it right away.',
-        'The most effort went into cutting **false alarms** (correct data flagged as wrong). Only when exceptions such as forfeits are in the rules can warnings be trusted.',
-        'Shot and assist positions are drawn **on a 2D / 3D pitch**, exposing problems such as meaningless default coordinates at a glance.',
-        'It ships as a single no-install executable.'
+      does: [
+        {
+          titleKo: '녹화부터 검증까지',
+          titleEn: 'From recording to validation',
+          textKo: '경기 녹화와 데이터 검증을 한 프로그램에서 진행',
+          textEn: 'Match recording and data checks in one program'
+        },
+        {
+          titleKo: '실시간 로직 수정',
+          titleEn: 'Live logic edits',
+          textKo: '서버에 반영하면 바로 검증에 적용',
+          textEn: 'Update the server and the checks use it right away'
+        },
+        {
+          titleKo: '스키마 로직화',
+          titleEn: 'Schema turned into logic',
+          textKo: '데이터 간의 연관성을 로직으로 만들어 검증',
+          textEn: 'Links between values become logic that checks the data'
+        }
       ]
     },
     result: {
       headlineKo: '반복 확인은 규칙이 대신하고, 누가 봐도 같은 기준으로 판정합니다.',
-      headlineEn: 'Rules now do the repetitive checking people did by hand, and anyone gets the same verdict under the same criteria.',
+      headlineEn: 'Rules now do the repeated checking, and the verdict is the same whoever runs it.',
       metrics: [
         {
           valueKo: '4가지 기준',
@@ -180,26 +132,24 @@ const dataQualityGuard = {
         }
       ],
       pointsKo: [
-        '사람의 시간: 승부차기 · 몰수 · 자책골 같은 **예외 상황**에 집중합니다.',
-        '다른 곳에도: **부스트랩**의 넥슨 API 응답 확인에 같은 방식을 적용했습니다.'
+        '사람의 시간: 승부차기, 몰수, 자책골 같은 예외 상황에 집중합니다.',
+        '다른 곳에도: 부스트랩의 넥슨 API 응답 확인에 같은 방식을 적용했습니다.'
       ],
       pointsEn: [
-        'People can spend their time on **edge cases rules cannot easily capture**, such as shoot-outs, forfeits, and own goals.',
-        'The same approach is used in **BoostLab** to check Nexon Open API responses, so the numbers on screen match the game\'s records.'
+        'Time for people: they look into edge cases such as shoot-outs, forfeits and own goals.',
+        'Used elsewhere: BoostLab checks its Nexon API responses the same way.'
       ]
     },
     lessons: {
       headlineKo: '값 하나보다 값 사이의 관계를 볼 때 진짜 문제가 드러났습니다.',
-      headlineEn: 'I learned that real problems show up when you check how values relate, not just each value on its own.',
+      headlineEn: 'Real problems show up when you check how values relate, not each value on its own.',
       pointsKo: [
-        '오탐이 적어야 쓰인다: 명세의 "정상"을 알고, 맥락마다 기대값을 달리했습니다.',
-        '측정이 먼저: 느린 원인은 검사 로직이 아니라 **이름 조회**였습니다.',
+        '오탐이 적어야 쓰인다: 명세가 말하는 "정상"을 정확히 알아야 경고를 믿을 수 있었습니다.',
         '구조의 재사용: 명세를 참조하는 구조는 다른 데이터에도 그대로 통했습니다.'
       ],
       pointsEn: [
-        'A checker is used only if it rarely cries wolf. The key was knowing exactly what the spec calls "normal" and adapting expectations to context.',
-        'Measure first. The slowdown was name lookups, not the check logic I suspected, and I now confirm the output is unchanged after a fix.',
-        'Because the criteria come from the spec, the same approach carried over to entirely different data.'
+        'A checker is used only if it rarely cries wolf: that took knowing exactly what the specification calls normal.',
+        'The structure carries over: because the criteria come from the specification, it worked for entirely different data.'
       ],
       nextKo: [
         '새 기능에 맞춘 검사 항목 설계와 자동 검사 범위 확장',
@@ -212,6 +162,63 @@ const dataQualityGuard = {
         'Re-run the latest rules directly from the visualizer'
       ]
     }
+  },
+
+  sources: {
+    summaryKo: '매치 데이터, 메타데이터, 녹화 영상으로 품질 기준 4가지를 검사했습니다.',
+    summaryEn: 'Match data, metadata and recordings, checked against four quality criteria.',
+    data: [
+      {
+        nameKo: '매치 상세 (넥슨 Open API)',
+        nameEn: 'Match detail (Nexon Open API)',
+        descKo: '경기마다 두 참가자의 팀 기록, 슈팅 상세, 선수별 기록',
+        descEn: 'Team stats, shot details, and per-player stats for both participants in every match'
+      },
+      {
+        nameKo: '메타데이터',
+        nameEn: 'Metadata',
+        descKo: '선수 · 시즌 · 매치 종류 목록. 기록된 ID가 실제 값인지 대조',
+        descEn: 'Lists of players, seasons, match types, and more, used to confirm recorded IDs really exist'
+      },
+      {
+        nameKo: '데이터 명세 (스키마)',
+        nameEn: 'Data specification (schema)',
+        descKo: '값마다 정한 형식 · 허용 범위 · 코드',
+        descEn: 'The format, allowed range, and codes set for each value'
+      },
+      {
+        nameKo: '경기 녹화 영상',
+        nameEn: 'Match recordings',
+        descKo: '기록된 골 시간 · 슈팅 위치가 실제 장면과 맞는지 대조',
+        descEn: 'Video used to confirm that recorded goal times and shot positions match the actual scene'
+      }
+    ],
+    methods: [
+      {
+        nameKo: '데이터 품질 4가지 기준',
+        nameEn: 'Four data quality criteria',
+        descKo: '완전성 → 유효성 → 정합성 → 일관성 순으로, 빠진 값부터 모순까지',
+        descEn: 'Checked in order: completeness → validity → consistency → cross-record agreement, from missing values to contradictions'
+      },
+      {
+        nameKo: '스키마 로직화',
+        nameEn: 'Schema turned into logic',
+        descKo: '데이터 간의 연관성을 영역별 로직으로 만들고, 기준값은 명세에서 읽어 판정',
+        descEn: 'Links between values become one logic module per check area, with expected values read from the spec'
+      },
+      {
+        nameKo: '시간 동기화',
+        nameEn: 'Time synchronization',
+        descKo: '골 시각을 녹화 영상의 시각과 맞춰, 문제 장면을 바로 재생',
+        descEn: 'Aligns goal times with the recording so a flagged scene can be played right away'
+      },
+      {
+        nameKo: '유사도 매칭',
+        nameEn: 'Similarity matching',
+        descKo: '알려진 이슈 목록과 비교해 **처음 보는 문제만** 남김',
+        descEn: 'Compares new findings with the known-issue list so **only genuinely new problems** remain'
+      }
+    ]
   },
 
   sections: [

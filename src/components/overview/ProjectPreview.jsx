@@ -1,12 +1,14 @@
 import React from 'react';
 import { useLanguage } from '../../context/LanguageContext';
+import { briefSteps } from '../../data/storySteps';
 
-/** The short version of a project: its key points, his part in it, and the way to the full page. */
+/** The short version of a project: its story in three sentences, his part in it, and the way to the full page. */
 export default function ProjectPreview({ card, onOpen }) {
   const { t } = useLanguage();
   const { study } = card;
   const role = t(study.roleItemsKo, study.roleItemsEn || study.roleItemsKo);
   const facts = [
+    [t('만든 것', 'Made'), study.story.made.does.map((point) => t(point.titleKo, point.titleEn)).join(', ')],
     [t('기간', 'Period'), `${t(card.periodKo, card.periodEn)}, ${t(card.statusKo, card.statusEn)}`],
     [t('역할', 'Role'), role ? role.join(', ') : t(study.roleKo, study.roleEn)],
     [t('기술', 'Stack'), study.techStack?.join(', ')]
@@ -19,16 +21,14 @@ export default function ProjectPreview({ card, onOpen }) {
 
   return (
     <div className="pv">
-      {study.highlights && (
-        <dl className="pv-points" aria-label={t('핵심 내용', 'Key points')}>
-          {study.highlights.map((point) => (
-            <div key={point.titleKo}>
-              <dt>{t(point.titleKo, point.titleEn)}</dt>
-              <dd>{t(point.textKo, point.textEn)}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
+      <dl className="pv-story">
+        {briefSteps(study).map((step) => (
+          <div key={step.key}>
+            <dt>{t(...step.name)}</dt>
+            <dd>{t(...step.text)}</dd>
+          </div>
+        ))}
+      </dl>
       {card.spotlight && (
         <p className="pv-spot">
           <strong>{t(card.spotlight.labelKo, card.spotlight.labelEn)}</strong> {t(card.spotlight.textKo, card.spotlight.textEn)}

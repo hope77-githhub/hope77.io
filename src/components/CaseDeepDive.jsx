@@ -1,13 +1,35 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import DiagramViewer from './DiagramViewer';
-import MarkdownContent from './MarkdownContent';
+import MarkdownContent, { renderInline } from './MarkdownContent';
 import Seg from './ui/Seg';
 import AccPanel from './ui/AccPanel';
 
 export const sectionAnchor = (projectId, idx) => `cx-${projectId}-dd-${idx}`;
 
-const sectionNum = (section, idx) => section.num || String(idx + 1).padStart(2, '0');
+export const sectionNum = (idx) => String(idx + 1).padStart(2, '0');
+
+/** The rows of a project's deep dive: what it was made from and with, and then its sections. */
+export const deepRows = ({ sources, sections = [] }) => [
+  { titleKo: '사용한 데이터와 방법', titleEn: 'Data and methods', summaryKo: sources.summaryKo, summaryEn: sources.summaryEn, sources },
+  ...sections
+];
+
+function DefList({ title, items, pick }) {
+  return (
+    <div className="cx-deflist">
+      <h4 className="cx-minor-title">{title}</h4>
+      <dl>
+        {items.map((item) => (
+          <div className="cx-def" key={item.nameKo}>
+            <dt>{pick(item.nameKo, item.nameEn)}</dt>
+            <dd>{renderInline(pick(item.descKo, item.descEn))}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
 
 function Diagrams({ diagrams, pick }) {
   const [active, setActive] = useState(0);
@@ -38,6 +60,13 @@ function Diagrams({ diagrams, pick }) {
 function SectionBody({ section, pick, lang, t }) {
   return (
     <>
+      {section.sources && (
+        <div className="cx-deflists">
+          <DefList title={t('사용한 데이터', 'Data')} items={section.sources.data} pick={pick} />
+          <DefList title={t('사용한 방법', 'Methods')} items={section.sources.methods} pick={pick} />
+        </div>
+      )}
+
       {section.contentKo && <MarkdownContent content={pick(section.contentKo, section.contentEn)} />}
 
       {section.architectureDiagrams && <Diagrams diagrams={section.architectureDiagrams} pick={pick} />}
@@ -93,13 +122,11 @@ function SectionBody({ section, pick, lang, t }) {
  * the title and a one-line summary, so the list doubles as a table of
  * contents; `open` is owned by the page so its menu can open a row.
  */
-export default function CaseDeepDive({ project, open, onToggle, onSetAll }) {
+export default function CaseDeepDive({ project, rows, open, onToggle, onSetAll }) {
   const { t, lang } = useLanguage();
-  const sections = project.sections || [];
-  if (sections.length === 0) return null;
 
   const pick = (ko, en) => (lang === 'en' ? en || ko : ko);
-  const allOpen = sections.every((_, idx) => open.has(idx));
+  const allOpen = rows.every((_, idx) => open.has(idx));
 
   return (
     <section className="cx-deep" aria-labelledby={`cx-${project.id}-deep`}>
@@ -118,7 +145,7 @@ export default function CaseDeepDive({ project, open, onToggle, onSetAll }) {
       </div>
 
       <div className="cx-dd-list">
-        {sections.map((section, idx) => {
+        {rows.map((section, idx) => {
           const isOpen = open.has(idx);
           const bodyId = `${sectionAnchor(project.id, idx)}-body`;
           const summary = pick(section.summaryKo, section.summaryEn);
@@ -137,7 +164,7 @@ export default function CaseDeepDive({ project, open, onToggle, onSetAll }) {
                   aria-controls={bodyId}
                   onClick={() => onToggle(idx)}
                 >
-                  <span className="cx-dd-num">{sectionNum(section, idx)}</span>
+                  <span className="cx-dd-num">{sectionNum(idx)}</span>
                   <span className="cx-dd-text">
                     <span className="cx-dd-title">{pick(section.titleKo, section.titleEn)}</span>
                     {summary && <span className="cx-dd-summary">{summary}</span>}
@@ -159,5 +186,3 @@ export default function CaseDeepDive({ project, open, onToggle, onSetAll }) {
     </section>
   );
 }
-
-export { sectionNum };

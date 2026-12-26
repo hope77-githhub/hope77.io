@@ -36,29 +36,18 @@ const f125Tool = {
     textKo: '방송 오버레이와 AI 음성 엔지니어를 실시간 레이스 전략에 처음 접목',
     textEn: 'The first to bring a broadcast overlay and an AI voice engineer to real-time race strategy'
   },
-  oneLinerKo: 'F1 게임 데이터로 무전하는 AI 레이스 엔지니어와 TV 중계 그래픽을 게임에 더하는 앱입니다.',
-  oneLinerEn: 'An app that adds an AI race engineer on the radio and TV broadcast graphics to the F1 game, both driven by game data.',
-  // The three things to know first, shown under the name: what it does, then the fact behind it
-  highlights: [
-    {
-      titleKo: '상황별 팀 라디오',
-      titleEn: 'Team radio for the situation',
-      textKo: '73가지 상황을 판단해 엔지니어 목소리로 무전',
-      textEn: 'Judges 73 race situations and speaks in an engineer’s voice'
-    },
-    {
-      titleKo: 'TV 중계 그래픽',
-      titleEn: 'TV broadcast graphics',
-      textKo: '순위표와 헤일로 HUD를 게임 화면 위에 표시',
-      textEn: 'A timing tower and halo HUD drawn over the game'
-    },
-    {
-      titleKo: '랩 비교 분석',
-      titleEn: 'Lap comparison',
-      textKo: '시간을 가장 많이 잃은 코너 3곳과 이유를 표시',
-      textEn: 'Shows the three corners that cost the most time, and why'
-    }
-  ],
+  // One sentence that says exactly what it is: the same one in the room, the list, the garage and on its page
+  summaryKo: '달리느라 못 보는 숫자를 대신 읽고, 지금 필요한 말만 무전해 주는 F1 게임용 AI 레이스 엔지니어입니다.',
+  summaryEn: 'An AI race engineer for the F1 game: it reads the numbers for you and radios only what you need.',
+  // The story in three lines (room and list): what was wrong, how it was fixed, what came of it
+  brief: {
+    startKo: '시속 300km로 달리며 화면의 작은 숫자를 읽으면 실수가 납니다.',
+    startEn: 'Reading small figures on the screen at 300 km/h causes mistakes.',
+    fixKo: '게임이 1초에 60번 보내는 값을 앱이 대신 읽고, 73가지 상황을 규칙으로 판단하게 했습니다.',
+    fixEn: 'The app reads the values the game sends 60 times a second, and rules judge 73 situations.',
+    resultKo: '지금 필요한 말만 AI 엔지니어가 무전으로 알려 줍니다.',
+    resultEn: 'The AI engineer says on the radio only what the driver needs now.'
+  },
   roleKo: '개인 프로젝트 · 기획, 데이터 수신 · 분석 서버, 무전 시스템, 음성 파인튜닝, 대시보드 · TV 오버레이',
   roleEn: 'Personal Project · Planning, Data Server, Radio System, Voice Fine-Tuning, Dashboard & TV Overlay',
   roleItemsKo: ['개인 프로젝트', '기획', '데이터 수신 · 분석 서버', '무전 시스템', '음성 파인튜닝', '대시보드 · TV 오버레이'],
@@ -74,87 +63,56 @@ const f125Tool = {
   dataUsedEn: ['Game telemetry (UDP, 60 per second)', 'Corner maps for 24 tracks', '3 min 36 s of race-engineer recordings'],
 
   story: {
-    problem: {
-      headlineKo: 'F1 게임에는 달리는 중에 무전해 주는 레이스 엔지니어가 없습니다.',
-      headlineEn: 'The F1 game has no race engineer on the radio telling you what is going on, the way real F1 drivers have.',
-      pointsKo: [
-        '실제 F1은 엔지니어가 **"앞차와 1.3초", "이번 랩 박스"**처럼 필요한 것만 무전합니다.',
-        '게임 화면에 숫자는 있지만, **시속 300km로 달리며 읽으면 실수가 납니다.**',
-        '달린 뒤에도 **어느 코너에서 왜 느렸는지** 알려 주는 사람이 없습니다.'
+    kind: 'trouble',
+    start: {
+      headlineKo: '달리면서는 숫자를 볼 틈이 없고, 달린 뒤에는 왜 느렸는지 알 수 없었습니다.',
+      headlineEn: 'There is no time to read numbers while driving, and nobody to ask afterwards why a lap was slow.',
+      textKo: [
+        '게임 화면에 숫자는 있습니다. 하지만 시속 300km로 달리며 읽으면 실수가 납니다. 주행이 끝나도 어느 코너에서 왜 느렸는지 알려 주는 사람이 없습니다.',
+        '실제 F1 드라이버에게는 "앞차와 1.3초", "이번 랩 박스"처럼 필요한 것만 무전하는 엔지니어가 있습니다. 게임에는 그 역할이 빠져 있었습니다.'
       ],
-      pointsEn: [
-        'A real F1 driver just drives. The engineer radios only what matters: **"1.3 s to the car ahead", "box this lap", "yellow flag in sector three"**.',
-        'The game does show numbers, but **reading small figures at 300 km/h causes mistakes.**',
-        'After a run, nobody tells you **which corner cost time and why**.'
+      textEn: [
+        'The game does show numbers, but reading them at 300 km/h causes mistakes. And once the run is over, nobody tells you which corner cost time and why.',
+        'A real F1 driver has an engineer who radios only what matters: “1.3 s to the car ahead”, “box this lap”. The game had nobody in that role.'
       ]
     },
-    approach: {
-      headlineKo: '상황 판단은 규칙에, 목소리는 미리 만든 AI 음성에 맡겼습니다.',
-      headlineEn: 'Rules judge the situation from game data; a pre-made AI voice does the talking.',
-      pointsKo: [
-        '데이터는 이미 있습니다: 게임은 속도 · 순위 · 깃발 값을 **1초에 60번** 내보냅니다.',
-        '판단은 규칙으로: 무전 속 **숫자가 틀리면 안 되므로** 실제 값만 말합니다.',
-        '목소리는 미리: 게임이 GPU를 거의 다 쓰므로 **모든 문장을 미리** 만듭니다.'
-      ],
-      pointsEn: [
-        'The data is already there: with one setting, the game sends values like speed, places, and flags **60 times per second**.',
-        'Rules make the decisions: a radio call **must never get a number wrong**, so only the game\'s real values are spoken.',
-        'The voice is made in advance: the game uses nearly all of the graphics card, so **every line is pre-made**.'
-      ]
-    },
-    method: {
-      headlineKo: '60Hz 텔레메트리, 3분 36초 목소리 녹음, 24개 서킷 코너 맵을 썼습니다.',
-      headlineEn: 'Built from 60 Hz telemetry, 3 min 36 s of recorded voice, and corner maps for 24 tracks.',
-      data: [
+    fix: {
+      turns: [
         {
-          nameKo: '게임 텔레메트리 (UDP)',
-          nameEn: 'Game telemetry (UDP)',
-          descKo: '차 상태 · 순위 · 이벤트 등을 담은 패킷, **1초에 60번**',
-          descEn: 'Packets with car state, places, events, and more, **60 per second**'
+          titleKo: '필요한 데이터는 이미 게임이 보내고 있었습니다',
+          titleEn: 'The game was already sending the data',
+          textKo: '게임은 속도, 순위, 깃발 값을 **1초에 60번** 내보냅니다. 0과 1로 된 이 값을 받아 "287km/h, 7단, 앞차와 1.3초"처럼 읽을 수 있게 풀었습니다.',
+          textEn: 'It sends speed, position and flags **60 times a second**. I decoded those 0s and 1s into “287 km/h, 7th gear, 1.3 s to the car ahead”.'
         },
         {
-          nameKo: '서킷 코너 맵 24개',
-          nameEn: 'Corner maps for 24 tracks',
-          descKo: '공식 코너 번호와 위치. "7번 코너"처럼 짚는 기준',
-          descEn: 'Official turn numbers and positions, used to say "we lost the time at turn seven"'
+          titleKo: '판단까지 AI에 맡기려다 규칙으로 바꿨습니다',
+          titleEn: 'I meant to let AI decide as well, and went with rules',
+          textKo: '빠르게 들어오는 숫자는 규칙이 더 빠르고 정확하게 판단했습니다. 무전은 숫자가 틀리면 안 되므로, 73가지 상황을 규칙으로 가리고 게임의 실제 값만 말하게 했습니다.',
+          textEn: 'For numbers arriving this fast, rules were quicker and more exact. A radio call must never get a number wrong, so rules judge 73 situations and only the game’s real values are spoken.'
         },
         {
-          nameKo: '레이스 엔지니어 목소리 녹음',
-          nameEn: 'Race-engineer voice recordings',
-          descKo: '9개 클립, 총 **3분 36초**. 목소리 파인튜닝 재료',
-          descEn: '9 clips, **3 min 36 s** in total: the material for voice fine-tuning'
-        }
-      ],
-      methods: [
-        {
-          nameKo: '실시간 패킷 해석',
-          nameEn: 'Real-time packet decoding',
-          descKo: '0과 1을 "287km/h, 7단, 앞차와 1.3초" 같은 값으로 변환',
-          descEn: 'Turns 0s and 1s into values like "287 km/h, 7th gear, 1.3 s to the car ahead" using the published format'
+          titleKo: '목소리는 달리기 전에 모두 만들어 두었습니다',
+          titleEn: 'Every line is voiced before the race',
+          textKo: '달리는 동안에는 게임이 그래픽카드를 거의 다 씁니다. 그래서 3분 36초 녹음으로 목소리를 파인튜닝해 1,174문장을 미리 만들고, 대본과 가장 같게 들리는 것만 남겼습니다.',
+          textEn: 'The game uses nearly all of the graphics card. So I fine-tuned a voice on 3 min 36 s of recordings, made 1,174 lines in advance, and kept the takes closest to the script.'
         },
         {
-          nameKo: '상황 감지 + 우선순위 무전',
-          nameEn: 'Situation detection + prioritised radio',
-          descKo: '73가지 상황을 규칙으로 확인, 5단계 우선순위로 순서 결정',
-          descEn: 'Checks 73 situations by rule at every moment and orders calls by five priority levels'
+          titleKo: '무전이 겹치자 실제 팀 라디오의 순서를 따랐습니다',
+          titleEn: 'Calls ran into each other, so I followed real team radio',
+          textKo: '다음 무전이 말하던 무전을 덮어쓰고 있었습니다. 급한 무전은 끼어들고, 나머지는 직선 구간을 기다렸다가 중요한 순서로 나오게 했습니다.',
+          textEn: 'A new call would cut off the one being spoken. Now urgent calls cut in, and the rest wait for a straight and go out in order of importance.'
         },
         {
-          nameKo: '음성 파인튜닝 (GPT-SoVITS)',
-          nameEn: 'Voice fine-tuning (GPT-SoVITS)',
-          descKo: '말할 줄 아는 AI 모델에 짧은 녹음을 들려줘 목소리를 맞춤',
-          descEn: 'Nudges a model that already speaks toward one person\'s voice with a short recording'
-        },
-        {
-          nameKo: '받아쓰기 채점 (Whisper)',
-          nameEn: 'Transcription scoring (Whisper)',
-          descKo: '만든 음성을 다시 글자로 바꿔, 대본과 가장 같은 결과만 채택',
-          descEn: 'Transcribes each generated line back and keeps the take closest to the script'
+          titleKo: '화면이 늦게 따라오는 원인은 재 보고 찾았습니다',
+          titleEn: 'I measured why the screen lagged behind',
+          textKo: '화면을 새로 그릴 때마다 지난 기록 전체를 다시 보내고 있었습니다. 보내는 양을 약 14MB에서 11KB로 줄이고 녹화를 따로 돌려, 지연을 0.06초에서 **0.03초**로 낮췄습니다.',
+          textEn: 'Every update resent the whole history. I cut it from about 14 MB to about 11 KB and moved recording to its own thread, which took the delay from 0.06 s to **0.03 s**.'
         }
       ]
     },
-    solution: {
-      headlineKo: '73가지 상황 무전, 대시보드, TV 오버레이를 한 앱으로 만들었습니다.',
-      headlineEn: 'I built one app with radio that reacts to 73 situations, a dashboard, and a stutter-free TV overlay.',
+    made: {
+      headlineKo: '무전, TV 중계 그래픽, 랩 분석이 한 앱에서 함께 돌아갑니다.',
+      headlineEn: 'Radio, TV graphics and lap analysis run together in one app.',
       flow: [
         { titleKo: '데이터 받기 (60Hz)', titleEn: 'Receive data (60 Hz)' },
         { titleKo: '해석 · 랩 · 코너별 기록', titleEn: 'Decode & log laps / corners' },
@@ -162,22 +120,30 @@ const f125Tool = {
         { titleKo: '우선순위대로 무전', titleEn: 'Radio by priority' },
         { titleKo: '대시보드 · TV 오버레이', titleEn: 'Dashboard & TV overlay' }
       ],
-      pointsKo: [
-        '레이스 전체: **포메이션 랩부터 체커 플래그까지** 순위 · 갭 · 피트에 반응합니다.',
-        '팀 라디오처럼: **급한 무전은 끼어들고**, 나머지는 직선 구간에서 순서대로 나옵니다.',
-        '끊김 없는 오버레이: 데이터가 불규칙해도 **매 프레임** 보간 · 예측해 부드럽습니다.',
-        '랩 비교: 두 랩을 겹쳐 시간을 가장 많이 잃은 **코너 3곳**과 이유를 보여 줍니다.'
-      ],
-      pointsEn: [
-        'The whole race: **from the formation lap to the chequered flag**, it reacts to places, gaps, pit timing, and more.',
-        'Like real team radio: **urgent calls such as safety car or box cut in.** The rest queue and go out on a straight in order of importance.',
-        'A TV overlay without stutter: even when data arrives unevenly, **every frame** interpolates and briefly predicts values so they move smoothly.',
-        'Dashboard lap comparison: it overlays two laps and shows the **three corners** that cost the most time, with the reason.'
+      does: [
+        {
+          titleKo: '상황별 팀 라디오',
+          titleEn: 'Team radio for the situation',
+          textKo: '73가지 상황을 판단해 엔지니어 목소리로 무전',
+          textEn: 'Judges 73 race situations and speaks in an engineer’s voice'
+        },
+        {
+          titleKo: 'TV 중계 그래픽',
+          titleEn: 'TV broadcast graphics',
+          textKo: '순위표와 헤일로 HUD를 게임 화면 위에 표시',
+          textEn: 'A timing tower and halo HUD drawn over the game'
+        },
+        {
+          titleKo: '랩 비교 분석',
+          titleEn: 'Lap comparison',
+          textKo: '시간을 가장 많이 잃은 코너 3곳과 이유를 표시',
+          textEn: 'Shows the three corners that cost the most time, and why'
+        }
       ]
     },
     result: {
-      headlineKo: '무전과 TV 중계 그래픽이 함께 작동하는 v1.0과 데모를 완성했습니다.',
-      headlineEn: 'I finished v1.0, where radio and TV graphics run together during a real race, plus a public demo page.',
+      headlineKo: '달리는 동안에는 귀로 듣고, 달린 뒤에는 느린 코너와 이유를 봅니다. v1.0과 데모를 공개했습니다.',
+      headlineEn: 'You listen while driving, and see the slow corners and why afterwards. Version 1.0 and a demo are out.',
       metrics: [
         {
           valueKo: '73가지',
@@ -221,29 +187,19 @@ const f125Tool = {
         }
       ],
       pointsKo: [
-        '데모 영상(57초): 상하이 레이스의 추월 · 옐로 플래그 · 타이어 무전을 담았습니다.',
-        '데모 페이지: 소리와 함께 보고, 무전 장면으로 바로 이동할 수 있습니다.',
-        '지연 절반: 전송량을 약 14MB → 11KB로 줄이고, 녹화를 별도 스레드로 옮겼습니다.'
+        '데모 영상(57초): 상하이 레이스의 추월, 옐로 플래그, 타이어 무전을 담았습니다.',
+        '데모 페이지: 소리와 함께 보고, 무전 장면으로 바로 이동할 수 있습니다.'
       ],
       pointsEn: [
-        'Demo video (57 s): at Shanghai, overtake, yellow-flag, and tyre-temperature calls play together with the TV overlay.',
-        'Demo page (GitHub Pages): watch with sound and jump straight to each radio moment.',
-        'On-screen lag from about 0.06 s to **0.03 s**: each dashboard update shrank from about 14 MB to about 11 KB, and recording moved to its own thread.'
+        'Demo video (57 s): overtake, yellow-flag and tyre calls from a race at Shanghai.',
+        'Demo page: watch with sound and jump straight to each radio moment.'
       ]
     },
     lessons: {
       headlineKo: 'AI는 목소리에만 쓰고, 판단과 성능은 규칙과 측정으로 풀었습니다.',
-      headlineEn: 'AI worked best on the voice alone; decisions and performance problems were better solved with rules and measurement.',
-      pointsKo: [
-        'AI는 필요한 곳에만: 60Hz로 오는 숫자 판단은 **규칙이 더 빠르고 정확했습니다.**',
-        '현실감: 녹음에 없는 숫자는 비슷한 값으로 바꾸지 않고 **아예 말하지 않습니다.**',
-        '측정이 먼저: 느린 원인은 **매번 지난 기록 전체를 다시 보내는 것**이었습니다.'
-      ],
-      pointsEn: [
-        'AI only where it is needed: I first planned to let AI decide too, but for numbers arriving 60 times per second **rules were faster and more exact.**',
-        'Realism comes from never saying something wrong: a number with no recorded line is not rounded to a nearby one; **it is left out.**',
-        'Measure before guessing: the dashboard lagged because **every update resent the whole history**.'
-      ],
+      headlineEn: 'AI worked best on the voice alone. Decisions and performance were better solved with rules and measurement.',
+      pointsKo: ['현실감: 녹음에 없는 숫자는 비슷한 값으로 바꾸지 않고 **아예 말하지 않습니다.**'],
+      pointsEn: ['Realism comes from never saying something wrong: a number with no recorded line is not rounded to a nearby one, **it is left out.**'],
       nextKo: [
         '실제 게임의 긴 레이스로 무전 빈도와 타이밍 검증',
         '다른 엔지니어 목소리 추가, 드라이버 이름 부르기 (드라이버마다 녹음 필요)',
@@ -255,6 +211,57 @@ const f125Tool = {
         'Bundle the TV overlay into the same executable'
       ]
     }
+  },
+
+  sources: {
+    summaryKo: '60Hz 텔레메트리, 3분 36초 목소리 녹음, 24개 서킷 코너 맵을 썼습니다.',
+    summaryEn: '60 Hz telemetry, 3 min 36 s of recorded voice, and corner maps for 24 tracks.',
+    data: [
+      {
+        nameKo: '게임 텔레메트리 (UDP)',
+        nameEn: 'Game telemetry (UDP)',
+        descKo: '차 상태 · 순위 · 이벤트 등을 담은 패킷, **1초에 60번**',
+        descEn: 'Packets with car state, places, events, and more, **60 per second**'
+      },
+      {
+        nameKo: '서킷 코너 맵 24개',
+        nameEn: 'Corner maps for 24 tracks',
+        descKo: '공식 코너 번호와 위치. "7번 코너"처럼 짚는 기준',
+        descEn: 'Official turn numbers and positions, used to say "we lost the time at turn seven"'
+      },
+      {
+        nameKo: '레이스 엔지니어 목소리 녹음',
+        nameEn: 'Race-engineer voice recordings',
+        descKo: '9개 클립, 총 **3분 36초**. 목소리 파인튜닝 재료',
+        descEn: '9 clips, **3 min 36 s** in total: the material for voice fine-tuning'
+      }
+    ],
+    methods: [
+      {
+        nameKo: '실시간 패킷 해석',
+        nameEn: 'Real-time packet decoding',
+        descKo: '0과 1을 "287km/h, 7단, 앞차와 1.3초" 같은 값으로 변환',
+        descEn: 'Turns 0s and 1s into values like "287 km/h, 7th gear, 1.3 s to the car ahead" using the published format'
+      },
+      {
+        nameKo: '상황 감지 + 우선순위 무전',
+        nameEn: 'Situation detection + prioritised radio',
+        descKo: '73가지 상황을 규칙으로 확인, 5단계 우선순위로 순서 결정',
+        descEn: 'Checks 73 situations by rule at every moment and orders calls by five priority levels'
+      },
+      {
+        nameKo: '음성 파인튜닝 (GPT-SoVITS)',
+        nameEn: 'Voice fine-tuning (GPT-SoVITS)',
+        descKo: '말할 줄 아는 AI 모델에 짧은 녹음을 들려줘 목소리를 맞춤',
+        descEn: 'Nudges a model that already speaks toward one person\'s voice with a short recording'
+      },
+      {
+        nameKo: '받아쓰기 채점 (Whisper)',
+        nameEn: 'Transcription scoring (Whisper)',
+        descKo: '만든 음성을 다시 글자로 바꿔, 대본과 가장 같은 결과만 채택',
+        descEn: 'Transcribes each generated line back and keeps the take closest to the script'
+      }
+    ]
   },
 
   sections: [

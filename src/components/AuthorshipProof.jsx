@@ -4,7 +4,7 @@ import { renderInline } from './MarkdownContent';
 import avatar from '../assets/images/profile/jahoon-jang-avatar.jpeg';
 
 /**
- * Proof-of-authorship block for a case study (shown right under its header).
+ * Proof-of-authorship block for a case study (shown after its story).
  * `proof` comes from the case study's `authorship` field.
  */
 export default function AuthorshipProof({ proof }) {

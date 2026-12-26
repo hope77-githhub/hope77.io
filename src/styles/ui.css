@@ -649,20 +649,35 @@ figcaption {
     padding: 8px 0 36px;
 }
 
-.pv-points {
+/* its story: the step, and a sentence for it */
+.pv-story {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-    gap: 20px 32px;
+    gap: 12px;
     margin: 0;
 }
 
-.pv-points dt {
-    font-weight: 600;
-    line-height: 1.5;
-    color: var(--ui-text);
+.pv-story > div {
+    display: grid;
+    gap: 2px 24px;
 }
 
-.pv-points dd,
+/* one column of names for the story and the facts under it */
+@media (min-width: 761px) {
+    .pv-story > div,
+    .pv .ui-facts { grid-template-columns: 8.5rem minmax(0, 1fr); }
+}
+
+.pv-story dt {
+    font-weight: 600;
+    line-height: 1.55;
+    color: var(--c);
+}
+
+@media (max-width: 760px) {
+    .pv-story { gap: 16px; }
+}
+
+.pv-story dd,
 .pv-spot {
     margin: 0;
     line-height: 1.55;

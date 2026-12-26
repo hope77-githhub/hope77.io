@@ -19,29 +19,18 @@ const boostlab = {
   titleEn: 'BoostLab — FC Online Champions League Live Boost Predictions & Club Toolkit',
   tabLabelKo: '부스트랩',
   tabLabelEn: 'BoostLab',
-  oneLinerKo: 'FC온라인 챔스 카드의 라이브 부스트 예측과 구단 운영을 돕는 웹 서비스입니다.',
-  oneLinerEn: 'A web service that brings Live Boost predictions for FC Online Champions League cards, plus what players need to buy, upgrade, and spend, into five tabs.',
-  // The three things to know first, shown under the name: what it does, then the fact behind it
-  highlights: [
-    {
-      titleKo: '라이브 부스트 예측',
-      titleEn: 'Live Boost predictions',
-      textKo: '다음 라운드 상승 확률과 예측 OVR을 안내',
-      textEn: 'The chance to rise and the predicted rating for the next round'
-    },
-    {
-      titleKo: '구매와 강화 판단',
-      titleEn: 'Buying and upgrading',
-      textKo: '상품 가치, 강화 시도 수, 랭커 픽을 비교',
-      textEn: 'Compares shop value, expected attempts and ranker picks'
-    },
-    {
-      titleKo: '동시 접속 대응',
-      titleEn: 'Built for many users',
-      textKo: '40명이 함께 요청해도 초당 약 500건 처리',
-      textEn: 'About 500 requests per second with 40 people at once'
-    }
-  ],
+  // One sentence that says exactly what it is: the same one in the room, the list, the garage and on its page
+  summaryKo: 'FC온라인에서 어떤 카드가 오를지, 무엇을 사고 강화할지를 감 대신 데이터로 정하게 돕는 웹 서비스입니다.',
+  summaryEn: 'A web service that helps FC Online players choose cards and upgrades on data, not on a hunch.',
+  // The story in three lines (room and list): what was wrong, how it was fixed, what came of it
+  brief: {
+    startKo: '챔스 카드는 라운드마다 능력치가 바뀌는데, 다음에 무엇이 오를지는 감으로 짐작해야 했습니다.',
+    startEn: 'Champions League cards change every round, and which one rises next was a guess.',
+    fixKo: '선수마다 오를 확률과 예상 능력치를 보여 주고, 구매와 강화 정보까지 탭 5개에 모았습니다.',
+    fixEn: 'It shows each player’s chance to rise and predicted rating, with buying and upgrading gathered into five tabs.',
+    resultKo: '16강 리버풀 선수 13명 가운데 10명이 예측 범위에 들었습니다.',
+    resultEn: 'In the round of 16, 10 of Liverpool’s 13 players landed inside the predicted range.'
+  },
   roleKo: '개인 프로젝트 · 기획, 풀스택 개발(FastAPI · React), 여러 사람이 쓰는 서비스 설계 · 운영 준비',
   roleEn: 'Personal Project · Planning, Full-Stack Development (FastAPI · React), Multi-User Service Design & Launch Prep',
   roleItemsKo: ['개인 프로젝트', '기획', '풀스택 개발 (FastAPI · React)', '여러 사람이 쓰는 서비스 설계', '운영 준비'],
@@ -57,111 +46,89 @@ const boostlab = {
   dataUsedEn: ['Nexon Open API match records', 'Data Center rankers & card prices', 'Nexon odds disclosures & notices'],
 
   story: {
-    problem: {
-      headlineKo: '필요한 카드 · 강화 · 상점 정보가 흩어져 있거나 공개되지 않았습니다.',
-      headlineEn: 'The card, upgrade, and shop information FC Online players need was scattered, or not published at all.',
-      pointsKo: [
-        '라이브 부스트(라부): 능력치가 라운드마다 바뀌지만, 기준이 비공개라 **감으로** 샀습니다.',
-        '흩어진 정보: 확률표 · 랭커 스쿼드 · 내 전적을 보려면 **여러 사이트**를 오갔습니다.',
-        '첫 버전의 한계: **여럿이 열면 느려졌고**, 한 명이 API 하루 한도를 다 쓸 수 있었습니다.'
+    kind: 'puzzle',
+    start: {
+      headlineKo: '다음 라운드에 어떤 카드가 오를지 궁금했습니다.',
+      headlineEn: 'I wondered which card would rise in the next round.',
+      textKo: [
+        '챔스 카드의 능력치는 실제 경기 활약에 따라 라운드마다 바뀝니다. 이것을 "라이브 부스트"라고 합니다. 기준은 공개되지 않아 감으로 살 수밖에 없었습니다.',
+        '다른 결정도 번거로웠습니다. 강화 확률표, 랭커 스쿼드, 내 전적을 보려면 여러 사이트를 오가야 했습니다.'
       ],
-      pointsEn: [
-        'Live Boost: Champions League card ratings change every round with real-match form, but the rules are unpublished, so players **traded on a hunch**.',
-        'Scattered info: upgrade and shop odds, ranker squads, and your own match records sat **on different sites**, so players had to jump between them.',
-        'Single-user first version: it **slowed down when several people opened it**, and one person could use up the whole daily Nexon API quota.'
+      textEn: [
+        'Champions League cards change every round with how the players do in real matches. This is called a Live Boost. The rules are unpublished, so players could only buy on a hunch.',
+        'Other decisions were a chore too. Upgrade odds, ranker squads and your own match records all sat on different sites.'
       ]
     },
-    approach: {
-      headlineKo: '유저의 결정마다 탭을 두고, 여럿이 쓰는 서비스로 다시 설계했습니다.',
-      headlineEn: 'I gave each real decision its own tab, and redesigned the tool from the start as a service many people use at once.',
-      pointsKo: [
-        '결정마다 탭 하나: "어떤 카드가 오를까" 같은 질문 하나에 **탭 하나**가 답합니다.',
-        '규칙은 파일로: 공지 · 확률표 숫자를 **출처 · 날짜**와 함께 두고 파일만 고칩니다.',
-        '여럿이 쓰는 전제: 같은 화면은 **한 번만 계산**하고, 호출 한도는 사람마다 나눴습니다.'
-      ],
-      pointsEn: [
-        'One tab per decision: each real question players ask, like "which card will rise" or "what is worth buying", gets **its own tab**.',
-        'Rules in files: numbers from Nexon notices and odds tables live in files **with source and check date**, so a rule change means editing a file, not code.',
-        'Built for many users: each screen is **computed once**, and calls to outside services are shared out per person so no one can block everyone else.'
-      ]
-    },
-    method: {
-      headlineKo: '공식 데이터와 공지만 쓰고, 같은 계산은 되풀이하지 않았습니다.',
-      headlineEn: 'I used only public official data and notices, in a structure that never repeats the same work.',
-      data: [
+    fix: {
+      turns: [
         {
-          nameKo: '넥슨 Open API',
-          nameEn: 'Nexon Open API',
-          descKo: '구단주 공식경기 기록. 하루 한도를 **사람마다 나눠** 씁니다',
-          descEn: 'Official match records per manager, **shared out per person** within the daily quota'
+          titleKo: '오를 확률을 선수마다 숫자로 보여 줬습니다',
+          titleEn: 'I put a number on every player’s chance to rise',
+          textKo: '다음 라운드의 상승 확률과 예상 능력치(OVR)를 보여 주고, 넥슨 발표가 나오면 같은 화면에 **적중 여부**를 표시했습니다. 예측이 틀린 선수도 그대로 보입니다.',
+          textEn: 'It shows the chance to rise and the predicted rating for the next round. After Nexon’s announcement the same screen marks **hit or miss**, wrong predictions included.'
         },
         {
-          nameKo: '데이터센터 공개 정보',
-          nameEn: 'Public Data Center pages',
-          descKo: '**랭커 TOP 2,000**, 카드 시세 · 강화별 현재가, 팀컬러 규칙',
-          descEn: 'The **top 2,000 rankers**, card prices by upgrade level, and team-colour rules'
+          titleKo: '흩어진 정보는 유저가 묻는 순서로 모았습니다',
+          titleEn: 'I gathered the scattered information by the questions players ask',
+          textKo: '"어떤 카드가 오를까", "무엇을 사는 게 이득일까" 같은 질문 하나에 탭 하나가 답합니다. 확률표와 규칙은 출처와 날짜를 적은 파일로 두어, 공지가 바뀌면 파일만 고칩니다.',
+          textEn: 'One tab answers one question, such as “which card will rise” or “what is worth buying”. Odds and rules live in files with their source and date, so a new notice means editing a file.'
         },
         {
-          nameKo: '넥슨 공지 · 확률 공시',
-          nameEn: 'Nexon notices & odds disclosures',
-          descKo: '강화 · 상점 확률, 적응도 · 팀컬러 규칙. **출처 · 기준일** 포함',
-          descEn: 'Upgrade odds, adaptability and team-colour rules, shop item odds, kept **with source and date**'
-        }
-      ],
-      methods: [
-        {
-          nameKo: '한 번 계산, 여러 번 전송',
-          nameEn: 'Compute once, send many times',
-          descKo: '변화가 없으면 지난 결과를 쓰고, 큰 응답은 gzip · ETag로 미리 준비',
-          descEn: 'Reuses results while the data is unchanged, and pre-builds big responses with gzip and an ETag'
+          titleKo: '혼자 쓰던 첫 버전은 여럿이 열자 느려졌습니다',
+          titleEn: 'The first version, made for one person, slowed down with many',
+          textKo: '40명이 쉬지 않고 요청하는 시험에서 초당 약 18건에 그쳤습니다. 요청마다 같은 계산을 다시 하고 있었습니다. 한 번 계산한 결과를 함께 쓰게 바꿔 초당 **약 500건**으로 올렸습니다.',
+          textEn: 'With 40 people requesting nonstop it managed about 18 a second, because each request repeated the same work. Sharing one result among everyone raised that to **about 500**.'
         },
         {
-          nameKo: '사람(IP)별 호출 몫',
-          nameEn: 'Per-person quotas',
-          descKo: '넘으면 429와 재시도 시각 안내. 캐시 응답은 세지 않음',
-          descEn: 'Over the limit returns 429 with a retry time; requests served from cache are not counted'
-        },
-        {
-          nameKo: '강화 시도 수 정확히 계산',
-          nameEn: 'Exact expected upgrade attempts',
-          descKo: '흡수 마르코프 사슬로 목표까지 평균 · 절반 · 90% 시도 수 계산',
-          descEn: 'Uses the published odds and an absorbing Markov chain for the mean, median, and 90th-percentile attempts'
-        },
-        {
-          nameKo: '개발자 화면 잠금',
-          nameEn: 'Locked developer screens',
-          descKo: '관리 화면은 로그인 필수(401), 비밀번호는 해시, 5번 틀리면 5분 잠금',
-          descEn: 'Admin screens and APIs return 401 without login; passwords stored only as hashes; five failures lock for five minutes'
+          titleKo: '한 사람이 하루 호출 한도를 다 쓸 수도 있었습니다',
+          titleEn: 'One person could also use up the whole daily quota',
+          textKo: '서버가 넥슨 Open API를 모두 대신해 부르기 때문입니다. 사람마다 쓸 몫을 나눠, 누가 많이 써도 다른 사람이 전적을 볼 수 있게 했습니다.',
+          textEn: 'The server calls the Nexon Open API on everyone’s behalf. I gave each person a share, so heavy use by one no longer blocks the rest.'
         }
       ]
     },
-    solution: {
-      headlineKo: '결정마다 답하는 탭 5개와, 여럿이 써도 버티는 구조를 만들었습니다.',
-      headlineEn: 'I built five tabs, each answering one decision, plus the server setup that holds up under many users.',
+    made: {
+      headlineKo: '카드, 전적, 상점, 강화, 메타를 결정 하나에 탭 하나로 나눴습니다.',
+      headlineEn: 'Cards, records, shop, upgrades and meta: one tab for each decision.',
       flow: [
         { titleKo: '결정 고르기 (탭 5개)', titleEn: 'Pick a decision (5 tabs)' },
         { titleKo: '사람별 몫으로 데이터 받기', titleEn: 'Fetch data within per-person quotas' },
         { titleKo: '한 번 계산 · 저장', titleEn: 'Compute once & store' },
-        { titleKo: '미리 만든 응답 전송', titleEn: 'Send pre-built responses' },
-        { titleKo: '검색 · 다크모드 · 모바일', titleEn: 'Search, dark mode, mobile' }
+        { titleKo: '미리 만든 응답 전송', titleEn: 'Send pre-built responses' }
       ],
-      pointsKo: [
-        '라부 예측: 다음 라운드 상승 확률과 예측 OVR, 발표 후 **적중 여부**를 보여 줍니다.',
-        '전적 · 상점: 닉네임으로 전적을 보고, 상품은 **1만 FC당 평균 가치**로 고릅니다.',
-        '강화 · 랭커 · 메타: 강화 계산기, 랭커 TOP 2,000 픽, 팀컬러 **파워랭킹**을 봅니다.',
-        '어디서든 찾기: Ctrl K 한 칸에서 **초성으로도** 찾고, 휴대폰은 하단 탭바를 씁니다.'
-      ],
-      pointsEn: [
-        'Live Boost: each player’s chance to rise and predicted rating (OVR) for the next round; after Nexon announces, the same screen marks **hit or miss**.',
-        'Records & Shop: one nickname opens everything up to play analysis, and shop products are rated by **average value per 10,000 FC**.',
-        'Upgrade, Rankers & Meta: an upgrade calculator, what the top 2,000 rankers use in each slot, and team-colour and formation **power rankings**.',
-        'Find anything: one Ctrl K search box finds players, cards, and managers, **even by Korean initials**; on phones, tabs sit in a bottom bar.'
+      does: [
+        {
+          titleKo: '라이브 부스트 예측',
+          titleEn: 'Live Boost predictions',
+          textKo: '다음 라운드의 상승 확률과 예상 능력치를 안내',
+          textEn: 'The chance to rise and the predicted rating for the next round'
+        },
+        {
+          titleKo: '구매와 강화 판단',
+          titleEn: 'Buying and upgrading',
+          textKo: '상품 가치, 강화 시도 수, 랭커 픽을 비교',
+          textEn: 'Compares shop value, expected attempts and ranker picks'
+        },
+        {
+          titleKo: '전적과 메타 분석',
+          titleEn: 'Records and meta',
+          textKo: '닉네임으로 전적을 보고, 팀컬러 파워랭킹을 확인',
+          textEn: 'Match records by nickname, and power rankings of team colours'
+        }
       ]
     },
     result: {
-      headlineKo: '40명이 동시에 요청해도 초당 약 500건을 오류 없이 처리합니다.',
-      headlineEn: 'With 40 people requesting nonstop, it serves about 500 responses per second with zero errors, and it is ready for the 26/27 season launch.',
+      headlineKo: '예측은 발표와 맞춰 볼 수 있고, 40명이 함께 써도 오류 없이 버팁니다.',
+      headlineEn: 'Predictions can be held against the announcement, and 40 people can use it at once with zero errors.',
       metrics: [
+        {
+          valueKo: '13명 중 10명',
+          valueEn: '10 of 13',
+          labelKo: '예측 범위에 든 선수',
+          labelEn: 'Players inside the predicted range',
+          noteKo: '16강 리버풀, 넥슨 발표와 비교',
+          noteEn: 'Liverpool, round of 16, against Nexon’s announcement'
+        },
         {
           valueKo: '500건/초',
           valueEn: '500 req/s',
@@ -171,51 +138,33 @@ const boostlab = {
           noteEn: 'Was about 18 req/s; zero errors'
         },
         {
-          valueKo: '5개',
-          valueEn: '5',
-          labelKo: '결정 단위로 나눈 탭',
-          labelEn: 'Tabs, one per decision',
-          noteKo: '라부 예측, 전적, 상점, 강화 · 랭커, 메타',
-          noteEn: 'Live Boost, Records, Shop, Upgrade & Rankers, Meta'
-        },
-        {
           valueKo: 'TOP 2,000',
           valueEn: 'Top 2,000',
           labelKo: '매일 받는 랭커 데이터',
           labelEn: 'Ranker data refreshed daily',
-          noteKo: '하루 한 번 받아 랭커 픽 · 메타에 반영',
+          noteKo: '하루 한 번 받아 랭커 픽과 메타에 반영',
           noteEn: 'Fetched once a day for ranker picks and meta'
-        },
-        {
-          valueKo: '6단계',
-          valueEn: '6 steps',
-          labelKo: '새 시즌 공개 체크리스트',
-          labelEn: 'New-season launch checklist',
-          noteKo: '26/27 챔스는 미리보기로 준비 완료',
-          noteEn: '26/27 is ready behind a developer preview'
         }
       ],
       pointsKo: [
-        '새 시즌 공개: 발표 날 6단계 체크리스트대로 열면 **재시작 없이** 바뀝니다.',
+        '새 시즌 공개: 발표 날 6단계 체크리스트대로 열면 재시작 없이 바뀝니다.',
         '공개 전 준비: 26/27 챔스는 "준비 중" 미리보기로 먼저 맞춰 두었습니다.'
       ],
       pointsEn: [
-        'Season launch: on the day Nexon releases the cards, following the 6-step checklist switches the season **with no server restart**.',
-        'Ready in advance: 26/27 is set up as a preview that visitors see only as "coming soon".'
+        'Season launch: on the day the cards come out, a 6-step checklist switches the season with no restart.',
+        'Ready in advance: 26/27 is set up as a preview that visitors see only as “coming soon”.'
       ]
     },
     lessons: {
       headlineKo: '여럿이 쓰는 서비스에선 부하 시험으로 숫자부터 재는 게 먼저였습니다.',
-      headlineEn: 'A personal tool and a shared service turned out to be different, and measuring first with a load test paid off most.',
+      headlineEn: 'A shared service is not a personal tool with more visitors. Measuring first with a load test paid off most.',
       pointsKo: [
-        '동시 사용: 기능이 같아도 동시에 쓰면 계산 반복 · 호출 한도가 문제가 됩니다.',
-        '규칙은 코드 밖에: 강화 확률 · 팀컬러 · 급여 상한을 파일로 빼 코드를 안 고칩니다.',
-        '숫자보다 답: 유저가 묻는 순서로 탭을 나누자, 데이터가 쓰이는 도구가 됐습니다.'
+        '숫자보다 답: 유저가 묻는 순서로 탭을 나누자, 데이터가 쓰이는 도구가 됐습니다.',
+        '규칙은 코드 밖에: 강화 확률, 팀컬러, 급여 상한이 바뀌어도 코드를 고치지 않습니다.'
       ],
       pointsEn: [
-        'Many users at once: even with the same features, repeated work, quotas, and error messages all become problems.',
-        'Rules outside the code: upgrade odds, team colours, and the wage cap change often; keeping them in files meant no code changes when they did.',
-        'Answers over numbers: splitting tabs by the questions users ask ("what should I buy, should I upgrade") is what made the same data useful.'
+        'Answers over numbers: splitting tabs by the questions players ask is what made the same data useful.',
+        'Rules outside the code: upgrade odds, team colours and the wage cap can change without touching it.'
       ],
       nextKo: [
         '26/27 챔스 카드 발표 날 시즌 공개',
@@ -226,6 +175,57 @@ const boostlab = {
         'Polish the most-used screens based on real visitor usage'
       ]
     }
+  },
+
+  sources: {
+    summaryKo: '공식 데이터와 공지만 쓰고, 같은 계산은 되풀이하지 않았습니다.',
+    summaryEn: 'Only public official data and notices, in a structure that never repeats the same work.',
+    data: [
+      {
+        nameKo: '넥슨 Open API',
+        nameEn: 'Nexon Open API',
+        descKo: '구단주 공식경기 기록. 하루 한도를 **사람마다 나눠** 씁니다',
+        descEn: 'Official match records per manager, **shared out per person** within the daily quota'
+      },
+      {
+        nameKo: '데이터센터 공개 정보',
+        nameEn: 'Public Data Center pages',
+        descKo: '**랭커 TOP 2,000**, 카드 시세 · 강화별 현재가, 팀컬러 규칙',
+        descEn: 'The **top 2,000 rankers**, card prices by upgrade level, and team-colour rules'
+      },
+      {
+        nameKo: '넥슨 공지 · 확률 공시',
+        nameEn: 'Nexon notices & odds disclosures',
+        descKo: '강화 · 상점 확률, 적응도 · 팀컬러 규칙. **출처 · 기준일** 포함',
+        descEn: 'Upgrade odds, adaptability and team-colour rules, shop item odds, kept **with source and date**'
+      }
+    ],
+    methods: [
+      {
+        nameKo: '한 번 계산, 여러 번 전송',
+        nameEn: 'Compute once, send many times',
+        descKo: '변화가 없으면 지난 결과를 쓰고, 큰 응답은 gzip · ETag로 미리 준비',
+        descEn: 'Reuses results while the data is unchanged, and pre-builds big responses with gzip and an ETag'
+      },
+      {
+        nameKo: '사람(IP)별 호출 몫',
+        nameEn: 'Per-person quotas',
+        descKo: '넘으면 429와 재시도 시각 안내. 캐시 응답은 세지 않음',
+        descEn: 'Over the limit returns 429 with a retry time; requests served from cache are not counted'
+      },
+      {
+        nameKo: '강화 시도 수 정확히 계산',
+        nameEn: 'Exact expected upgrade attempts',
+        descKo: '흡수 마르코프 사슬로 목표까지 평균 · 절반 · 90% 시도 수 계산',
+        descEn: 'Uses the published odds and an absorbing Markov chain for the mean, median, and 90th-percentile attempts'
+      },
+      {
+        nameKo: '개발자 화면 잠금',
+        nameEn: 'Locked developer screens',
+        descKo: '관리 화면은 로그인 필수(401), 비밀번호는 해시, 5번 틀리면 5분 잠금',
+        descEn: 'Admin screens and APIs return 401 without login; passwords stored only as hashes; five failures lock for five minutes'
+      }
+    ]
   },
 
   sections: [

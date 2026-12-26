@@ -10,11 +10,7 @@ export const MILESTONES_DATA = [
     shortTitleEn: 'RTS (LoL) Communication Research',
     statusKo: '완료',
     statusEn: 'Completed',
-    chipType: 'success',
-    summaryKo: '팀 음성과 게임 기록을 맞춰, 소통 패턴을 통계로 밝힌 연구',
-    summaryEn: 'Aligned LoL team voice chat with game logs to show, with statistics, how teams talk at decisive moments',
-    bodyKo: 'LoL 같은 팀 게임(MOBA)에서 팀원 간 음성 대화가 한타 · 오브젝트 싸움 같은 결정적 순간에 어떻게 달라지는지, 음성과 게임 기록을 맞춰 분석한 학술 연구입니다.',
-    bodyEn: 'Synchronized in-game logs with Discord voice streams using mathematical interpolation, analyzing communication patterns and information dissemination dynamics via RoBERTa embeddings and dynamic SNA graphs.'
+    chipType: 'success'
   },
   {
     id: 'm2',
@@ -27,11 +23,7 @@ export const MILESTONES_DATA = [
     shortTitleEn: 'Data Validation Tool',
     statusKo: '진행 중',
     statusEn: 'In Progress',
-    chipType: 'info',
-    summaryKo: '경기 녹화부터 데이터 검증까지, 데이터 간의 연관성을 로직으로 확인하는 도구',
-    summaryEn: 'From recording the match to validating its data, with logic built from how the values relate',
-    bodyKo: '경기 녹화부터 데이터 검증까지 한 프로그램에서 진행하는 도구입니다. 데이터 간의 연관성을 로직으로 만들어 기록이 빠짐없이, 형식대로, 모순 없이 쌓였는지 확인합니다. 고친 로직은 서버에 반영하면 바로 검증에 적용됩니다. (FC Online 매치 데이터에 빗대어 설명)',
-    bodyEn: 'One program that goes from recording the match to validating its data. Links between values become logic that checks whether the record is complete, well-formed, and consistent. Changed logic is used right away once it is on the server. (Explained with FC Online match data.)'
+    chipType: 'info'
   },
   {
     id: 'm3',
@@ -44,11 +36,7 @@ export const MILESTONES_DATA = [
     shortTitleEn: 'F125 Tool',
     statusKo: 'v1.0 완성',
     statusEn: 'v1.0 Complete',
-    chipType: 'success',
-    summaryKo: 'F1 게임 데이터로 AI 엔지니어가 무전하고, TV 중계 그래픽을 그리는 앱',
-    summaryEn: 'Reads F1 game data, radios you in an AI race-engineer voice, and draws TV broadcast graphics over the game',
-    bodyKo: 'F1 게임이 1초에 60번 보내는 데이터로 73가지 레이스 상황을 판단해, 직접 파인튜닝한 엔지니어 목소리(미리 만든 1,174문장)로 팀 라디오를 들려주고, 게임 화면 위에 TV 중계 그래픽을 그리며, 달린 뒤에는 두 랩을 겹쳐 시간을 잃은 코너를 짚어 줍니다. 실행 파일(v1.0)과 공개 데모 페이지까지 완성했습니다.',
-    bodyEn: 'Judges 73 race situations from the F1 game\'s 60 Hz data, talks on the team radio in a race-engineer voice I fine-tuned (1,174 pre-made lines), draws TV broadcast graphics over the game, and afterwards overlays two laps to show where time was lost. Shipped as an executable (v1.0) with a public demo page.'
+    chipType: 'success'
   },
   {
     id: 'm4',
@@ -61,11 +49,7 @@ export const MILESTONES_DATA = [
     shortTitleEn: 'NEIS Letter Counter',
     statusKo: '완료',
     statusEn: 'Completed',
-    chipType: 'success',
-    summaryKo: '나이스 규격 글자 수 계산과 중복 문장 찾기 도구',
-    summaryEn: 'Counts school-record length exactly as NEIS does and finds duplicate sentences in Excel',
-    bodyKo: '나이스 규격에 맞춘 공백 포함/제외 및 UTF-8, EUC-KR 기반 실시간 정밀 Byte 계산기 구현과 함께, 엑셀 시트 내 중복 문장 발생 위치(Row 번호)를 직관적으로 탐지하는 SheetJS 인메모리 클라이언트 툴을 배포 완료했습니다.',
-    bodyEn: 'Deployed a zero-server-leakage text utility providing exact NEIS byte counting and automated row-level duplicate sentence detection across large Excel files.'
+    chipType: 'success'
   },
   {
     id: 'm5',
@@ -78,11 +62,7 @@ export const MILESTONES_DATA = [
     shortTitleEn: 'BoostLab',
     statusKo: '운영 준비 완료',
     statusEn: 'Launch-Ready',
-    chipType: 'info',
-    summaryKo: '카드 구매 · 강화 · 결제 정보, 탭 5개에 모은 서비스',
-    summaryEn: 'Puts what FC Online players need to buy, upgrade, and spend into one five-tab web service',
-    bodyKo: 'FC온라인 유저가 챔스 카드를 살지 · 강화할지 · 상점에서 무엇을 살지 정할 때 필요한 정보를 탭 5개에 모았습니다. 여러 사람이 함께 쓰도록 다시 설계해 동시 40명 요청을 초당 약 500건, 오류 0건으로 처리하고, 26/27 시즌 공개 준비를 마쳤습니다.',
-    bodyEn: 'Gathers what FC Online players need to decide on buying or upgrading Champions League cards and shop purchases into five tabs. Rebuilt for many users: about 500 requests per second with 40 concurrent users and zero errors, and ready for the 26/27 season.'
+    chipType: 'info'
   },
   {
     id: 'm6',
@@ -95,11 +75,7 @@ export const MILESTONES_DATA = [
     shortTitleEn: 'New Trait Proposal',
     statusKo: '완료',
     statusEn: 'Completed',
-    chipType: 'success',
-    summaryKo: '힐 · 노룩 원터치 특성을 기획해 넥슨 공모전 당첨',
-    summaryEn: 'Designed a new trait for back-to-goal heel and no-look one-touch passes — a winning entry in Nexon’s contest',
-    bodyKo: '신규 특성 17종 전수 조사와 공식 데이터센터 포지션별 사용률(ST · CAM 상위 5개 100% 돌파 · 마무리, 중원 패스 특성 8~9%)을 근거로, 비어 있는 짧은 원터치 연계 영역을 채우는 신규 특성을 설계하고 아이콘 · 발표 자료와 함께 제출해 넥슨 공모전에 당첨됐습니다.',
-    bodyEn: 'Audited all 17 new traits and official position-level usage data (ST/CAM top-5 all dribbling/finishing; passing trait 8–9% in midfield), then designed a trait for the empty short one-touch link-up space, with an icon and deck — a winning entry in Nexon’s contest.'
+    chipType: 'success'
   },
   {
     id: 'm7',
@@ -112,10 +88,6 @@ export const MILESTONES_DATA = [
     shortTitleEn: 'Skill Collection',
     statusKo: '완료',
     statusEn: 'Completed',
-    chipType: 'success',
-    summaryKo: '설치한 Claude 스킬을 3D 우주로 보여 주고, 하고 싶은 일에 맞는 스킬을 찾아 주는 사이트',
-    summaryEn: 'Shows installed Claude skills as a 3D universe and finds the one that fits what you want to do',
-    bodyKo: '컴퓨터에 흩어진 Claude 스킬을 설치 기록에 적힌 저장소별로 묶어 3D 우주로 보여 주는 로컬 사이트입니다. 하고 싶은 일을 문장으로 적으면 낱말을 비교해 맞는 스킬을 추천합니다. 스킬 74개에 한국어 설명을 붙였고, 추가 패키지 없이 Python 3만으로 실행됩니다.',
-    bodyEn: 'A local site that groups the Claude skills on a computer by the repository in their install records and shows them as a 3D universe. Type what you want to do, and it compares words to suggest a skill. 74 skills are described in Korean, and it runs on Python 3 with no extra packages.'
+    chipType: 'success'
   }
 ];

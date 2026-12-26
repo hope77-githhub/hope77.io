@@ -38,7 +38,7 @@ export default function HeroStop({ here, onFocus, style, pins, width, onGo }) {
           <button type="button" className="ld-btn ld-btn--light" onClick={() => onGo(indexOf('telemetry'))}>
             {t('둘러보기', 'Look around')}
           </button>
-          <p className="ld-note">{t('스크롤하면 다가가고, 더 내리면 원본 데이터, 도구, 결과가 차례로 나옵니다.', 'Scroll to walk up to a thing. Keep scrolling for its raw data, tool and result.')}</p>
+          <p className="ld-note">{t('스크롤하면 다가가고, 더 내리면 불편했던 점, 고쳐 나간 과정, 결과가 차례로 나옵니다.', 'Scroll to walk up to a thing. Keep scrolling for the trouble, how I worked it out, and the result.')}</p>
         </div>
       </div>
       {pins && (

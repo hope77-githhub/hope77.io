@@ -119,7 +119,7 @@ export const ORDERED_CASE_STUDIES = [...CASE_STUDIES_DATA].sort(
   (a, b) => rankOf(a.id) - rankOf(b.id)
 );
 
-/** Overview cards: case study + milestone summary + card extras. */
+/** Overview cards: case study + dates and status + card extras. */
 export const PROJECT_CARDS = ORDERED_CASE_STUDIES.map((cs, idx) => {
   const milestone = MILESTONES_DATA.find((m) => m.projectId === cs.id) || {};
   return {
@@ -128,8 +128,8 @@ export const PROJECT_CARDS = ORDERED_CASE_STUDIES.map((cs, idx) => {
     category: cs.category,
     titleKo: cs.tabLabelKo || milestone.shortTitleKo || cs.titleKo,
     titleEn: cs.tabLabelEn || milestone.shortTitleEn || cs.titleEn,
-    summaryKo: milestone.summaryKo || cs.oneLinerKo,
-    summaryEn: milestone.summaryEn || cs.oneLinerEn,
+    summaryKo: cs.summaryKo,
+    summaryEn: cs.summaryEn,
     periodKo: milestone.periodKo || cs.period,
     periodEn: milestone.periodEn || cs.periodEn || cs.period,
     statusKo: milestone.statusKo || cs.badgeTextKo,

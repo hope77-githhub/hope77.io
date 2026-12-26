@@ -192,36 +192,6 @@
 .cx-spot strong { color: var(--c); }
 .cx-spot strong { margin-right: 10px; font-weight: 600; }
 
-/* Key points, side by side under the project's colour */
-.cx-keys {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 24px;
-    width: 100%;
-    margin: 32px 0 0;
-    padding: 22px 0 24px;
-    border-top: 4px solid var(--c);
-    border-bottom: 1px solid var(--cx-line);
-}
-
-.cx-keys dt {
-    font-size: var(--fs-lede);
-    font-weight: 600;
-    line-height: 1.35;
-    letter-spacing: -0.01em;
-    color: var(--cx-ink);
-    word-break: keep-all;
-}
-
-.cx-keys dd {
-    margin: 6px 0 0;
-    font-size: var(--fs-text);
-    line-height: 1.55;
-    color: var(--cx-body);
-    word-break: keep-all;
-    text-wrap: balance;
-}
-
 .cx-hero .ui-facts { margin-top: 24px; }
 
 .cx-notice {
@@ -246,7 +216,7 @@
 .pj-ext { font-size: 11px; opacity: 0.6; }
 
 /* --------------------------------------------------------------------------
-   Story: six steps in order, the step's name beside what it says
+   Story: what was in the way, how it was worked out, what came of it. The step's name stands beside it
    -------------------------------------------------------------------------- */
 .cx-story { container-type: inline-size; }
 
@@ -266,11 +236,13 @@
     gap: 10px;
     margin: 0;
     font-size: var(--fs-text);
+    font-weight: 600;
     line-height: 1.6;
-    color: var(--cx-soft);
+    color: var(--cx-ink);
+    word-break: keep-all;
 }
 
-.cx-step-num { font-weight: 600; color: var(--c); }
+.cx-step-num { color: var(--c); }
 
 .cx-step-body {
     display: flex;
@@ -287,12 +259,104 @@
     letter-spacing: -0.01em;
     color: var(--cx-ink);
     word-break: keep-all;
-    text-wrap: balance;
+    text-wrap: pretty;
+}
+
+/* running text keeps a readable width */
+.cx-prose {
+    display: grid;
+    gap: 14px;
+    max-width: 44em;
+}
+
+.cx-prose p,
+.cx-turns p {
+    margin: 0;
+    font-size: var(--fs-text);
+    line-height: 1.75;
+    color: var(--cx-body);
+    text-wrap: pretty;
+    word-break: keep-all;
+}
+
+/* How it was worked out: one path, and each turn goes on from the last */
+.cx-turns {
+    display: grid;
+    max-width: 44em;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.cx-turns li {
+    position: relative;
+    padding: 0 0 32px 30px;
+}
+
+.cx-turns li:last-child { padding-bottom: 0; }
+
+.cx-turns li::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0.5em;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: var(--c);
+}
+
+.cx-turns li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 5px;
+    top: calc(0.5em + 17px);
+    bottom: calc(-0.5em + 6px);
+    width: 1px;
+    background: var(--ui-mark);
+}
+
+.cx-turns h3 {
+    margin: 0 0 6px;
+    font-size: var(--fs-text);
+    font-weight: 600;
+    line-height: 1.6;
+    color: var(--cx-ink);
+    word-break: keep-all;
+}
+
+.cx-turns .md-strong { font-weight: 600; color: var(--cx-ink); }
+
+/* What it does, side by side */
+.cx-does {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    gap: 20px 32px;
+    margin: 0;
+}
+
+.cx-does dt {
+    font-size: var(--fs-text);
+    font-weight: 600;
+    line-height: 1.6;
+    color: var(--cx-ink);
+    word-break: keep-all;
+}
+
+.cx-does dd {
+    margin: 2px 0 0;
+    font-size: var(--fs-text);
+    line-height: 1.6;
+    color: var(--cx-body);
+    text-wrap: pretty;
+    word-break: keep-all;
 }
 
 @container (min-width: 760px) {
-    .cx-step { grid-template-columns: 136px minmax(0, 1fr); }
+    .cx-step { grid-template-columns: 152px minmax(0, 1fr); }
     .cx-step-label { padding-top: 5px; }
+    /* the first turn stands on the line of the step's name */
+    .cx-step--fix .cx-step-label { padding-top: 0; }
 }
 
 .cx-points {
@@ -980,9 +1044,6 @@
 
 @media (max-width: 760px) {
     .cx-main { gap: 44px; }
-
-    .cx-keys { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 18px 0 20px; }
-    .cx-keys dd { margin-top: 2px; }
 
     .cx-step { padding: 32px 0; }
     .cx-def { grid-template-columns: minmax(0, 1fr); }

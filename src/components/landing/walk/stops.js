@@ -1,13 +1,9 @@
 // The places the walk through the analysis room rests at, in order. The scrolling is the one control of the
-// whole walk: it brings the visitor up to a thing, takes each project on it from its raw data to the tool to the
-// result, and walks on. `stay` is the scrolling spent at a place and `go` that on the way to the next, in screens.
+// whole walk: it brings the visitor up to a thing, tells the story of each project on it, from what was in the
+// way to how it was worked out to the result, and walks on. `stay` is the scrolling spent at a place and `go` that on the way to the next, in screens.
 
-/** The same three steps for every project. */
-export const STEPS = [
-  { id: 'raw', ko: '원본 데이터', en: 'Raw data' },
-  { id: 'tool', ko: '도구', en: 'Tool' },
-  { id: 'result', ko: '결과', en: 'Result' }
-];
+/** The same three steps for every project (data/storySteps.js names them). */
+export const STEPS = ['start', 'fix', 'result'];
 /** How much scrolling one step takes. */
 const STEP = 0.36;
 

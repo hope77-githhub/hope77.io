@@ -1,28 +1,12 @@
 import React from 'react';
 import { useLanguage } from '../context/LanguageContext';
+import { storySteps } from '../data/storySteps';
 import { renderInline } from './MarkdownContent';
-
-/**
- * The case study itself, in six steps. Each step opens with one bold
- * headline, so reading only the six headlines already tells the story;
- * the short points underneath carry the detail.
- */
-export const STORY_STEPS = [
-  { key: 'problem', labelKo: '문제', labelEn: 'Problem' },
-  { key: 'approach', labelKo: '해결 방향', labelEn: 'Approach' },
-  { key: 'method', labelKo: '데이터 · 방법', labelEn: 'Data & Methods' },
-  { key: 'solution', labelKo: '해결 과정', labelEn: 'Solution' },
-  { key: 'result', labelKo: '결과', labelEn: 'Results' },
-  { key: 'lessons', labelKo: '배운 점', labelEn: 'Lessons' }
-];
-
-/** Steps present in a story, in reading order. */
-export const storySteps = (story) => (story ? STORY_STEPS.filter((meta) => story[meta.key]) : []);
 
 export const stepAnchor = (projectId, key) => `cx-${projectId}-${key}`;
 
 // "흩어진 정보: …" — a short lead-in before a colon reads as the point's label
-const LEAD_RE = /^([^:*`]{2,20}):\s+/;
+const LEAD_RE = /^([^:*`]{2,50}):\s+/;
 
 function Point({ text }) {
   const m = text.match(LEAD_RE);
@@ -36,72 +20,80 @@ function Point({ text }) {
   );
 }
 
-function DefList({ title, items, pick }) {
-  return (
-    <div className="cx-deflist">
-      <h4 className="cx-minor-title">{title}</h4>
-      <dl>
-        {items.map((item, idx) => (
-          <div className="cx-def" key={idx}>
-            <dt>{pick(item, 'name')}</dt>
-            <dd>{renderInline(pick(item, 'desc'))}</dd>
-          </div>
-        ))}
-      </dl>
-    </div>
-  );
-}
-
-export default function ProjectStory({ story, projectId }) {
+/**
+ * The case study itself: what was puzzling or in the way, how it was worked out one turn after another, what
+ * was made of it, what came of it, and what was learned. The turns are one path, each going on from the last.
+ */
+export default function ProjectStory({ project }) {
   const { t, lang } = useLanguage();
-  const steps = storySteps(story);
-  if (steps.length === 0) return null;
-
-  const pick = (obj, base) => {
-    if (!obj) return undefined;
-    if (lang === 'en') return obj[`${base}En`] ?? obj[`${base}Ko`];
-    return obj[`${base}Ko`];
-  };
+  const { story, id } = project;
+  const pick = (obj, base) => (lang === 'en' ? obj[`${base}En`] ?? obj[`${base}Ko`] : obj[`${base}Ko`]);
 
   return (
     <div className="cx-story">
-      {steps.map((meta, idx) => {
+      {storySteps(project).map((meta, idx) => {
         const step = story[meta.key];
+        const headline = pick(step, 'headline');
+        const text = pick(step, 'text') || [];
         const points = pick(step, 'points') || [];
         const next = pick(step, 'next') || [];
 
         return (
-          <section key={meta.key} className="cx-step" id={stepAnchor(projectId, meta.key)}>
-            <p className="cx-step-label">
+          <section key={meta.key} className={`cx-step cx-step--${meta.key}`} id={stepAnchor(id, meta.key)}>
+            <h2 className="cx-step-label">
               <span className="cx-step-num">{idx + 1}</span>
-              <span>{lang === 'en' ? meta.labelEn : meta.labelKo}</span>
-            </p>
+              <span>{t(...meta.name)}</span>
+            </h2>
 
             <div className="cx-step-body">
-              <h3 className="cx-step-headline">{renderInline(pick(step, 'headline'))}</h3>
+              {headline && <p className="cx-step-headline">{renderInline(headline)}</p>}
 
-              {/* Solution: the pipeline as one ordered line */}
-              {step.flow && (
-                <ol className="cx-flow" aria-label={t('처리 흐름', 'Process flow')}>
-                  {step.flow.map((item, fIdx) => (
-                    <li key={fIdx}>{pick(item, 'title')}</li>
+              {text.length > 0 && (
+                <div className="cx-prose">
+                  {text.map((p) => (
+                    <p key={p}>{renderInline(p)}</p>
+                  ))}
+                </div>
+              )}
+
+              {step.turns && (
+                <ol className="cx-turns">
+                  {step.turns.map((turn) => (
+                    <li key={turn.titleKo}>
+                      <h3>{pick(turn, 'title')}</h3>
+                      <p>{renderInline(pick(turn, 'text'))}</p>
+                    </li>
                   ))}
                 </ol>
               )}
 
-              {/* Data & methods: two definition lists */}
-              {(step.data || step.methods) && (
-                <div className="cx-deflists">
-                  {step.data && <DefList title={t('사용한 데이터', 'Data')} items={step.data} pick={pick} />}
-                  {step.methods && <DefList title={t('사용한 방법', 'Methods')} items={step.methods} pick={pick} />}
+              {step.does && (
+                <dl className="cx-does">
+                  {step.does.map((point) => (
+                    <div key={point.titleKo}>
+                      <dt>{pick(point, 'title')}</dt>
+                      <dd>{pick(point, 'text')}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+
+              {step.flow && (
+                <div>
+                  <h3 className="cx-minor-title">{t('처리 순서', 'How it runs')}</h3>
+                  <ol className="cx-flow">
+                    {step.flow.map((item) => (
+                      <li key={item.titleKo}>{pick(item, 'title')}</li>
+                    ))}
+                  </ol>
                 </div>
               )}
 
               {/* Results: numbers first */}
               {step.metrics && (
                 <dl className="cx-metrics">
-                  {step.metrics.map((m, mIdx) => (
-                    <div key={mIdx} className="cx-metric">
+                  {step.metrics.map((m) => (
+                    <div key={m.labelKo} className="cx-metric">
                       <dt className="cx-metric-label">
                         {pick(m, 'label')}
                         {pick(m, 'note') && <small>{pick(m, 'note')}</small>}
@@ -114,8 +106,8 @@ export default function ProjectStory({ story, projectId }) {
 
               {points.length > 0 && (
                 <ul className="cx-points">
-                  {points.map((p, pIdx) => (
-                    <li key={pIdx}>
+                  {points.map((p) => (
+                    <li key={p}>
                       <Point text={p} />
                     </li>
                   ))}
@@ -124,10 +116,10 @@ export default function ProjectStory({ story, projectId }) {
 
               {next.length > 0 && (
                 <div className="cx-next">
-                  <h4 className="cx-minor-title">{t('다음 단계', 'Next steps')}</h4>
-                  <ul className="cx-points cx-points--plain">
-                    {next.map((item, nIdx) => (
-                      <li key={nIdx}>{renderInline(item)}</li>
+                  <h3 className="cx-minor-title">{t('다음 단계', 'Next steps')}</h3>
+                  <ul className="cx-points">
+                    {next.map((item) => (
+                      <li key={item}>{renderInline(item)}</li>
                     ))}
                   </ul>
                 </div>

@@ -19,29 +19,18 @@ const lolResearch = {
     textKo: '2저자 · 파이프라인 설계와 통계 분석 담당',
     textEn: '2nd author · pipeline design and statistical analysis'
   },
-  oneLinerKo: 'LoL 팀이 결정적 순간에 어떻게 대화하는지, 음성과 게임 기록으로 밝힌 연구입니다.',
-  oneLinerEn: 'Research showing how LoL teams talk at decisive moments such as team fights and objectives, by aligning voice chat with game logs.',
-  // The three things to know first, shown under the name: what it does, then the fact behind it
-  highlights: [
-    {
-      titleKo: '음성과 게임 기록 정렬',
-      titleEn: 'Voice lined up with game logs',
-      textKo: '84경기의 시각을 50ms 미만 오차로 맞춤',
-      textEn: '84 matches aligned to within 50 ms'
-    },
-    {
-      titleKo: '발화 의도 자동 분류',
-      titleEn: 'Intent of every utterance',
-      textKo: '45,660개 발화를 정보 공유, 지시, 수락으로 구분',
-      textEn: '45,660 utterances sorted into informing, directing and committing'
-    },
-    {
-      titleKo: '대화 구조 변화 검증',
-      titleEn: 'How team talk changes',
-      textKo: '결정적 순간에 지시와 수락 중심으로 바뀜 (p < .001)',
-      textEn: 'At decisive moments it turns to directing and committing (p < .001)'
-    }
-  ],
+  // One sentence that says exactly what it is: the same one in the room, the list, the garage and on its page
+  summaryKo: 'LoL 팀의 대화가 결정적 순간에 어떻게 달라지는지, 84경기의 음성과 게임 기록으로 밝힌 연구입니다.',
+  summaryEn: 'A study of how LoL teams talk at decisive moments, from the voices and game logs of 84 matches.',
+  // The story in three lines (room and list): what was wrong, how it was fixed, what came of it
+  brief: {
+    startKo: '팀의 대화가 경기에 어떤 영향을 주는지, 숫자로 설명할 방법이 없었습니다.',
+    startEn: 'There was no way to show in numbers what a team’s talk does to its game.',
+    fixKo: '두 기록의 시각을 50ms 미만 오차로 맞추고, 발화 45,660개를 정보 공유, 지시, 수락으로 나눴습니다.',
+    fixEn: 'I lined the two records up to within 50 ms, and sorted 45,660 utterances into informing, directing and committing.',
+    resultKo: '결정적 순간에는 대화가 정보 공유에서 지시와 수락 중심으로 바뀌었습니다.',
+    resultEn: 'At decisive moments the talk moves from informing to directing and committing.'
+  },
   roleKo: '리드 데이터 엔지니어 (2저자 / 파이프라인 설계, 음성-로그 동기화, 통계 모델링)',
   roleEn: 'Lead Data Engineer (2nd Author / Pipeline Architecture, Audio-Log Sync, Statistical Modeling)',
   // role as a list, shown as chips; the first item is the position
@@ -58,87 +47,56 @@ const lolResearch = {
   dataUsedEn: ['Riot API game logs', '45,660 Discord team voice lines', 'Player surveys & coaching interviews'],
 
   story: {
-    problem: {
-      headlineKo: 'e스포츠 팀의 대화가 경기에 주는 영향을 숫자로 설명할 방법이 없었습니다.',
-      headlineEn: 'There was no way to explain with numbers, rather than intuition, how a team\'s talk affects the game.',
-      pointsKo: [
-        'LoL은 실시간 음성으로 승패가 갈리지만, 분석은 **킬 · 데스 · 승패**에 머물렀습니다.',
-        '대조해 보니 **말의 양과 승패는 무관했고**, 중요한 건 "언제, 누가, 무슨 말을"이었습니다.',
-        '게임 기록과 음성은 시각 기준이 달라, **같은 순간을 맞추는 것부터** 어려웠습니다.'
+    kind: 'puzzle',
+    start: {
+      headlineKo: '팀의 대화가 경기에 어떤 영향을 주는지 궁금했습니다.',
+      headlineEn: 'I wondered what a team’s talk does to its game.',
+      textKo: [
+        'LoL 팀 코치로 일할 때 선수들이 게임 중에 얼마나 자주 말하고 답하는지 분석해 소통 방식을 다듬었습니다.',
+        '그런데 분석은 킬, 데스, 승패 같은 결과에 머물러 있었습니다. 대화가 경기에 주는 영향은 숫자로 설명할 방법이 없었습니다.'
       ],
-      pointsEn: [
-        'In League of Legends (LoL), split-second calls and live voice chat decide matches, yet analysis stopped at **outcome numbers** such as kills, deaths, and wins.',
-        'Comparing match audio with game logs showed **no link between how much a team talks and whether it wins.** What mattered was when, who, and what.',
-        'Game logs and voice run on different clocks, so even **lining up the same moment** was hard.'
+      textEn: [
+        'As a League of Legends coach, I studied how often my players spoke and answered during a game, and worked on how they talked to each other.',
+        'But analysis stopped at outcomes such as kills, deaths and wins. There was no way to show in numbers what the talk itself did.'
       ]
     },
-    approach: {
-      headlineKo: '결정적 순간에 누가 누구에게 무슨 말을 했는지 "대화 지도"를 그렸습니다.',
-      headlineEn: 'I anchored the analysis on decisive moments and drew a "conversation map" of who said what kind of thing to whom.',
-      pointsKo: [
-        '말은 역할로: 정보 공유 "미드 플래시 없음", 지시 "원딜 먼저 물어", 수락 "내가 들어갈게".',
-        '네트워크로: 선수를 점, 말의 흐름을 선으로 이어 대화 구조를 그렸습니다.',
-        '구간 비교: 초반(14분 전)과 후반, 평상시와 한타 · 오브젝트 싸움을 나눴습니다.'
-      ],
-      pointsEn: [
-        'Talk was sorted by **role**, not counted: informing ("mid has no flash"), directing ("dive their ADC first"), and committing ("I\'ll go in").',
-        'Players became points and messages became lines, turning team talk into a **network**.',
-        'The maps were compared across early (before 14 min) vs late game, and calm play vs decisive fights (teamfights, objective fights).'
-      ]
-    },
-    method: {
-      headlineKo: '84경기 · 45,660개 발화를 언어 모델 · 네트워크 · 통계로 분석했습니다.',
-      headlineEn: 'I analyzed 45,660 utterances from 84 matches with a language model, network analysis, and statistical tests.',
-      data: [
+    fix: {
+      turns: [
         {
-          nameKo: '게임 이벤트 로그 (Riot API)',
-          nameEn: 'Game event logs (Riot API)',
-          descKo: '킬 · 오브젝트 등 경기 사건을 밀리초 단위 시각과 함께 기록',
-          descEn: 'Match events such as kills and objectives, each stamped to the millisecond'
+          titleKo: '말이 많은 팀이 이기는 것은 아니었습니다',
+          titleEn: 'The team that talks more does not win more',
+          textKo: '음성과 게임 기록을 대조해 보니 말의 양과 승패는 관계가 없었습니다. 그래서 질문을 "언제, 누가, 무슨 말을 하는가"로 바꿨습니다.',
+          textEn: 'Comparing voices with game logs showed no link between how much a team talks and whether it wins. So I changed the question to when, who and what.'
         },
         {
-          nameKo: '팀 음성 대화 (Discord 봇)',
-          nameEn: 'Team voice chat (Discord bot)',
-          descKo: '5명 음성을 녹음해 텍스트로 바꾼(STT) 발화 45,660개',
-          descEn: 'Five-player voice channels recorded and transcribed (speech-to-text): 45,660 utterances'
+          titleKo: '같은 순간을 맞추는 것부터 어려웠습니다',
+          titleEn: 'Lining up the same moment was the first obstacle',
+          textKo: '게임 기록과 음성은 서로 다른 시계로 남습니다. 두 기록에 같은 기준 시각을 붙이고 보간으로 지연을 보정해, 오차를 **50ms 미만**으로 줄였습니다.',
+          textEn: 'Game logs and voices run on different clocks. I stamped both with the same reference time and corrected the lag by interpolation, down to **under 50 ms**.'
         },
         {
-          nameKo: '선수 설문 · 코칭 스태프 인터뷰',
-          nameEn: 'Player surveys & coaching interviews',
-          descKo: '결과가 실제 팀 상황과 맞는지 확인하는 자료',
-          descEn: 'Used to check that the numbers matched what was really happening in the team'
-        }
-      ],
-      methods: [
-        {
-          nameKo: '보간(Interpolation)',
-          nameEn: 'Time-series interpolation',
-          descKo: '주기가 다른 두 데이터의 시각을 **50ms 미만** 오차로 정렬',
-          descEn: 'Mathematically aligns two streams recorded at different rates to **under 50 ms**'
+          titleKo: '말을 세지 않고 역할로 나눴습니다',
+          titleEn: 'I sorted the talk by its role instead of counting it',
+          textKo: '언어 모델 RoBERTa가 발화 45,660개를 세 가지로 구분했습니다. 정보 공유("미드 플래시 없음"), 지시("원딜 먼저 물어"), 수락("내가 들어갈게")입니다.',
+          textEn: 'The language model RoBERTa sorted 45,660 utterances into three kinds: informing (“mid has no flash”), directing (“dive their ADC first”) and committing (“I’ll go in”).'
         },
         {
-          nameKo: 'RoBERTa 언어 모델',
-          nameEn: 'RoBERTa language model',
-          descKo: '발화마다 정보 공유 · 지시 · 수락 중 의도를 자동 분류',
-          descEn: 'Automatically labels each utterance as informing, directing, or committing'
+          titleKo: '누가 누구에게 말하는지 이어 봤습니다',
+          titleEn: 'I drew who speaks to whom',
+          textKo: '선수를 점으로, 말의 흐름을 선으로 이어 대화 네트워크를 그렸습니다. 그리고 14분 전과 후, 평상시와 교전(한타, 오브젝트 싸움)을 서로 비교했습니다.',
+          textEn: 'Players became points and messages became lines. I then compared the networks before and after 14 minutes, and calm play against fights over teams and objectives.'
         },
         {
-          nameKo: '소셜 네트워크 분석 (SNA)',
-          nameEn: 'Social network analysis (SNA)',
-          descKo: '대화가 고르게 퍼졌는지(밀도), 한 사람에 쏠렸는지(중심화)',
-          descEn: 'Measures whether talk spreads across the team (density) or concentrates on one person (centralization)'
-        },
-        {
-          nameKo: '통계 검증 + 혼합 연구',
-          nameEn: 'Statistical tests + mixed methods',
-          descKo: '가설 검증으로 우연이 아님을 확인, 설문 · 인터뷰와 교차 확인',
-          descEn: 'Hypothesis tests rule out chance, and results are cross-checked against surveys and interviews'
+          titleKo: '숫자가 현장과 맞는지 물어봤습니다',
+          titleEn: 'I asked the players whether the numbers were right',
+          textKo: '프로팀 Pro B에서는 한 사람이 대화를 독점하는 패턴이 보였습니다. 선수 설문(p < .05)과 코칭 스태프 인터뷰에서도 화자 독점과 피드백 부재가 확인됐습니다.',
+          textEn: 'In one pro team, Pro B, a single player dominated the talk. A player survey (p < .05) and interviews with the coaching staff confirmed it, along with missing feedback.'
         }
       ]
     },
-    solution: {
-      headlineKo: '수집 · 시각 맞추기부터 분석 · 리포트까지 파이프라인을 직접 만들었습니다.',
-      headlineEn: 'I built the whole pipeline myself, from collecting and aligning game logs and voice to analysis and reports.',
+    made: {
+      headlineKo: '수집부터 시각 맞추기, 분석, 리포트까지 이어지는 파이프라인을 직접 만들었습니다.',
+      headlineEn: 'I built the whole pipeline myself, from collecting and lining up the records to analysis and reports.',
       flow: [
         { titleKo: '게임 이벤트 수집', titleEn: 'Collect game events' },
         { titleKo: '음성 녹음 · 텍스트 변환', titleEn: 'Record & transcribe voice' },
@@ -146,22 +104,30 @@ const lolResearch = {
         { titleKo: '발화 의도 분류', titleEn: 'Classify intent' },
         { titleKo: '대화 네트워크 분석', titleEn: 'Analyze the conversation network' }
       ],
-      pointsKo: [
-        '자동 감지: 경기 시작 · 종료를 감지해, 모든 이벤트를 **누락률 0%**로 기록했습니다.',
-        'Discord 봇: 5명의 음성을 끊김 없이 녹음해 텍스트로 바꿔, 손 대조가 사라졌습니다.',
-        '구간별 지표: 짧은 구간마다 네트워크 지표를 계산해 대화 구조 변화를 추적했습니다.',
-        '자동 리포트: 경기가 끝나면 데이터를 검증하고 리포트를 메일로 보냈습니다.'
-      ],
-      pointsEn: [
-        'Match start and end were detected automatically, so every event was logged with **0% loss**.',
-        'A Discord bot recorded all five voices without gaps and turned them into text. Matching audio to video by hand was no longer needed.',
-        'Network metrics were computed for each short time window to track how the conversation structure changed during a match.',
-        'After each match, the data was validated and a report was emailed automatically.'
+      does: [
+        {
+          titleKo: '경기 자동 감지',
+          titleEn: 'Detects every match',
+          textKo: '시작과 종료를 감지해 모든 이벤트를 누락 없이 기록',
+          textEn: 'Notices the start and the end, and logs every event with none lost'
+        },
+        {
+          titleKo: '5인 음성 기록',
+          titleEn: 'Records five voices',
+          textKo: 'Discord 봇이 끊김 없이 녹음해 텍스트로 변환',
+          textEn: 'A Discord bot records without gaps and turns speech into text'
+        },
+        {
+          titleKo: '자동 리포트',
+          titleEn: 'Reports by itself',
+          textKo: '경기가 끝나면 데이터를 검증하고 메일로 발송',
+          textEn: 'After a match it validates the data and mails a report'
+        }
       ]
     },
     result: {
-      headlineKo: '결정적 순간엔 대화가 "지시 → 수락" 중심으로 바뀐다는 걸 증명했습니다.',
-      headlineEn: 'I showed statistically that at decisive moments team talk shifts to "direct → commit" and participation spreads out, and published it on arXiv.',
+      headlineKo: '결정적 순간에는 대화가 정보 공유에서 "지시와 수락" 중심으로 바뀌었습니다.',
+      headlineEn: 'At decisive moments, a team’s talk moves from informing to directing and committing.',
       metrics: [
         {
           valueKo: '84경기 · 45,660개',
@@ -198,14 +164,11 @@ const lolResearch = {
       ],
       pointsKo: [
         '참여 확산: 결정적 순간에는 대화 참여가 팀 전체로 고르게 퍼졌습니다.',
-        '이상 패턴: 프로팀 Pro B에서 한 사람이 대화를 **독점하는 패턴**을 찾았습니다.',
-        '현장 확인: 설문(p < .05)과 인터뷰로 **화자 독점 · 피드백 부재**를 확인했습니다.',
         '코칭 도구 가능성: 기록과 음성만으로 팀의 소통 문제를 진단할 수 있음을 보였습니다.'
       ],
       pointsEn: [
-        'The numbers flagged an **anomaly** in one pro team (Pro B): a single player dominated the talk.',
-        'Player surveys (p < .05) and interviews confirmed real "speaker monopoly" and "missing coaching feedback" problems.',
-        'Showing that game logs and voice alone can diagnose team communication problems made the case for **data-driven coaching tools**.'
+        'Wider participation: at decisive moments the talk spread evenly over the whole team.',
+        'A case for coaching tools: game logs and voices alone were enough to diagnose how a team communicates.'
       ]
     },
     lessons: {
@@ -220,6 +183,57 @@ const lolResearch = {
         'Mixed methods: instead of relying on one data source, log-based metrics (p < .001) had to be cross-checked against surveys (p < .05) and interviews to explain reality.'
       ]
     }
+  },
+
+  sources: {
+    summaryKo: '84경기, 45,660개 발화를 언어 모델, 네트워크, 통계로 분석했습니다.',
+    summaryEn: '45,660 utterances from 84 matches, studied with a language model, network analysis and statistics.',
+    data: [
+      {
+        nameKo: '게임 이벤트 로그 (Riot API)',
+        nameEn: 'Game event logs (Riot API)',
+        descKo: '킬 · 오브젝트 등 경기 사건을 밀리초 단위 시각과 함께 기록',
+        descEn: 'Match events such as kills and objectives, each stamped to the millisecond'
+      },
+      {
+        nameKo: '팀 음성 대화 (Discord 봇)',
+        nameEn: 'Team voice chat (Discord bot)',
+        descKo: '5명 음성을 녹음해 텍스트로 바꾼(STT) 발화 45,660개',
+        descEn: 'Five-player voice channels recorded and transcribed (speech-to-text): 45,660 utterances'
+      },
+      {
+        nameKo: '선수 설문 · 코칭 스태프 인터뷰',
+        nameEn: 'Player surveys & coaching interviews',
+        descKo: '결과가 실제 팀 상황과 맞는지 확인하는 자료',
+        descEn: 'Used to check that the numbers matched what was really happening in the team'
+      }
+    ],
+    methods: [
+      {
+        nameKo: '보간(Interpolation)',
+        nameEn: 'Time-series interpolation',
+        descKo: '주기가 다른 두 데이터의 시각을 **50ms 미만** 오차로 정렬',
+        descEn: 'Mathematically aligns two streams recorded at different rates to **under 50 ms**'
+      },
+      {
+        nameKo: 'RoBERTa 언어 모델',
+        nameEn: 'RoBERTa language model',
+        descKo: '발화마다 정보 공유 · 지시 · 수락 중 의도를 자동 분류',
+        descEn: 'Automatically labels each utterance as informing, directing, or committing'
+      },
+      {
+        nameKo: '소셜 네트워크 분석 (SNA)',
+        nameEn: 'Social network analysis (SNA)',
+        descKo: '대화가 고르게 퍼졌는지(밀도), 한 사람에 쏠렸는지(중심화)',
+        descEn: 'Measures whether talk spreads across the team (density) or concentrates on one person (centralization)'
+      },
+      {
+        nameKo: '통계 검증 + 혼합 연구',
+        nameEn: 'Statistical tests + mixed methods',
+        descKo: '가설 검증으로 우연이 아님을 확인, 설문 · 인터뷰와 교차 확인',
+        descEn: 'Hypothesis tests rule out chance, and results are cross-checked against surveys and interviews'
+      }
+    ]
   },
 
   sections: [

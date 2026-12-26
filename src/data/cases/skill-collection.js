@@ -16,29 +16,18 @@ const skillCollection = {
   titleEn: 'Skill Collection — See Your Installed Claude Skills as a 3D Universe, and Find One by What You Want to Do',
   tabLabelKo: '스킬 컬렉션',
   tabLabelEn: 'Skill Collection',
-  oneLinerKo: '컴퓨터에 설치한 Claude 스킬을 한곳에 모아 보여 주고, 하고 싶은 일을 적으면 맞는 스킬을 찾아 주는 로컬 사이트입니다.',
-  oneLinerEn: 'A local site that gathers the Claude skills installed on a computer and, when you type what you want to do, finds the skill for it.',
-  // The three things to know first, shown under the name: what it does, then the fact behind it
-  highlights: [
-    {
-      titleKo: '문장으로 스킬 찾기',
-      titleEn: 'Find a skill by a sentence',
-      textKo: '하고 싶은 일을 적으면 맞는 스킬과 켜는 말을 안내',
-      textEn: 'Type what you want to do and get the skill and the words that start it'
-    },
-    {
-      titleKo: '출처별 자동 정리',
-      titleEn: 'Grouped by source',
-      textKo: '설치 기록을 읽어 스킬 74개를 저장소별로 묶음',
-      textEn: 'Reads the install records and groups 74 skills by repository'
-    },
-    {
-      titleKo: '3D 우주로 보기',
-      titleEn: 'Seen as a 3D universe',
-      textKo: '저장소는 은하, 스킬은 행성으로 표시',
-      textEn: 'Repositories are galaxies and skills are planets'
-    }
-  ],
+  // One sentence that says exactly what it is: the same one in the room, the list, the garage and on its page
+  summaryKo: '컴퓨터에 설치한 Claude 스킬을, 이름을 몰라도 하고 싶은 일로 찾아 쓰게 해 주는 로컬 사이트입니다.',
+  summaryEn: 'A local site that finds the installed Claude skill you need by what you want to do.',
+  // The story in three lines (room and list): what was wrong, how it was fixed, what came of it
+  brief: {
+    startKo: '스킬이 늘수록 무엇이 설치돼 있고 어떻게 켜는지 알기 어려웠습니다.',
+    startEn: 'The more skills were installed, the harder it was to tell what was there and how to use it.',
+    fixKo: '설치 기록을 읽어 저장소별로 묶고, 이름 대신 하고 싶은 일로 찾게 했습니다.',
+    fixEn: 'I grouped them by the repository on record, and let people search by what they want to do.',
+    resultKo: '시험 문장 47개 모두 맞는 스킬이 첫 번째로 나왔습니다.',
+    resultEn: 'In all 47 test requests, the right skill came first.'
+  },
   roleKo: '개인 프로젝트 · 기획, 스킬 읽기 · 로컬 서버, 추천 계산, 3D 화면',
   roleEn: 'Personal Project · Planning, Skill Scanner & Local Server, Matching, 3D Interface',
   roleItemsKo: ['개인 프로젝트', '기획', '스킬 읽기 · 로컬 서버', '추천 계산', '3D 화면'],
@@ -53,81 +42,50 @@ const skillCollection = {
   dataUsedEn: ['Skill guides (SKILL.md)', 'Skill install records', 'Korean catalogue of 74 skills'],
 
   story: {
-    problem: {
+    kind: 'trouble',
+    start: {
       headlineKo: '스킬이 늘수록 무엇이 설치돼 있고 어떻게 켜는지 알기 어려웠습니다.',
       headlineEn: 'The more skills were installed, the harder it was to tell what was there and how to use it.',
-      pointsKo: [
-        '흩어진 위치: 스킬은 직접 설치, 플러그인, 앱 기본, 프로젝트, 내장까지 **다섯 갈래**로 나뉘어 있습니다.',
-        '외워야 하는 이름: 원하는 스킬을 콕 집어 쓰려면 **영어 이름**을 알고 있어야 합니다.',
-        '보이지 않는 스킬: 같은 저장소에 **아직 설치하지 않은 스킬**이 더 있어도 컴퓨터에는 나타나지 않습니다.'
+      textKo: [
+        '스킬은 직접 설치, 플러그인, 앱 기본, 프로젝트, 내장까지 다섯 갈래로 흩어져 있습니다. 그중 하나를 콕 집어 쓰려면 영어 이름을 외우고 있어야 했습니다.',
+        '같은 저장소에 아직 설치하지 않은 스킬이 더 있어도 컴퓨터에는 나타나지 않았습니다.'
       ],
-      pointsEn: [
-        'Scattered places: skills come from **five sources**, namely direct installs, plugins, the desktop app, project folders, and those built into Claude Code.',
-        'Names to remember: calling one particular skill means knowing **its exact name**.',
-        'Skills you cannot see: a repository may hold more skills **that are not installed yet**, and nothing on the computer says so.'
+      textEn: [
+        'Skills come from five places: direct installs, plugins, the desktop app, project folders and those built into Claude Code. Calling one in particular meant knowing its exact name.',
+        'A repository could hold more skills that were not installed yet, and nothing on the computer said so.'
       ]
     },
-    approach: {
-      headlineKo: '설치 기록만 읽어 정리하고, 이름 대신 하고 싶은 일로 찾게 했습니다.',
-      headlineEn: 'Sort the skills from install records alone, and let people search by what they want to do instead of by name.',
-      pointsKo: [
-        '짐작하지 않기: 출처를 이름으로 추측하지 않고 **설치 기록에 적힌 저장소**로 묶습니다.',
-        '읽기만 하기: 스킬 파일은 고치지 않습니다. 사이트도 **이 컴퓨터에서만** 열립니다.',
-        '문장으로 찾기: 하고 싶은 일을 적으면 맞는 스킬과 **켜는 말**을 보여 줍니다.'
-      ],
-      pointsEn: [
-        'No guessing: skills are grouped by **the repository in the install record**, never by what their names look like.',
-        'Read only: skill files are never changed, and the site opens **only on this computer**.',
-        'Search by sentence: type what you want to do, and it shows the skill and **the words that start it**.'
-      ]
-    },
-    method: {
-      headlineKo: '파일을 읽고, 저장소별로 묶고, 낱말을 비교해 추천합니다.',
-      headlineEn: 'It reads the files, groups them by repository, and recommends by comparing words.',
-      data: [
+    fix: {
+      turns: [
         {
-          nameKo: '스킬 지침서 (SKILL.md)',
-          nameEn: 'Skill guides (SKILL.md)',
-          descKo: '스킬 이름과 설명, 단계 제목, 글 길이, 함께 든 실행 프로그램 수',
-          descEn: 'Name, description, step headings, length, and the number of scripts inside'
+          titleKo: '흩어진 스킬을 읽어 한곳에 모았습니다',
+          titleEn: 'I read the scattered skills into one place',
+          textKo: '이름으로 짐작하지 않고 설치 기록에 적힌 저장소별로 묶었습니다. 기록이 없는 스킬은 "출처 기록 없음"으로 따로 두었습니다.',
+          textEn: 'They are grouped by the repository in the install record, never by guessing from a name. Skills without a record are kept apart as “no source on record”.'
         },
         {
-          nameKo: '설치 기록',
-          nameEn: 'Install records',
-          descKo: '스킬 설치 도구와 Claude 앱이 남긴 파일에 적힌 GitHub 저장소 주소',
-          descEn: 'GitHub addresses in the files left by the skill installer and the Claude app'
+          titleKo: '무엇에 쓰는지 한국어로 적었습니다',
+          titleEn: 'I wrote down in Korean what each one is for',
+          textKo: '스킬 **74개**에 쓰임새와 예시 문장, 일하는 순서를 붙였습니다. 추천에 쓸 낱말 887개도 함께 적었습니다.',
+          textEn: '**74 skills** got a purpose, example requests and working steps, along with 887 keywords for matching.'
         },
         {
-          nameKo: '한국어 설명집',
-          nameEn: 'Korean catalogue',
-          descKo: '스킬 74개의 쓰임새, 예시 문장, 일하는 순서와 추천용 낱말 887개',
-          descEn: 'For 74 skills: purpose, example requests, working steps, and 887 keywords for matching'
-        }
-      ],
-      methods: [
-        {
-          nameKo: '낱말 비교 추천',
-          nameEn: 'Matching by words',
-          descKo: '설명집 낱말과 두 글자씩 겹치는 정도를 더하고, 흔한 낱말일수록 점수를 낮춤',
-          descEn: 'Adds up shared keywords and overlapping two-letter pieces, and scores common words lower'
+          titleKo: '이름 대신 하고 싶은 일로 찾게 했습니다',
+          titleEn: 'I let people search by what they want to do',
+          textKo: '"에러가 나는데 원인을 모르겠어"라고 적으면 디버깅 스킬과 켜는 말이 나옵니다. AI를 쓰지 않고, 낱말이 겹치는 정도로 점수를 매깁니다.',
+          textEn: 'Type “I get an error and do not know why”, and up comes the debugging skill with the words that start it. No AI is involved; it scores how many words overlap.'
         },
         {
-          nameKo: '로컬 서버 (Python 표준 라이브러리)',
-          nameEn: 'Local server (Python standard library)',
-          descKo: '추가 패키지 없이 스킬 폴더를 읽어 화면에 전달',
-          descEn: 'Reads the skill folders and serves the page with no extra packages'
-        },
-        {
-          nameKo: '3D 우주 (three.js · GLSL)',
-          nameEn: '3D universe (three.js, GLSL)',
-          descKo: '하늘, 은하, 행성을 사진 파일 없이 셰이더 계산으로 그림',
-          descEn: 'Draws the sky, galaxies, and planets in shaders, without any picture files'
+          titleKo: '맞는 스킬이 없으면 없다고 알리게 했습니다',
+          titleEn: 'When no skill fits, it says so',
+          textKo: '로고 제작처럼 맡을 스킬이 없는 부탁도 있습니다. 점수가 낮으면 딱 맞는 스킬이 없다고 먼저 알리고, 가까운 스킬만 보여 줍니다.',
+          textEn: 'Some requests, such as making a logo, have no skill for them. When scores are low it first says that none fits exactly, and then shows only close ones.'
         }
       ]
     },
-    solution: {
-      headlineKo: '저장소는 은하, 스킬은 행성으로 보여 주고 문장 하나로 스킬을 찾습니다.',
-      headlineEn: 'Repositories became galaxies and skills became planets, and one sentence finds the right skill.',
+    made: {
+      headlineKo: '저장소는 은하, 스킬은 행성으로 보이는 3D 화면을 만들었습니다.',
+      headlineEn: 'I built a 3D view where repositories are galaxies and skills are planets.',
       flow: [
         { titleKo: '스킬 폴더 읽기', titleEn: 'Read the skill folders' },
         { titleKo: '저장소별로 묶기', titleEn: 'Group by repository' },
@@ -135,15 +93,25 @@ const skillCollection = {
         { titleKo: '3D 우주로 보기', titleEn: 'Show as a 3D universe' },
         { titleKo: '하고 싶은 일로 찾기', titleEn: 'Find by what you want to do' }
       ],
-      pointsKo: [
-        '행성에 담은 정보: 지침서가 길수록 행성이 크고, 실행 프로그램이 든 스킬은 **고리**를 두릅니다.',
-        '일하는 순서: 탐사선이 행성을 돌며 스킬이 하는 일을 **단계별로** 보여 줍니다.',
-        '자동 반영: 새 스킬을 설치하고 사이트 창으로 돌아오면 **다시 읽어** 보여 줍니다.'
-      ],
-      pointsEn: [
-        'Planets carry facts: the longer the guide, the bigger the planet, and a skill with scripts inside wears **a ring**.',
-        'Order of work: a probe circles the planet and shows what the skill does **step by step**.',
-        'Always current: install a new skill, return to the window, and the site **reads the folders again**.'
+      does: [
+        {
+          titleKo: '문장으로 스킬 찾기',
+          titleEn: 'Find a skill by a sentence',
+          textKo: '하고 싶은 일을 적으면 맞는 스킬과 켜는 말을 안내',
+          textEn: 'Type what you want to do and get the skill and the words that start it'
+        },
+        {
+          titleKo: '일하는 순서 보기',
+          titleEn: 'See how it works',
+          textKo: '탐사선이 행성을 돌며 스킬이 하는 일을 단계별로 표시',
+          textEn: 'A probe circles the planet and shows the skill’s steps in order'
+        },
+        {
+          titleKo: '자동 반영',
+          titleEn: 'Always current',
+          textKo: '새 스킬을 설치하고 돌아오면 다시 읽어 표시',
+          textEn: 'Install a new skill, come back, and the folders are read again'
+        }
       ]
     },
     result: {
@@ -186,20 +154,55 @@ const skillCollection = {
     },
     lessons: {
       headlineKo: '추천은 맞히는 것만큼, 모를 때 모른다고 하는 것이 중요했습니다.',
-      headlineEn: 'For a recommendation, saying "I am not sure" mattered as much as being right.',
-      pointsKo: [
-        '모를 때 구분하기: 점수가 낮으면 **딱 맞는 스킬이 없다**고 먼저 알리고 가까운 스킬만 보여 줍니다.',
-        '없는 기능 거르기: 로고 제작처럼 맡을 스킬이 없는 부탁에는 **확실한 답을 내지 않습니다.**',
-        '기록이 없으면 없다고 쓰기: 출처를 알 수 없는 스킬은 **"출처 기록 없음"**으로 묶습니다.'
-      ],
-      pointsEn: [
-        'Mark the unsure ones: when scores are low, it first says **no skill fits exactly** and then shows only close ones.',
-        'Do not promise what is not there: for a request no skill covers, such as making a logo, it **gives no firm answer**.',
-        'Say when there is no record: skills of unknown origin are grouped as **"no source on record"**.'
-      ],
+      headlineEn: 'For a recommendation, saying “I am not sure” mattered as much as being right.',
       nextKo: ['처음 보는 문장에서도 맞는지 시험 문장 늘리기', 'Claude Code 업데이트로 늘어난 내장 스킬 목록 반영하기'],
       nextEn: ['Add test requests written by other people', 'Keep the list of built-in skills in step with Claude Code updates']
     }
+  },
+
+  sources: {
+    summaryKo: '지침서와 설치 기록을 읽고, 저장소별로 묶고, 낱말을 비교해 추천합니다.',
+    summaryEn: 'It reads guides and install records, groups them by repository, and matches by words.',
+    data: [
+      {
+        nameKo: '스킬 지침서 (SKILL.md)',
+        nameEn: 'Skill guides (SKILL.md)',
+        descKo: '스킬 이름과 설명, 단계 제목, 글 길이, 함께 든 실행 프로그램 수',
+        descEn: 'Name, description, step headings, length, and the number of scripts inside'
+      },
+      {
+        nameKo: '설치 기록',
+        nameEn: 'Install records',
+        descKo: '스킬 설치 도구와 Claude 앱이 남긴 파일에 적힌 GitHub 저장소 주소',
+        descEn: 'GitHub addresses in the files left by the skill installer and the Claude app'
+      },
+      {
+        nameKo: '한국어 설명집',
+        nameEn: 'Korean catalogue',
+        descKo: '스킬 74개의 쓰임새, 예시 문장, 일하는 순서와 추천용 낱말 887개',
+        descEn: 'For 74 skills: purpose, example requests, working steps, and 887 keywords for matching'
+      }
+    ],
+    methods: [
+      {
+        nameKo: '낱말 비교 추천',
+        nameEn: 'Matching by words',
+        descKo: '설명집 낱말과 두 글자씩 겹치는 정도를 더하고, 흔한 낱말일수록 점수를 낮춤',
+        descEn: 'Adds up shared keywords and overlapping two-letter pieces, and scores common words lower'
+      },
+      {
+        nameKo: '로컬 서버 (Python 표준 라이브러리)',
+        nameEn: 'Local server (Python standard library)',
+        descKo: '추가 패키지 없이 스킬 폴더를 읽어 화면에 전달',
+        descEn: 'Reads the skill folders and serves the page with no extra packages'
+      },
+      {
+        nameKo: '3D 우주 (three.js · GLSL)',
+        nameEn: '3D universe (three.js, GLSL)',
+        descKo: '하늘, 은하, 행성을 사진 파일 없이 셰이더 계산으로 그림',
+        descEn: 'Draws the sky, galaxies, and planets in shaders, without any picture files'
+      }
+    ]
   },
 
   sections: [

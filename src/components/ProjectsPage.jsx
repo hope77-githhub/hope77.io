@@ -1,9 +1,10 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { useLanguage } from '../context/LanguageContext';
 import { ORDERED_CASE_STUDIES, projectColor } from '../data/projects';
-import ProjectStory, { storySteps, stepAnchor } from './ProjectStory';
-import CaseDeepDive, { sectionAnchor, sectionNum } from './CaseDeepDive';
+import { storySteps } from '../data/storySteps';
+import ProjectStory, { stepAnchor } from './ProjectStory';
+import CaseDeepDive, { deepRows, sectionAnchor, sectionNum } from './CaseDeepDive';
 import AuthorshipProof from './AuthorshipProof';
 import AccPanel from './ui/AccPanel';
 import Sheet from './ui/Sheet';
@@ -17,7 +18,7 @@ const SPY_OFFSET = 170;
 const JUMP_MS = 900;
 const NARROW = '(max-width: 1100px)'; // no room for the menu at the side
 
-// "F125 Tool — Your Own AI Race Engineer" → "F125 Tool"; the one-liner explains the rest
+// "F125 Tool — Your Own AI Race Engineer" → "F125 Tool"; the summary explains the rest
 const projectName = (title) => (title || '').split(' — ')[0];
 
 function ProjectLinks({ project }) {
@@ -71,7 +72,7 @@ function CaseHero({ project }) {
         <span>{pick(project.badgeTextKo, project.badgeTextEn)}</span>
         {project.authorship && <span>{t('직접 낸 아이디어', 'My own idea')}</span>}
       </p>
-      <p className="cx-hero-lead">{pick(project.oneLinerKo, project.oneLinerEn)}</p>
+      <p className="cx-hero-lead">{pick(project.summaryKo, project.summaryEn)}</p>
 
       {/* A standout fact (award, first of its kind, paper) */}
       {spot && (
@@ -82,17 +83,6 @@ function CaseHero({ project }) {
             {pick(spot.textKo, spot.textEn)}
           </span>
         </p>
-      )}
-
-      {project.highlights && (
-        <dl className="cx-keys" aria-label={t('핵심 내용', 'Key points')}>
-          {project.highlights.map((point) => (
-            <div key={point.titleKo}>
-              <dt>{pick(point.titleKo, point.titleEn)}</dt>
-              <dd>{pick(point.textKo, point.textEn)}</dd>
-            </div>
-          ))}
-        </dl>
       )}
 
       <dl className="ui-facts">
@@ -143,12 +133,8 @@ function CaseToc({ entries, activeId, onJump, onTop, inSheet = false }) {
     <nav className={`cx-toc${inSheet ? ' cx-toc--sheet' : ''}`} aria-label={t('이 프로젝트 목차', 'On this page')}>
       <p className="cx-toc-title">{t('스토리', 'Story')}</p>
       {renderList(story)}
-      {deep.length > 0 && (
-        <>
-          <p className="cx-toc-title">{t('기술 상세', 'Deep dive')}</p>
-          {renderList(deep)}
-        </>
-      )}
+      <p className="cx-toc-title">{t('기술 상세', 'Deep dive')}</p>
+      {renderList(deep)}
       <button type="button" className="cx-toc-top" onClick={onTop}>
         {t('맨 위로', 'Back to top')}
       </button>
@@ -198,7 +184,7 @@ function CaseTocSheet({ entries, activeId, onJump, onTop }) {
 /** One case study. Keyed by project id, so its state resets on every switch. */
 function CaseStudy({ project, prevProject, nextProject, onOpenProject, onNavigateToOverview, onBack, backLabel, tabTitle, tocSlot }) {
   const { t, lang } = useLanguage();
-  const sections = project.sections || [];
+  const sections = useMemo(() => deepRows(project), [project]);
   const narrow = useMedia(NARROW);
   // Keyed by project, so this mounts on every switch and the new project slides in
   const enter = usePageEnter();
@@ -225,16 +211,16 @@ function CaseStudy({ project, prevProject, nextProject, onOpenProject, onNavigat
   );
 
   const entries = [
-    ...storySteps(project.story).map((meta, idx) => ({
+    ...storySteps(project).map((meta, idx) => ({
       group: 'story',
       id: stepAnchor(project.id, meta.key),
       num: idx + 1,
-      label: lang === 'en' ? meta.labelEn : meta.labelKo
+      label: t(...meta.name)
     })),
     ...sections.map((section, idx) => ({
       group: 'deep',
       id: sectionAnchor(project.id, idx),
-      num: sectionNum(section, idx),
+      num: sectionNum(idx),
       label: lang === 'en' ? section.titleEn : section.titleKo,
       sectionIdx: idx,
       open: open.has(idx)
@@ -325,11 +311,11 @@ function CaseStudy({ project, prevProject, nextProject, onOpenProject, onNavigat
         )}
         <CaseHero project={project} />
 
+        <ProjectStory project={project} />
+
         {project.authorship && <AuthorshipProof proof={project.authorship} />}
 
-        <ProjectStory story={project.story} projectId={project.id} />
-
-        <CaseDeepDive project={project} open={open} onToggle={toggle} onSetAll={setAll} />
+        <CaseDeepDive project={project} rows={sections} open={open} onToggle={toggle} onSetAll={setAll} />
 
         {/* Previous / next */}
         <nav className="pj-pager" aria-label={t('다른 프로젝트', 'Other projects')}>

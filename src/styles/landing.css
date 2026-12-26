@@ -524,6 +524,11 @@ html.ld-page .app-container {
     transition: opacity 100ms ease, visibility 0s 100ms;
 }
 
+/* what this step shows on the thing itself, or lets one do there */
+.ld-here {
+    color: var(--ld-soft);
+}
+
 .ld-says .is-on {
     opacity: 1;
     visibility: visible;

@@ -4,20 +4,21 @@ import { STEPS, STOPS, indexOf } from './stops';
 import { show } from './showTexts';
 
 /**
- * The one control of the room: raw data, tool, result. Scrolling runs through it, and pressing a step goes
- * there. The bar of the step at hand fills as the visitor scrolls (Walk writes to `data-bar`).
+ * The one control of the room: what was in the way, how it was worked out, the result. Scrolling runs through
+ * it, and pressing a step goes there. The bar of the step at hand fills as the visitor scrolls (Walk writes to
+ * `data-bar`).
  */
-function Steps({ step, onStep }) {
+function Steps({ steps, step, onStep }) {
   const { t } = useLanguage();
   return (
     <ol className="ld-steps">
-      {STEPS.map((s, i) => (
-        <li key={s.id}>
+      {steps.map((s, i) => (
+        <li key={s.key}>
           <button type="button" className={i === step ? 'is-on' : i < step ? 'is-done' : ''} aria-current={i === step ? 'step' : undefined} onClick={() => onStep(i)}>
             <span className="ld-steps-bar" aria-hidden="true">
               <i data-bar={i} />
             </span>
-            {t(s.ko, s.en)}
+            {t(...s.name)}
           </button>
         </li>
       ))}
@@ -26,8 +27,8 @@ function Steps({ step, onStep }) {
 }
 
 /**
- * The words of a stop, which are laid out alike at every one of them: the project's name and what it does, the
- * three steps, what the step at hand shows, and the way into the project. Several projects on one thing lie in
+ * The words of a stop, which are laid out alike at every one of them: the project's name and what it is, the
+ * three steps of its story, the one at hand with what it shows here, and the way into the project. Several projects on one thing lie in
  * one place, and take turns. `said` replaces a step's sentences where the thing itself has something to say.
  */
 export default function Shows({ id, here, onFocus, style, turn, onTurn, onOpen, said = {}, children }) {
@@ -50,13 +51,17 @@ export default function Shows({ id, here, onFocus, style, turn, onTurn, onOpen, 
                 </h2>
                 <p className="ld-text">{t(...p.text)}</p>
               </header>
-              <Steps step={now} onStep={(i) => onTurn(k * STEPS.length + i)} />
+              <Steps steps={p.steps} step={now} onStep={(i) => onTurn(k * STEPS.length + i)} />
               <div className="ld-show-foot">
                 {/* all three lie in one place, so that the button under them never moves */}
                 <div className="ld-says">
-                  {p.steps.map((words, i) => (
-                    <p key={STEPS[i].id} className={i === now ? 'is-on' : ''}>
-                      {said[project]?.[i] ?? t(...words)}
+                  {p.steps.map((s, i) => (
+                    <p key={s.key} className={i === now ? 'is-on' : ''}>
+                      {said[project]?.[i] ?? (
+                        <>
+                          {t(...s.text)} {s.here && <span className="ld-here">{t(...s.here)}</span>}
+                        </>
+                      )}
                     </p>
                   ))}
                 </div>

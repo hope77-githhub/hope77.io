@@ -24,29 +24,18 @@ const fcoTrait = {
     textKo: '넥슨 FC온라인 "my 신특 공모전" 당첨작',
     textEn: 'A winning entry in Nexon’s FC Online trait idea contest'
   },
-  oneLinerKo: '등진 채 보내는 원터치 힐패스를 살리는 신규 특성 "블라인드 링커" 기획안입니다.',
-  oneLinerEn: 'I designed "Blind Linker", a new trait for back-to-goal heel and no-look one-touch passes — a winning entry in Nexon’s trait idea contest.',
-  // The three things to know first, shown under the name: what it does, then the fact behind it
-  highlights: [
-    {
-      titleKo: '기존 특성 전수 조사',
-      titleEn: 'Every existing trait checked',
-      textKo: '신규 17종 중 패스 계열은 1종뿐임을 확인',
-      textEn: 'Only 1 of the 17 new traits is about passing'
-    },
-    {
-      titleKo: '사용률로 빈자리 확인',
-      titleEn: 'The gap shown by usage data',
-      textKo: 'ST, CAM 상위 5개가 모두 돌파와 마무리 특성',
-      textEn: 'The top 5 at ST and CAM are all dribbling and finishing traits'
-    },
-    {
-      titleKo: '좁은 발동 조건 설계',
-      titleEn: 'A narrow trigger',
-      textKo: '등진 채 등 뒤로 보내는 원터치 패스에만 발동',
-      textEn: 'Fires only on a one-touch pass sent behind you, back to goal'
-    }
-  ],
+  // One sentence that says exactly what it is: the same one in the room, the list, the garage and on its page
+  summaryKo: '골문을 등진 선수의 원터치 힐패스가 게임에서도 통하도록 설계한 FC온라인 신규 특성 기획안입니다.',
+  summaryEn: 'A proposed FC Online trait that makes the one-touch heel pass, back to goal, work in the game.',
+  // The story in three lines (room and list): what was wrong, how it was fixed, what came of it
+  brief: {
+    startKo: '실제 축구에서 보던 등진 원터치 힐패스가 게임에서는 왜 통하지 않는지 궁금했습니다.',
+    startEn: 'I wondered why the back-to-goal heel pass of real football does not work in the game.',
+    fixKo: '신규 특성 17종을 모두 조사해 빈자리를 확인하고, 그 패스에만 발동하는 특성을 설계했습니다.',
+    fixEn: 'I checked all 17 new traits and designed the missing one.',
+    resultKo: '이 기획안은 넥슨 공모전에 당첨됐습니다.',
+    resultEn: 'The proposal was a winning entry in Nexon’s contest.'
+  },
   roleKo: '개인 · 기획, 근거 데이터 조사, 특성 설계, 아이콘 · 발표 자료 제작',
   roleEn: 'Solo · Concept, Evidence Research, Trait Design, Icon & Deck Production',
   roleItemsKo: ['개인', '기획', '근거 데이터 조사', '특성 설계', '아이콘 · 발표 자료 제작'],
@@ -93,159 +82,158 @@ const fcoTrait = {
   },
 
   story: {
-    problem: {
-      headlineKo: '공격 특성은 돌파 · 마무리에 쏠려, 연계 축구용 특성이 거의 없었습니다.',
-      headlineEn: 'FC Online’s attacking traits lean toward dribbling and finishing, leaving almost nothing for players who like short-passing link-up play.',
-      pointsKo: [
-        '특성이란: 선수 카드에 붙어 특정 플레이를 강화하는 능력입니다.',
-        '패스 특성 1종: 신규 17종 중 패스 계열은 **커맨더 1종뿐**이고, 그마저 제한됩니다.',
-        '실제 축구와 차이: 외질 · 사비의 **등진 원터치 힐패스**가 게임에선 정확도가 낮습니다.'
+    kind: 'puzzle',
+    start: {
+      headlineKo: '실제 축구의 힐패스가 왜 게임에서는 통하지 않는지 궁금했습니다.',
+      headlineEn: 'I wondered why the heel pass of real football does not work in the game.',
+      textKo: [
+        '외질, 사비, 이니에스타는 골문을 등진 채 원터치 힐패스로 공격을 잇습니다. 그런데 게임에서는 정확도가 낮아 실전에서 믿고 쓰기 어려웠습니다.',
+        'FC온라인의 "특성"은 선수 카드에 붙어 특정 플레이를 강화하는 능력입니다. 이 패스를 살려 주는 특성이 있는지부터 찾아봤습니다.'
       ],
-      pointsEn: [
-        'One passing trait: a "trait" is an ability on a player card that boosts one kind of play. Of the 17 new traits, **only Commander** is about passing.',
-        'Even that is limited: officially, Commander’s effect is limited for one-touch and flair passes.',
-        'Gap with real football: Özil, Xavi, and Iniesta play **back-to-goal one-touch heel passes** every match, but in the game they are too inaccurate to rely on.'
+      textEn: [
+        'Özil, Xavi and Iniesta keep an attack going with one-touch heel passes, their backs to goal. In the game the same pass was too inaccurate to rely on.',
+        'A “trait” in FC Online is an ability on a player card that boosts one kind of play. So I first looked for a trait that helps this pass.'
       ]
     },
-    approach: {
-      headlineKo: '"연계 특성이 없다"를 데이터로 확인하고, 빈자리만 채우기로 했습니다.',
-      headlineEn: 'I first checked with data that link-up traits really were missing, then set out to design a trait that fills only that gap.',
-      pointsKo: [
-        '전수 조사: 기존 특성을 **전부** 살펴, 겹치는 특성이 있는지부터 확인했습니다.',
-        '사용률 확인: 공식 사용률 데이터로 정말 선택지가 부족한지 확인했습니다.',
-        '좁은 조건: 기존 특성을 잠식하지 않고 **밸런스를 맞추기 쉽게** 좁혔습니다.'
-      ],
-      pointsEn: [
-        'Full audit: I reviewed **every** existing trait to check for overlap first.',
-        'Usage check: I used official usage data to confirm that choices really were lacking.',
-        'Narrow conditions: I kept the conditions narrow so it would not eat into existing traits and would stay **easy to balance** after launch.'
-      ]
-    },
-    method: {
-      headlineKo: '공식 공지와 데이터센터의 포지션별 특성 사용률을 근거로 삼았습니다.',
-      headlineEn: 'I used official update notices and position-level trait usage from the official data center as evidence.',
-      data: [
+    fix: {
+      turns: [
         {
-          nameKo: '신규 특성 17종',
-          nameEn: 'All 17 new traits',
-          descKo: '공식 업데이트 공지와 데이터센터 아이콘 목록',
-          descEn: 'Official update notices and the data center\'s icon list'
+          titleKo: '없을 거라 짐작했지만, 전부 조사하니 하나 있었습니다',
+          titleEn: 'I assumed there was none, and checking them all turned up one',
+          textKo: '신규 특성 **17종 가운데 1종**, 커맨더가 패스 특성이었습니다. 하지만 공식 설명에는 원터치와 플레어 패스에서 효과가 제한된다고 적혀 있었습니다.',
+          textEn: '**One of the 17** new traits, Commander, is about passing. But its official description says the effect is limited for one-touch and flair passes.'
         },
         {
-          nameKo: '포지션별 인기 특성 사용률',
-          nameEn: 'Popular traits by position',
-          descKo: '2026.11.20 기준, 슈퍼챔피언스~월드클래스3 1:1 공식경기',
-          descEn: 'As of 2026.11.20, Super Champions – World Class 3, 1v1 ranked'
+          titleKo: '정말 빈자리인지 사용률로 확인했습니다',
+          titleEn: 'I checked with usage data that the gap was real',
+          textKo: '공식 데이터센터에서 ST와 CAM이 많이 쓰는 특성 상위 5개는 모두 돌파와 마무리였습니다. 중원에서도 유일한 패스 특성의 사용률은 8~9%였습니다.',
+          textEn: 'In the official data center, the top five traits at ST and CAM are all about dribbling and finishing. Even in midfield, the only passing trait is used 8–9% of the time.'
         },
         {
-          nameKo: '실제 축구 장면',
-          nameEn: 'Real football footage',
-          descKo: '외질 · 사비 · 이니에스타, 지루 · 피르미누의 등진 원터치 힐 연계',
-          descEn: 'Back-to-goal one-touch heel links by Özil, Xavi, Iniesta, Giroud, and Firmino'
-        }
-      ],
-      methods: [
-        {
-          nameKo: '전수 조사 · 분류',
-          nameEn: 'Full audit & classification',
-          descKo: '신규 17종을 여섯 계열로 나눠 겹치는 특성 확인',
-          descEn: 'Sorted all 17 into six families to check for overlap'
+          titleKo: '빈자리만 채우도록 발동 조건을 좁혔습니다',
+          titleEn: 'I narrowed the trigger so that it fills only that gap',
+          textKo: '기존 특성을 침범하지 않도록, 등진 채 등 뒤로 보내는 원터치 플레어 패스에만 발동하게 했습니다. "방향"을 조건으로 쓰는 특성이 이미 있어 구현 선례도 확인했습니다.',
+          textEn: 'To stay out of the way of existing traits, it fires only on a one-touch flair pass sent behind you, back to goal. A trait that triggers on direction already exists, so there is a precedent for building it.'
         },
         {
-          nameKo: '포지션별 사용률 비교',
-          nameEn: 'Usage comparison by position',
-          descKo: 'ST부터 CDM까지 네 포지션의 상위 5개 특성을 비교해 공백 확인',
-          descEn: 'Compared the top-5 traits at four positions, ST to CDM, to find the gap'
-        },
-        {
-          nameKo: '구현 선례 분석',
-          nameEn: 'Precedent analysis',
-          descKo: '"방향"을 발동 조건으로 쓰는 레이저 슈터와 EA FC의 비슷한 PlayStyle',
-          descEn: 'Laser Shooter, which already triggers on direction, and a similar EA FC PlayStyle'
+          titleKo: '출시한 뒤에도 균형을 맞출 수 있게 했습니다',
+          titleEn: 'I left room to rebalance it after launch',
+          textKo: '발동 각도와 보정치 같은 값 5개를 조정 레버로 두었습니다. 너무 강하거나 약하면 이 값만 바꾸면 됩니다.',
+          textEn: 'Five values, such as the angle and the bonus, are tuning levers. If the trait turns out too strong or too weak, only those need to change.'
         }
       ]
     },
-    solution: {
-      headlineKo: '"블라인드 링커": 등진 채 등 뒤로 보내는 원터치 패스만 강화합니다.',
-      headlineEn: 'I designed "Blind Linker", which boosts only one-touch passes to a teammate behind you while your back is to goal.',
-      flow: [
-        { titleKo: '실축 장면 관찰', titleEn: 'Observe real matches' },
-        { titleKo: '신규 특성 17종 전수 조사', titleEn: 'Audit all 17 traits' },
-        { titleKo: '사용률 데이터로 공백 확인', titleEn: 'Confirm the gap with usage data' },
-        { titleKo: '특성 설계', titleEn: 'Design the trait' },
-        { titleKo: '아이콘 · 발표 자료 제출', titleEn: 'Submit icon & deck' }
-      ],
-      pointsKo: [
-        '좁은 발동 조건: 등진 채 원터치 플레어 패스를 **등 뒤로** 보낼 때만 발동합니다.',
-        '조정 레버 5개: 발동 각도 · 보정치 같은 **레버**로 출시 후에도 밸런스를 맞춥니다.',
-        '제출 자료: 공식 문법의 아이콘, 발동 조건 도식, 활용 시나리오를 만들었습니다.'
-      ],
-      pointsEn: [
-        'Narrow trigger: it fires only on a one-touch flair pass sent behind you with your back to goal, meeting **all four conditions**.',
-        'Five levers: **five tuning levers**, such as angle and bonus, let it be rebalanced after launch.',
-        'Submission materials: a trait icon that follows the existing icon rules, an activation diagram, and usage-scenario drawings.'
+    made: {
+      headlineKo: '특성 "블라인드 링커"와 15쪽 기획안을 만들었습니다.',
+      headlineEn: 'I made the trait “Blind Linker” and a 15-page proposal for it.',
+      does: [
+        {
+          titleKo: '좁은 발동 조건',
+          titleEn: 'A narrow trigger',
+          textKo: '등진 채 등 뒤로 보내는 원터치 패스에만 발동',
+          textEn: 'Fires only on a one-touch pass sent behind you, back to goal'
+        },
+        {
+          titleKo: '근거 데이터',
+          titleEn: 'Evidence from data',
+          textKo: '신규 17종 전수 조사와 포지션별 사용률로 빈자리를 제시',
+          textEn: 'An audit of all 17 traits and usage by position show the gap'
+        },
+        {
+          titleKo: '아이콘과 도식',
+          titleEn: 'Icon and diagrams',
+          textKo: '공식 문법의 아이콘, 발동 조건 도식, 활용 시나리오',
+          textEn: 'An icon in the official style, a trigger diagram and use cases'
+        }
       ]
     },
     result: {
-      headlineKo: '데이터로 빈자리를 증명한 15쪽 기획안이 넥슨 공모전에 당첨됐습니다.',
-      headlineEn: 'My 15-page proposal, which proves the gap with data, was a winning entry in Nexon’s contest.',
+      headlineKo: '데이터로 빈자리를 보여 준 기획안이 넥슨 공모전에 당첨됐습니다.',
+      headlineEn: 'The proposal, which shows the gap with data, was a winning entry in Nexon’s contest.',
       metrics: [
         {
-          valueKo: '17종 중 1종',
-          valueEn: '1 of 17',
-          labelKo: '패스 계열 신규 특성',
-          labelEn: 'New traits about passing',
-          noteKo: '그마저 원터치 · 플레어는 효과 제한',
-          noteEn: 'Even that one is limited on one-touch and flair passes'
-        },
-        {
-          valueKo: '100%',
-          valueEn: '100%',
-          labelKo: '상위 5개 중 돌파 · 마무리',
-          labelEn: 'Dribbling / finishing share of the top 5',
-          noteKo: 'ST · CAM 기준, 사용률 합 88.2% · 85.3%',
-          noteEn: 'ST and CAM; top-5 usage totals 88.2% and 85.3%'
-        },
-        {
-          valueKo: '8~9%',
-          valueEn: '8–9%',
-          labelKo: '중원 유일 패스 특성 사용률',
-          labelEn: 'Usage of the only passing trait in midfield',
-          noteKo: 'CM · CDM 모두 5위',
-          noteEn: 'Fifth place at both CM and CDM'
+          valueKo: '당첨',
+          valueEn: 'Winner',
+          labelKo: '넥슨 FC온라인 my 신특 공모전',
+          labelEn: 'Nexon’s FC Online trait idea contest',
+          noteKo: '2026.11.20 제출',
+          noteEn: 'Submitted 2026.11.20'
         },
         {
           valueKo: '15쪽',
           valueEn: '15 pages',
           labelKo: '제출한 기획 발표 자료',
           labelEn: 'Submitted proposal deck',
-          noteKo: '아이콘 · 발동 조건 도식 · 활용 시나리오 포함',
+          noteKo: '아이콘, 발동 조건 도식, 활용 시나리오 포함',
           noteEn: 'Icon, trigger diagram, and use cases'
         }
       ],
       pointsKo: [
-        '사업적 타당성: 기능을 넘어 **카드 · 이벤트 가치**와 보는 재미까지 제시했습니다.',
+        '사업적 타당성: 기능을 넘어 카드와 이벤트 가치, 보는 재미까지 제시했습니다.',
         '낮은 리스크: 기존 특성과 겹치지 않고 모션을 재사용해 개발 부담이 작습니다.'
       ],
       pointsEn: [
-        'Business case: beyond the feature itself, the proposal showed **card and event value** and spectator appeal.',
-        'Low risk: it overlaps no existing trait and reuses existing animations, so development and balance costs stay small.'
+        'Business case: beyond the feature itself, it showed card and event value and spectator appeal.',
+        'Low risk: it overlaps no existing trait and reuses existing animations, so it is cheap to build.'
       ]
     },
     lessons: {
       headlineKo: '있는 것부터 전수 조사하자, 주장은 좁아지고 차별점은 선명해졌습니다.',
-      headlineEn: 'Auditing what already existed before designing narrowed my claim and made the difference sharper.',
+      headlineEn: 'Going through what already existed narrowed my claim and made the difference sharper.',
       pointsKo: [
-        '가정 바로잡기: 17종을 확인하며 **커맨더와 공식 제한 문구**를 찾았습니다.',
         '데이터로 설득: 사용률 데이터가 "왜 지금 필요한가"를 설명해 줬습니다.',
         '기존 문법 따르기: 아이콘을 공식 문법(공 + 궤적)에 맞추자 원래 특성처럼 보였습니다.'
       ],
       pointsEn: [
-        'Correcting the assumption: I first assumed no link-up trait existed, but checking all 17 surfaced **Commander and its official limitation**.',
         'Data persuades: usage data explained why the trait is needed now.',
-        'Design in the existing grammar: the icon looked native once it followed the official passing-icon grammar (ball + trajectory).'
+        'Design in the existing grammar: the icon looked native once it followed the official one (ball + trajectory).'
       ]
     }
+  },
+
+  sources: {
+    summaryKo: '공식 공지와 데이터센터의 포지션별 특성 사용률을 근거로 삼았습니다.',
+    summaryEn: 'Official update notices, and trait usage by position from the official data center.',
+    data: [
+      {
+        nameKo: '신규 특성 17종',
+        nameEn: 'All 17 new traits',
+        descKo: '공식 업데이트 공지와 데이터센터 아이콘 목록',
+        descEn: 'Official update notices and the data center\'s icon list'
+      },
+      {
+        nameKo: '포지션별 인기 특성 사용률',
+        nameEn: 'Popular traits by position',
+        descKo: '2026.11.20 기준, 슈퍼챔피언스~월드클래스3 1:1 공식경기',
+        descEn: 'As of 2026.11.20, Super Champions – World Class 3, 1v1 ranked'
+      },
+      {
+        nameKo: '실제 축구 장면',
+        nameEn: 'Real football footage',
+        descKo: '외질 · 사비 · 이니에스타, 지루 · 피르미누의 등진 원터치 힐 연계',
+        descEn: 'Back-to-goal one-touch heel links by Özil, Xavi, Iniesta, Giroud, and Firmino'
+      }
+    ],
+    methods: [
+      {
+        nameKo: '전수 조사 · 분류',
+        nameEn: 'Full audit & classification',
+        descKo: '신규 17종을 여섯 계열로 나눠 겹치는 특성 확인',
+        descEn: 'Sorted all 17 into six families to check for overlap'
+      },
+      {
+        nameKo: '포지션별 사용률 비교',
+        nameEn: 'Usage comparison by position',
+        descKo: 'ST부터 CDM까지 네 포지션의 상위 5개 특성을 비교해 공백 확인',
+        descEn: 'Compared the top-5 traits at four positions, ST to CDM, to find the gap'
+      },
+      {
+        nameKo: '구현 선례 분석',
+        nameEn: 'Precedent analysis',
+        descKo: '"방향"을 발동 조건으로 쓰는 레이저 슈터와 EA FC의 비슷한 PlayStyle',
+        descEn: 'Laser Shooter, which already triggers on direction, and a similar EA FC PlayStyle'
+      }
+    ]
   },
 
   sections: [

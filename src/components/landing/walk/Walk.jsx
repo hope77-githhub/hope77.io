@@ -37,8 +37,8 @@ const MENU = [
 /**
  * The home page's walk: one room beside the garage, at night in the black version of the site and by day in
  * the white one. There is one control for all of it, the scrolling. It walks the camera up to a thing, takes
- * the projects on that thing from raw data to tool to result, and walks on; going back shows the whole room
- * again. The last stop is the glass in front of the garage, where the visitor calls car #77 in for its pit
+ * the projects on that thing from what was in the way to how it was worked out to the result, and walks on;
+ * going back shows the whole room again. The last stop is the glass in front of the garage, where the visitor calls car #77 in for its pit
  * stop, which leads inside. Opening a project goes on into the thing it is on.
  *
  * The room is a film of rendered pictures (see walkEngine). What is on its screens and on the board is
