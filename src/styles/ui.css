@@ -310,7 +310,8 @@ figcaption {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .ui-btn:active { scale: none; }
+    .ui-btn:active,
+    .ix-btn:active { scale: none !important; }
 }
 
 /* --------------------------------------------------------------------------
@@ -573,13 +574,21 @@ figcaption {
     text-align: left;
     color: var(--ui-text-2);
     cursor: pointer;
-    transition: background-color var(--press-hover-out) ease, color var(--press-hover-out) ease;
+    transition:
+        scale var(--press-release) var(--press-ease),
+        background-color var(--press-hover-out) ease,
+        color var(--press-hover-out) ease;
 }
 
 .ix-btn:hover {
     background: var(--ui-card-sub);
     color: var(--ui-text);
-    transition-duration: var(--press-hover-in);
+    transition-duration: var(--press-release), var(--press-hover-in), var(--press-hover-in);
+}
+
+.ix-btn:active {
+    scale: var(--scale-small);
+    transition-duration: var(--press-dur), var(--press-hover-in), var(--press-hover-in);
 }
 
 .ix-btn[aria-current] {
@@ -827,6 +836,12 @@ figcaption {
 /* the chosen row joins the panel beside it */
 .pk-row[aria-current] {
     background: var(--ui-card);
+}
+
+/* a whole row does not shrink: it is joined to the panel beside it */
+.pk-row:active {
+    background: var(--ui-fill);
+    transition-duration: var(--press-dur);
 }
 
 .pk-grid[data-open='false'] .pk-row { border-radius: 14px; }
@@ -1107,6 +1122,7 @@ figcaption {
     background: var(--ui-fill-hover);
 }
 
+.fd-hit:active { background: var(--ui-fill); }
 .fd-hit:focus-visible { outline-offset: -2px; }
 .fd-hit strong { font-weight: 650; white-space: nowrap; }
 
@@ -1237,6 +1253,7 @@ figcaption {
 }
 
 .aw-head:hover { background: var(--ui-card-sub); }
+.aw-head:active { background: var(--ui-fill); }
 .aw-head-text { flex: 1; min-width: 0; }
 .aw-head strong { margin-right: 12px; font-weight: 650; }
 .aw-head-text span { color: var(--ui-text-3); }

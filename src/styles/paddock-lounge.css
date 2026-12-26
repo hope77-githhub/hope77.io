@@ -164,6 +164,20 @@
     user-select: none;
 }
 
+/* The field is dark in both versions of the site, so the ring stays the light one */
+.paddock-arena-canvas:focus-visible {
+    outline: var(--focus-ring-width) solid #8dbbff;
+    outline-offset: -2px;
+}
+
+/* It has the keys now: shown after a click too, where there is a mouse and so a keyboard */
+@media (hover: hover) and (pointer: fine) {
+    .paddock-arena-canvas:focus {
+        outline: var(--focus-ring-width) solid #8dbbff;
+        outline-offset: -2px;
+    }
+}
+
 /* Interactive Zones Painted on Floor */
 .paddock-zone {
     position: absolute;

@@ -579,8 +579,8 @@ export default function GarageWorld({ onOpenProject, onOpenList, onOpenPitWall, 
               </span>
             </div>
             <ol className="cw-dock-list">
-              {PROJECT_CARDS.map((p, i) => (
-                <li key={p.id} style={{ '--i': i, '--tone': toneOf(p.id) }}>
+              {PROJECT_CARDS.map((p) => (
+                <li key={p.id} style={{ '--tone': toneOf(p.id) }}>
                   <button
                     type="button"
                     className={`cw-dock-item${hoverId === p.id ? ' is-hover' : ''}${recentId === p.id ? ' is-recent' : ''}`}

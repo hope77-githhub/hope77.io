@@ -1119,7 +1119,7 @@ html.is-world body {
     position: absolute;
     inset: 0;
     background: rgba(3, 5, 10, 0.45);
-    animation: cw-fade var(--duration-slow) ease-out;
+    transition: opacity var(--duration-slow) var(--cw-ease);
 }
 
 .cw-panel {
@@ -1135,7 +1135,17 @@ html.is-world body {
     background: var(--ui-bg);
     color: var(--ui-text);
     box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
-    animation: cw-panel-in var(--duration-slow) var(--cw-ease);
+    transition: transform var(--duration-slow) var(--cw-ease), opacity var(--duration-slow) var(--cw-ease);
+}
+
+/* Transitions, so a panel closed while it still opens turns round where it is */
+@starting-style {
+    .cw-panel-backdrop { opacity: 0; }
+
+    .cw-panel {
+        opacity: 0;
+        transform: translateX(32px);
+    }
 }
 
 .cw-panel-head {
@@ -1197,33 +1207,18 @@ html.is-world body {
 }
 
 .cw-panel-root.is-closing .cw-panel-backdrop {
-    animation: cw-fade-out var(--duration-medium) ease-out forwards;
+    opacity: 0;
+    transition-duration: var(--duration-medium);
 }
 
 .cw-panel-root.is-closing .cw-panel {
-    animation: cw-panel-out var(--duration-medium) var(--cw-ease) forwards;
+    opacity: 0;
+    transform: translateX(24px);
+    transition-duration: var(--duration-medium);
 }
 
 @keyframes cw-fade {
     from { opacity: 0; }
-}
-
-@keyframes cw-fade-out {
-    to { opacity: 0; }
-}
-
-@keyframes cw-panel-in {
-    from {
-        opacity: 0;
-        transform: translateX(32px);
-    }
-}
-
-@keyframes cw-panel-out {
-    to {
-        opacity: 0;
-        transform: translateX(24px);
-    }
 }
 
 /* --------------------------------------------------------------------------
@@ -1384,11 +1379,18 @@ html.is-world body {
         width: 100%;
         height: calc(100% - var(--ui-topbar-h) - 8px);
         border-radius: 22px 22px 0 0;
-        animation-name: cw-sheet-in;
     }
 
     .cw-panel-root.is-closing .cw-panel {
-        animation-name: cw-sheet-out;
+        opacity: 1;
+        transform: translateY(100%);
+    }
+
+    @starting-style {
+        .cw-panel {
+            opacity: 1;
+            transform: translateY(100%);
+        }
     }
 
     .cw-panel-body {
@@ -1397,27 +1399,20 @@ html.is-world body {
 
 }
 
-@keyframes cw-sheet-in {
-    from {
-        transform: translateY(100%);
-    }
-}
-
-@keyframes cw-sheet-out {
-    to {
-        transform: translateY(100%);
-    }
-}
-
+/* Less motion: it fades in its place, both ways */
 @media (prefers-reduced-motion: reduce) {
     .cw-panel,
     .cw-panel-root.is-closing .cw-panel {
-        animation-name: cw-fade !important;
-        animation-duration: 200ms !important;
+        transform: none !important;
+        transition: opacity 200ms ease !important;
     }
 
-    .cw-panel-root.is-closing {
-        visibility: hidden;
+    .cw-panel-root.is-closing .cw-panel {
+        opacity: 0;
+    }
+
+    @starting-style {
+        .cw-panel { opacity: 0; }
     }
 }
 
@@ -1554,8 +1549,6 @@ html.is-world body {
 
 .cw-dock-list li {
     --tone-ink: var(--tone); /* the project's own colour, as words */
-    animation: cw-rise 320ms var(--cw-ease) both;
-    animation-delay: calc(var(--i) * var(--duration-stagger) + 60ms);
 }
 
 .cw-dock-item {
@@ -2075,7 +2068,6 @@ html.is-world body {
         transition: none !important;
     }
 
-    .cw-dock-list li,
     .cw-dock,
     .cw-dive-body {
         animation: none;

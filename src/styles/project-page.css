@@ -491,6 +491,7 @@
 }
 
 .cx-dd-toggle:hover { background: linear-gradient(90deg, transparent, var(--ui-card) 12%, var(--ui-card) 88%, transparent); }
+.cx-dd-toggle:active { background: linear-gradient(90deg, transparent, var(--ui-fill) 12%, var(--ui-fill) 88%, transparent); }
 .cx-dd-toggle .t-acc-chevron { align-self: center; }
 
 .cx-dd-num {
@@ -1013,7 +1014,7 @@
     font-family: var(--font-sans);
     text-align: left;
     cursor: pointer;
-    transition: background-color var(--press-hover-out) ease;
+    transition: scale var(--press-release) var(--press-ease), background-color var(--press-hover-out) ease;
 }
 
 .pj-pager-btn.is-next {
@@ -1023,7 +1024,13 @@
     text-align: right;
 }
 
-.pj-pager-btn:hover { background: var(--ui-card-sub); transition-duration: var(--press-hover-in); }
+.pj-pager-btn:hover { background: var(--ui-card-sub); transition-duration: var(--press-release), var(--press-hover-in); }
+.pj-pager-btn:active { scale: var(--scale-small); transition-duration: var(--press-dur), var(--press-hover-in); }
+
+@media (prefers-reduced-motion: reduce) {
+    .pj-pager-btn:active { scale: none; }
+}
+
 .pj-pager-dir { font-size: 15px; color: var(--ui-text-3); }
 .pj-pager-title { font-size: 18px; font-weight: 650; color: var(--ui-text); }
 

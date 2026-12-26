@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { useLanguage } from '../../context/LanguageContext';
 
 const CLOSE_AT = 30; // percent of the sheet's height, --sheet-threshold in motion.css
+const FLICK = 0.11; // px per ms: a pull this fast puts the sheet away, however short
+const SLIP = 10; // px: under this it was a tap, not a flick
 
 /**
  * Bottom sheet for phones (transitions-dev "Drawer / sheet"). It stays in the page while closed, so
@@ -49,27 +51,27 @@ export default function Sheet({ open, onClose, title, children }) {
   }, [open]);
 
   const onPointerDown = (e) => {
-    if (!open || e.target.closest('button')) return;
-    drag.current = { start: e.clientY, at: performance.now(), by: 0 };
+    if (!open || drag.current || e.target.closest('button')) return;
+    drag.current = { finger: e.pointerId, start: e.clientY, at: performance.now(), by: 0 };
     e.currentTarget.setPointerCapture?.(e.pointerId);
     panelRef.current.classList.add('is-dragging');
   };
   const onPointerMove = (e) => {
-    if (!drag.current) return;
+    if (drag.current?.finger !== e.pointerId) return;
     let by = e.clientY - drag.current.start;
     if (by < 0) by *= 0.2; // pulled the wrong way: it gives a little
     drag.current.by = by;
     panelRef.current.style.translate = `0 ${by}px`;
   };
-  const onPointerEnd = () => {
-    if (!drag.current) return;
+  const onPointerEnd = (e) => {
+    if (drag.current?.finger !== e.pointerId) return;
     const { by, at } = drag.current;
     const panel = panelRef.current;
     const speed = by / Math.max(1, performance.now() - at);
     drag.current = null;
     panel.classList.remove('is-dragging');
     panel.style.translate = '';
-    if (by > (panel.offsetHeight * CLOSE_AT) / 100 || speed > 0.6) closeRef.current();
+    if (by > (panel.offsetHeight * CLOSE_AT) / 100 || (by > SLIP && speed > FLICK)) closeRef.current();
   };
 
   return createPortal(

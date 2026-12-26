@@ -46,6 +46,20 @@ export default function PaddockLounge() {
     ro.observe(arena);
     return () => ro.disconnect();
   }, []);
+
+  // The game stands still while its field is outside the window
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const seen = new IntersectionObserver(([entry]) => {
+      setInView(entry.isIntersecting);
+      if (!entry.isIntersecting) {
+        keysDownRef.current.clear();
+        setIsMoving(false);
+      }
+    });
+    seen.observe(arenaRef.current);
+    return () => seen.disconnect();
+  }, []);
   const fitX = (x) => (arenaSize.w ? Math.max(30, Math.min(arenaSize.w - 30, x)) : x);
   const fitY = (y) => (arenaSize.h ? Math.max(MIN_Y, Math.min(arenaSize.h - 35, y)) : y);
 
@@ -419,6 +433,10 @@ export default function PaddockLounge() {
   // Keyboard navigation & Spacebar listener (Continuous 60fps Game Loop)
   useEffect(() => {
     const handleKeyDown = (e) => {
+      // The keys are the game's only while the focus is in it. Elsewhere they scroll the page,
+      // and Ctrl+A, Ctrl+S and the like always stay the browser's
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (!e.target.closest?.('#paddock-lounge')) return;
       // Don't intercept if user is typing in chat input
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
 
@@ -436,9 +454,8 @@ export default function PaddockLounge() {
         e.preventDefault();
         keysDownRef.current.add(key);
       } else if (e.code === 'Space' || e.key === ' ') {
-        // A focused button or link elsewhere on the page keeps its own Space key
-        const pressed = e.target.closest?.('button, a, summary, [role="button"]');
-        if (pressed && !pressed.closest('#paddock-lounge')) return;
+        // A focused button keeps its own Space key
+        if (e.target.closest('button, a, summary, [role="button"]')) return;
         e.preventDefault();
         handleSpacebarAction();
       }
@@ -467,6 +484,7 @@ export default function PaddockLounge() {
 
   // Continuous 60fps Movement Loop via requestAnimationFrame
   useEffect(() => {
+    if (!inView) return undefined;
     let animId = null;
     let lastTime = performance.now();
 
@@ -544,7 +562,7 @@ export default function PaddockLounge() {
 
     animId = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(animId);
-  }, [visitorNum]);
+  }, [visitorNum, inView]);
 
   // Submit chat message
   const handleSendChat = (e) => {
@@ -633,8 +651,8 @@ export default function PaddockLounge() {
                     'Move your 2D mini driver with the pad. In a zone, tap ● to activate its action!'
                   )
                 : t(
-                    'WASD 또는 방향키로 2D 미니 드라이버를 조작하고, 구역 이동 후 스페이스바를 눌러 액션을 실행해보세요!',
-                    'Control your 2D mini driver with WASD or Arrow keys. Move to any zone and press Spacebar to activate actions!'
+                    '경기장을 누르면 키보드로 움직일 수 있습니다. WASD 또는 방향키로 이동하고, 구역에서 스페이스바를 누르면 액션이 실행됩니다.',
+                    'Click the field to use the keyboard. Move with WASD or the arrow keys, and press Space in a zone for its action.'
                   )}
             </p>
           </div>
@@ -680,7 +698,13 @@ export default function PaddockLounge() {
             <div
               className="paddock-arena-canvas"
               ref={arenaRef}
-              title="WASD 및 방향키로 캐릭터를 조작하세요"
+              tabIndex={0}
+              role="application"
+              aria-label={t(
+                '미니게임 경기장. WASD 또는 방향키로 움직이고 스페이스바로 액션을 실행합니다.',
+                'Mini game field. Move with WASD or the arrow keys, and press Space for an action.'
+              )}
+              title={isTouch ? undefined : t('누르면 키보드로 움직일 수 있습니다', 'Click to use the keyboard')}
             >
               {/* Floor Zone 1: Pit Box (Top-Left) */}
               <div className={`paddock-zone zone-pitbox ${currentZone?.id === 'pitbox' ? 'is-active' : ''}`}>
