@@ -16,7 +16,7 @@ const SECTIONS = [
 const READ_LINE = 0.35;
 
 /** The overview's own menu. On narrow windows it is a row under the top bar, without the projects. */
-export default function OverviewMenu({ selectedId, onChooseProject, onJump }) {
+export default function OverviewMenu({ openId, onChooseProject, onJump }) {
   const { t } = useLanguage();
   const [current, setCurrent] = useState('profile');
   const navRef = useRef(null);
@@ -65,7 +65,7 @@ export default function OverviewMenu({ selectedId, onChooseProject, onJump }) {
                       type="button"
                       className="ix-btn"
                       style={{ '--c': card.color }}
-                      aria-current={current === section.id && card.id === selectedId ? 'true' : undefined}
+                      aria-current={current === section.id && card.id === openId ? 'true' : undefined}
                       onClick={() => onChooseProject(card.id)}
                     >
                       <span className="ui-dot" aria-hidden="true"></span>

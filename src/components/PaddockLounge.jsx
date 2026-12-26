@@ -436,6 +436,9 @@ export default function PaddockLounge() {
         e.preventDefault();
         keysDownRef.current.add(key);
       } else if (e.code === 'Space' || e.key === ' ') {
+        // A focused button or link elsewhere on the page keeps its own Space key
+        const pressed = e.target.closest?.('button, a, summary, [role="button"]');
+        if (pressed && !pressed.closest('#paddock-lounge')) return;
         e.preventDefault();
         handleSpacebarAction();
       }

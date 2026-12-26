@@ -19,25 +19,41 @@ export default function OverviewPage({ lastProjectId, note, onOpenProject }) {
   const wide = useMedia('(min-width: 900px)');
   // Back from a project, the list still has that one chosen
   const [selectedId, setSelectedId] = useState(() => (projectCard(lastProjectId) ? lastProjectId : DEFAULT_PROJECT_ID));
+  const [panelOpen, setPanelOpen] = useState(true); // beside the list, on wide windows
   const [sheetOpen, setSheetOpen] = useState(false);
 
-  const choose = (id) => {
+  const show = (id) => {
     setSelectedId(id);
+    setPanelOpen(true);
     if (!wide) setSheetOpen(true);
   };
 
-  // From the menu or the search the list may be off screen
-  const chooseFromAfar = (id) => {
-    choose(id);
+  // Pressing the open one again folds it
+  const toggle = (id) => {
+    if (wide && panelOpen && id === selectedId) setPanelOpen(false);
+    else show(id);
+  };
+
+  // From the search the list may be off screen
+  const showFromAfar = (id) => {
+    show(id);
     if (!wide) return;
     const top = document.getElementById('projects-overview').getBoundingClientRect().top;
     if (top < 0 || top > window.innerHeight * 0.4) jumpTo('projects-overview');
   };
 
+  // The side menu folds only what can be seen folding; otherwise it goes there first
+  const chooseInMenu = (id) => {
+    const panel = document.getElementById('project-panel')?.getBoundingClientRect();
+    const seen = panel && panel.top < window.innerHeight * 0.6 && panel.bottom > window.innerHeight * 0.3;
+    if (seen) toggle(id);
+    else showFromAfar(id);
+  };
+
   return (
     <div className={`ui-wrap ov${enter}`}>
       <div className="ov-rail">
-        <OverviewMenu selectedId={selectedId} onChooseProject={chooseFromAfar} onJump={jumpTo} />
+        <OverviewMenu openId={panelOpen ? selectedId : null} onChooseProject={chooseInMenu} onJump={jumpTo} />
       </div>
 
       <div className="ov-main">
@@ -52,12 +68,13 @@ export default function OverviewPage({ lastProjectId, note, onOpenProject }) {
           <ProjectsOverview
             selectedId={selectedId}
             wide={wide}
+            panelOpen={panelOpen}
             sheetOpen={sheetOpen}
-            onChoose={choose}
+            onChoose={toggle}
             onCloseSheet={() => setSheetOpen(false)}
             onOpenProject={onOpenProject}
           />
-          <FindBox onChoose={chooseFromAfar} />
+          <FindBox onChoose={showFromAfar} />
         </div>
 
         <HistorySection onNavigateToProject={onOpenProject} />

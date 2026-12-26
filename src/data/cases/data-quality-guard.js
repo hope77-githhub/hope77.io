@@ -1,5 +1,5 @@
 // =========================================================================
-// 2. Game Data Quality Checker (게임 데이터 품질 검증 도구)
+// 2. Data Validation Tool (데이터 검증 도구)
 //    예시는 모두 넥슨 Open API의 FC Online 매치 상세 데이터로 설명
 // =========================================================================
 const dataQualityGuard = {
@@ -9,13 +9,33 @@ const dataQualityGuard = {
   badgeTextKo: '진행 중',
   badgeTextEn: 'In Progress',
   badgeType: 'info',
-  titleKo: '게임 데이터 품질 검증 도구 — 경기 기록이 정확하게 쌓였는지 자동으로 확인',
-  titleEn: 'Game Data Quality Checker — Checking Automatically That Match Records Are Accurate',
-  tabLabelKo: '데이터 품질 검증 도구',
-  tabLabelEn: 'Data Quality Checker',
+  titleKo: '데이터 검증 도구 — 경기 기록이 정확하게 쌓였는지 자동으로 확인',
+  titleEn: 'Data Validation Tool — Checking Automatically That Match Records Are Accurate',
+  tabLabelKo: '데이터 검증 도구',
+  tabLabelEn: 'Data Validation Tool',
   oneLinerKo: '경기 기록이 빠짐없이, 형식에 맞게, 모순 없이 쌓였는지 자동 확인하는 도구입니다.',
   oneLinerEn: 'A tool that checks, instead of a person, that game match data is complete, well-formed, and free of contradictions.',
-  heroMetrics: [2, 3, 1],
+  // The three things to know first, shown under the name: what it does, then the fact behind it
+  highlights: [
+    {
+      titleKo: '녹화부터 검증까지',
+      titleEn: 'From recording to validation',
+      textKo: '경기 녹화와 데이터 검증을 한 프로그램에서 진행',
+      textEn: 'Match recording and data checks in one program'
+    },
+    {
+      titleKo: '실시간 로직 수정',
+      titleEn: 'Live logic edits',
+      textKo: '서버에 반영하면 바로 검증에 적용',
+      textEn: 'Update the server and the checks use it right away'
+    },
+    {
+      titleKo: '스키마 로직화',
+      titleEn: 'Schema turned into logic',
+      textKo: '데이터 간의 연관성을 로직으로 만들어 검증',
+      textEn: 'Links between values become logic that checks the data'
+    }
+  ],
   roleKo: '개인 프로젝트 · 설계 및 풀스택 개발',
   roleEn: 'Personal Project · Design & Full-Stack Development',
   roleItemsKo: ['개인 프로젝트', '설계', '풀스택 개발'],
@@ -48,12 +68,12 @@ const dataQualityGuard = {
       headlineEn: 'Define "what correct looks like" once as rules, let the tool do the repetitive checks, and leave judgment calls on exceptions to people.',
       pointsKo: [
         '코드 규칙: "성공 패스 ≤ 시도 패스" 같은 기준을 옮겨, 누가 돌려도 결과가 같습니다.',
-        '명세에서 읽기: 기준은 **스키마 파일**에서 읽어, 구조가 바뀌어도 툴은 그대로입니다.',
+        '스키마 로직화: **데이터 간의 연관성**을 로직으로 만들고, 기준값은 스키마 파일에서 읽습니다.',
         '목표 3가지: 반복 확인 줄이기 · 누구든 같은 판정 · 예외에 집중하기.'
       ],
       pointsEn: [
         'Checks people did in their heads, such as "pass successes can never exceed attempts", became **code rules**, so anyone gets the same answer at any time.',
-        'So the tool needs no rewrite when the data changes, the criteria are read from a **data specification (schema) file**.',
+        'The schema became logic: **links between values** are written as rules, and the expected values are read from the data specification (schema) file.',
         'Three goals: less repetitive checking, the same pass / fail verdict whoever checks, and more time for rare edge cases.'
       ]
     },
@@ -94,16 +114,16 @@ const dataQualityGuard = {
           descEn: 'Checked in order: completeness → validity → consistency → cross-record agreement, from missing values to contradictions'
         },
         {
-          nameKo: '규칙 모듈 + 스키마 참조',
-          nameEn: 'Rule modules + schema reference',
-          descKo: '영역마다 독립 규칙 모듈, 기준값은 명세에서 읽어 판정',
-          descEn: 'One independent rule module per check area, with expected values read from the spec'
+          nameKo: '스키마 로직화',
+          nameEn: 'Schema turned into logic',
+          descKo: '데이터 간의 연관성을 영역별 로직으로 만들고, 기준값은 명세에서 읽어 판정',
+          descEn: 'Links between values become one logic module per check area, with expected values read from the spec'
         },
         {
           nameKo: '시간 동기화',
           nameEn: 'Time synchronization',
-          descKo: '골 시각을 영상 시각과 맞춰, 문제 장면을 클릭 한 번으로 재생',
-          descEn: 'Aligns recorded goal times with the video so a flagged scene plays in one click'
+          descKo: '골 시각을 녹화 영상의 시각과 맞춰, 문제 장면을 바로 재생',
+          descEn: 'Aligns goal times with the recording so a flagged scene can be played right away'
         },
         {
           nameKo: '유사도 매칭',
@@ -114,23 +134,25 @@ const dataQualityGuard = {
       ]
     },
     solution: {
-      headlineKo: '불러오기부터 검사 · 장면 확인 · 판정까지 한 프로그램에서 끝냅니다.',
-      headlineEn: 'I built one program that covers everything from loading data to quality checks, scene review, and the pass / fail verdict.',
+      headlineKo: '녹화부터 검증 · 장면 확인 · 판정까지 한 프로그램에서 끝냅니다.',
+      headlineEn: 'I built one program that covers everything from recording the match to validation, scene review, and the pass / fail verdict.',
       flow: [
-        { titleKo: '매치 데이터 불러오기', titleEn: 'Load match data' },
-        { titleKo: '명세 기반 품질 검사', titleEn: 'Schema-based quality checks' },
+        { titleKo: '경기 녹화 · 데이터 불러오기', titleEn: 'Record the match, load its data' },
+        { titleKo: '스키마 로직으로 검증', titleEn: 'Validate with schema logic' },
         { titleKo: '문제 장면 · 좌표 확인', titleEn: 'Review the scene & positions' },
         { titleKo: '기존 이슈와 대조', titleEn: 'Match against known issues' },
         { titleKo: 'Pass / Fail 리포트', titleEn: 'Pass / fail report' }
       ],
       pointsKo: [
-        '클릭 한 번: 깊이 중첩된 값도 경로로 찾아, 수백 개 값을 **한 번에** 검사합니다.',
+        '녹화부터 검증까지: 경기 녹화와 데이터 검증을 **한 프로그램**에서 진행합니다.',
+        '실시간 로직 수정: 고친 로직을 **서버에 반영하면** 바로 검증에 적용됩니다.',
         '오탐 줄이기: 정상을 문제로 잡지 않도록 몰수 경기 같은 **예외까지 규칙**에 넣었습니다.',
         '피치 시각화: 슈팅 · 어시스트 좌표를 **2D / 3D 피치**에 그려 이상을 바로 봅니다.',
         '바로 실행: 설치 없이 실행되는 단일 프로그램으로 배포합니다.'
       ],
       pointsEn: [
-        'Even deeply nested values are found by path alone, so the hundreds of values in a match are checked **in one click**.',
+        'From recording to validation: recording the match and checking its data happen **in one program**.',
+        'Live logic edits: once changed logic **is on the server**, the checks use it right away.',
         'The most effort went into cutting **false alarms** (correct data flagged as wrong). Only when exceptions such as forfeits are in the rules can warnings be trusted.',
         'Shot and assist positions are drawn **on a 2D / 3D pitch**, exposing problems such as meaningless default coordinates at a glance.',
         'It ships as a single no-install executable.'
@@ -155,22 +177,6 @@ const dataQualityGuard = {
           labelEn: 'Checks applied to FC Online match data',
           noteKo: '세부 내용은 기술 상세 "검사 규칙"',
           noteEn: 'See "Quality Rules" in the deep dive below'
-        },
-        {
-          valueKo: '클릭 1번',
-          valueEn: 'One click',
-          labelKo: '한 판 수백 개 값 검사',
-          labelEn: 'Quality check of a match\'s hundreds of values',
-          noteKo: '불러오기부터 리포트까지',
-          noteEn: 'From loading data to the report'
-        },
-        {
-          valueKo: '코드 수정 0줄',
-          valueEn: '0 lines of code',
-          labelKo: '데이터 구조가 바뀔 때',
-          labelEn: 'Tool changes needed when the data changes',
-          noteKo: '명세(YAML) 파일만 갱신',
-          noteEn: 'Only the spec (YAML) file is updated'
         }
       ],
       pointsKo: [

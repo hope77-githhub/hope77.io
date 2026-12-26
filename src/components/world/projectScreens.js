@@ -418,7 +418,7 @@ function comms(g, w, h, t, { T, F, tone }) {
   );
 }
 
-// ------------------------------------------------------------------ 2. Data Quality Checker
+// ------------------------------------------------------------------ 2. Data Validation Tool
 // A match's records, checked row by row against three rules; the problems it finds light up.
 function quality(g, w, h, t, { T, F, tone }) {
   const L = 8;
@@ -540,7 +540,7 @@ function quality(g, w, h, t, { T, F, tone }) {
     g.textAlign = 'left';
   }
   g.globalAlpha = 1;
-  label(g, F, T('규칙은 데이터 명세에서 · 한 번 누르면 끝', 'Rules come from the data spec · one click'), 20, 436, SOFT, 14, 600);
+  label(g, F, T('녹화부터 검증까지 한 프로그램에서', 'From recording to validation, in one program'), 20, 436, SOFT, 14, 600);
 }
 
 // ------------------------------------------------------------------ 3. F125 Tool

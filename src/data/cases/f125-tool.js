@@ -38,6 +38,27 @@ const f125Tool = {
   },
   oneLinerKo: 'F1 게임 데이터로 무전하는 AI 레이스 엔지니어와 TV 중계 그래픽을 게임에 더하는 앱입니다.',
   oneLinerEn: 'An app that adds an AI race engineer on the radio and TV broadcast graphics to the F1 game, both driven by game data.',
+  // The three things to know first, shown under the name: what it does, then the fact behind it
+  highlights: [
+    {
+      titleKo: '상황별 팀 라디오',
+      titleEn: 'Team radio for the situation',
+      textKo: '73가지 상황을 판단해 엔지니어 목소리로 무전',
+      textEn: 'Judges 73 race situations and speaks in an engineer’s voice'
+    },
+    {
+      titleKo: 'TV 중계 그래픽',
+      titleEn: 'TV broadcast graphics',
+      textKo: '순위표와 헤일로 HUD를 게임 화면 위에 표시',
+      textEn: 'A timing tower and halo HUD drawn over the game'
+    },
+    {
+      titleKo: '랩 비교 분석',
+      titleEn: 'Lap comparison',
+      textKo: '시간을 가장 많이 잃은 코너 3곳과 이유를 표시',
+      textEn: 'Shows the three corners that cost the most time, and why'
+    }
+  ],
   roleKo: '개인 프로젝트 · 기획, 데이터 수신 · 분석 서버, 무전 시스템, 음성 파인튜닝, 대시보드 · TV 오버레이',
   roleEn: 'Personal Project · Planning, Data Server, Radio System, Voice Fine-Tuning, Dashboard & TV Overlay',
   roleItemsKo: ['개인 프로젝트', '기획', '데이터 수신 · 분석 서버', '무전 시스템', '음성 파인튜닝', '대시보드 · TV 오버레이'],

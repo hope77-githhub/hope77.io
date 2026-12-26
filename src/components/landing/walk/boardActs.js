@@ -2,7 +2,7 @@
 // the board's own things: the magnets, the ball, the marker, strips stuck on it and a laser line.
 //   linker  the proposed trait: the pass in, the heel behind his back, the runner's shot
 //   boost   BoostLab: a line-up gets its Live Boost predictions, and then the announcement tells which held
-//   record  the Data Quality Checker: a goal from a corner as it was recorded, and then a laser line that goes
+//   record  the Data Validation Tool: a goal from a corner as it was recorded, and then a laser line that goes
 //           over that record four times, once for each criterion
 // Everything on the board is a value in `scene`, and every act starts from the values as they are, so any of
 // them can be broken off at any moment by the next one or by a hand on a magnet.

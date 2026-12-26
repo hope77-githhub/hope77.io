@@ -26,7 +26,27 @@ const fcoTrait = {
   },
   oneLinerKo: '등진 채 보내는 원터치 힐패스를 살리는 신규 특성 "블라인드 링커" 기획안입니다.',
   oneLinerEn: 'I designed "Blind Linker", a new trait for back-to-goal heel and no-look one-touch passes — a winning entry in Nexon’s trait idea contest.',
-  heroMetrics: [0, 1, 3],
+  // The three things to know first, shown under the name: what it does, then the fact behind it
+  highlights: [
+    {
+      titleKo: '기존 특성 전수 조사',
+      titleEn: 'Every existing trait checked',
+      textKo: '신규 17종 중 패스 계열은 1종뿐임을 확인',
+      textEn: 'Only 1 of the 17 new traits is about passing'
+    },
+    {
+      titleKo: '사용률로 빈자리 확인',
+      titleEn: 'The gap shown by usage data',
+      textKo: 'ST, CAM 상위 5개가 모두 돌파와 마무리 특성',
+      textEn: 'The top 5 at ST and CAM are all dribbling and finishing traits'
+    },
+    {
+      titleKo: '좁은 발동 조건 설계',
+      titleEn: 'A narrow trigger',
+      textKo: '등진 채 등 뒤로 보내는 원터치 패스에만 발동',
+      textEn: 'Fires only on a one-touch pass sent behind you, back to goal'
+    }
+  ],
   roleKo: '개인 · 기획, 근거 데이터 조사, 특성 설계, 아이콘 · 발표 자료 제작',
   roleEn: 'Solo · Concept, Evidence Research, Trait Design, Icon & Deck Production',
   roleItemsKo: ['개인', '기획', '근거 데이터 조사', '특성 설계', '아이콘 · 발표 자료 제작'],

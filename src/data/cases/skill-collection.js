@@ -18,7 +18,27 @@ const skillCollection = {
   tabLabelEn: 'Skill Collection',
   oneLinerKo: '컴퓨터에 설치한 Claude 스킬을 한곳에 모아 보여 주고, 하고 싶은 일을 적으면 맞는 스킬을 찾아 주는 로컬 사이트입니다.',
   oneLinerEn: 'A local site that gathers the Claude skills installed on a computer and, when you type what you want to do, finds the skill for it.',
-  heroMetrics: [0, 1, 3],
+  // The three things to know first, shown under the name: what it does, then the fact behind it
+  highlights: [
+    {
+      titleKo: '문장으로 스킬 찾기',
+      titleEn: 'Find a skill by a sentence',
+      textKo: '하고 싶은 일을 적으면 맞는 스킬과 켜는 말을 안내',
+      textEn: 'Type what you want to do and get the skill and the words that start it'
+    },
+    {
+      titleKo: '출처별 자동 정리',
+      titleEn: 'Grouped by source',
+      textKo: '설치 기록을 읽어 스킬 74개를 저장소별로 묶음',
+      textEn: 'Reads the install records and groups 74 skills by repository'
+    },
+    {
+      titleKo: '3D 우주로 보기',
+      titleEn: 'Seen as a 3D universe',
+      textKo: '저장소는 은하, 스킬은 행성으로 표시',
+      textEn: 'Repositories are galaxies and skills are planets'
+    }
+  ],
   roleKo: '개인 프로젝트 · 기획, 스킬 읽기 · 로컬 서버, 추천 계산, 3D 화면',
   roleEn: 'Personal Project · Planning, Skill Scanner & Local Server, Matching, 3D Interface',
   roleItemsKo: ['개인 프로젝트', '기획', '스킬 읽기 · 로컬 서버', '추천 계산', '3D 화면'],

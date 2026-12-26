@@ -388,7 +388,7 @@ export default function BoardStop({ surface, still, onOpenProject, ...words }) {
         <Panel
           on={tab === 'record'}
           title={t(CHECKER.titleKo, CHECKER.titleEn)}
-          text={t('경기 한 판의 값 수백 개가 빠짐없이, 모순 없이 쌓였는지 클릭 한 번으로 확인하는 도구입니다.', 'One click checks that the hundreds of values in a match are complete and do not contradict each other.')}
+          text={t('경기 녹화부터 데이터 검증까지 진행하고, 데이터 간의 연관성을 로직으로 만들어 확인하는 도구입니다.', 'One program from recording the match to validating its data, with logic built from how the values relate.')}
           action={wrong ? t('바로잡기', 'Put it right') : t('처음부터 보기', 'From the start')}
           onAct={() => (wrong ? director.mend() : choose('record'))}
           onOpen={open}

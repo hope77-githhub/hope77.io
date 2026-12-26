@@ -5,6 +5,7 @@ import { ORDERED_CASE_STUDIES, projectColor } from '../data/projects';
 import ProjectStory, { storySteps, stepAnchor } from './ProjectStory';
 import CaseDeepDive, { sectionAnchor, sectionNum } from './CaseDeepDive';
 import AuthorshipProof from './AuthorshipProof';
+import AccPanel from './ui/AccPanel';
 import Sheet from './ui/Sheet';
 import useKeepInView from './useKeepInView';
 import useMedia from './useMedia';
@@ -12,6 +13,9 @@ import usePageEnter from './usePageEnter';
 
 // Anchors count as "current" once their top passes this line (top bar + project row)
 const SPY_OFFSET = 170;
+// How long a jump may still be scrolling to its row
+const JUMP_MS = 900;
+const NARROW = '(max-width: 1100px)'; // no room for the menu at the side
 
 // "F125 Tool — Your Own AI Race Engineer" → "F125 Tool"; the one-liner explains the rest
 const projectName = (title) => (title || '').split(' — ')[0];
@@ -52,9 +56,6 @@ function CaseHero({ project }) {
   const { t, lang } = useLanguage();
   const pick = (ko, en) => (lang === 'en' ? en || ko : ko);
 
-  // Up to three headline results (default: the first three)
-  const allMetrics = project.story?.result?.metrics || [];
-  const heroMetrics = (project.heroMetrics || [0, 1, 2]).map((idx) => allMetrics[idx]).filter(Boolean);
   const spot = project.spotlight;
   const facts = [
     [t('역할', 'Role'), pick(project.roleItemsKo, project.roleItemsEn) || [pick(project.roleKo, project.roleEn)]],
@@ -83,12 +84,12 @@ function CaseHero({ project }) {
         </p>
       )}
 
-      {heroMetrics.length > 0 && (
-        <dl className="cx-kpis" aria-label={t('핵심 결과', 'Key results')}>
-          {heroMetrics.map((metric, idx) => (
-            <div className="cx-kpi" key={idx}>
-              <dt>{pick(metric.labelKo, metric.labelEn)}</dt>
-              <dd>{pick(metric.valueKo, metric.valueEn)}</dd>
+      {project.highlights && (
+        <dl className="cx-keys" aria-label={t('핵심 내용', 'Key points')}>
+          {project.highlights.map((point) => (
+            <div key={point.titleKo}>
+              <dt>{pick(point.titleKo, point.titleEn)}</dt>
+              <dd>{pick(point.textKo, point.textEn)}</dd>
             </div>
           ))}
         </dl>
@@ -124,6 +125,7 @@ function CaseToc({ entries, activeId, onJump, onTop, inSheet = false }) {
             href={`#${entry.id}`}
             className={`cx-toc-link ${activeId === entry.id ? 'is-active' : ''}`}
             aria-current={activeId === entry.id ? 'location' : undefined}
+            aria-expanded={inSheet ? undefined : entry.open}
             onClick={(e) => {
               e.preventDefault();
               onJump(entry);
@@ -197,7 +199,7 @@ function CaseTocSheet({ entries, activeId, onJump, onTop }) {
 function CaseStudy({ project, prevProject, nextProject, onOpenProject, onNavigateToOverview, onBack, backLabel, tabTitle, tocSlot }) {
   const { t, lang } = useLanguage();
   const sections = project.sections || [];
-  const narrow = useMedia('(max-width: 1100px)');
+  const narrow = useMedia(NARROW);
   // Keyed by project, so this mounts on every switch and the new project slides in
   const enter = usePageEnter();
 
@@ -206,6 +208,7 @@ function CaseStudy({ project, prevProject, nextProject, onOpenProject, onNavigat
     () => new Set(sections.map((s, idx) => (s.highlight ? idx : null)).filter((idx) => idx !== null))
   );
   const [activeId, setActiveId] = useState(null);
+  const jumped = useRef({ id: null, until: 0 });
 
   const toggle = useCallback((idx) => {
     setOpen((prev) => {
@@ -233,7 +236,8 @@ function CaseStudy({ project, prevProject, nextProject, onOpenProject, onNavigat
       id: sectionAnchor(project.id, idx),
       num: sectionNum(section, idx),
       label: lang === 'en' ? section.titleEn : section.titleKo,
-      sectionIdx: idx
+      sectionIdx: idx,
+      open: open.has(idx)
     }))
   ];
   const entryIds = entries.map((e) => e.id).join('|');
@@ -267,23 +271,45 @@ function CaseStudy({ project, prevProject, nextProject, onOpenProject, onNavigat
     };
   }, [entryIds]);
 
+  // A row at its new height at once, so a scroll right after it lands on its final position
+  const toggleAtOnce = (el, idx) => {
+    const panel = el.querySelector('.t-acc-panel');
+    panel.style.transition = 'none';
+    flushSync(() => toggle(idx));
+    void panel.offsetHeight;
+    panel.style.transition = '';
+  };
+
   const jump = (entry) => {
     const el = document.getElementById(entry.id);
-    // open a collapsed row first, at its full height at once, so the scroll lands on its final position
-    if (entry.sectionIdx !== undefined && !open.has(entry.sectionIdx)) {
-      const panel = el.querySelector('.t-acc-panel');
-      panel.style.transition = 'none';
-      flushSync(() => toggle(entry.sectionIdx));
-      void panel.offsetHeight;
-      panel.style.transition = '';
-    }
+    if (!el) return;
+    if (entry.open === false) toggleAtOnce(el, entry.sectionIdx);
+    jumped.current = { id: entry.id, until: performance.now() + JUMP_MS };
     // No explicit behavior: the CSS decides (smooth, or instant under reduced motion)
-    if (el) el.scrollIntoView({ block: 'start' });
+    el.scrollIntoView({ block: 'start' });
+  };
+
+  // In the side menu, pressing the row that is being read folds it again
+  const jumpOrFold = (entry) => {
+    const el = document.getElementById(entry.id);
+    const arriving = jumped.current.id === entry.id && performance.now() < jumped.current.until;
+    if (!el || !entry.open || !(arriving || activeId === entry.id)) {
+      jump(entry);
+      return;
+    }
+    jumped.current.id = null;
+    if (el.getBoundingClientRect().top >= 0) {
+      toggle(entry.sectionIdx);
+      return;
+    }
+    // read from its middle: its heading has to come back into view
+    toggleAtOnce(el, entry.sectionIdx);
+    el.scrollIntoView({ block: 'start', behavior: 'instant' });
   };
 
   const toTop = () => window.scrollTo({ top: 0 });
 
-  const toc = <CaseToc entries={entries} activeId={activeId} onJump={jump} onTop={toTop} />;
+  const toc = <CaseToc entries={entries} activeId={activeId} onJump={jumpOrFold} onTop={toTop} />;
 
   return (
     <>
@@ -342,8 +368,11 @@ const BACK_TO = {
 export default function ProjectsPage({ selectedProjectId, onSelectProject, openedFrom, onBack, onNavigateToOverview }) {
   const { t, lang } = useLanguage();
   const menuRef = useRef(null);
+  const narrow = useMedia(NARROW);
   // The contents of the open project are drawn by CaseStudy, inside this menu
   const [tocSlot, setTocSlot] = useState(null);
+  // The project whose contents were folded by pressing its name again; another project starts open
+  const [foldedId, setFoldedId] = useState(null);
 
   // Active project (old ids stay valid through `aliases`)
   const currentProject =
@@ -361,6 +390,7 @@ export default function ProjectsPage({ selectedProjectId, onSelectProject, opene
   const tabTitle = (p) => pick(p.tabLabelKo || p.titleKo, p.tabLabelEn || p.titleEn);
 
   const openProject = (id) => {
+    setFoldedId(null);
     onSelectProject(id);
     // The next project is already rendered: jump to its top rather than scroll through it
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -373,18 +403,36 @@ export default function ProjectsPage({ selectedProjectId, onSelectProject, opene
           <ul className="ix-cases">
             {ORDERED_CASE_STUDIES.map((proj) => {
               const isActive = proj.id === currentProject.id;
+              const isOpen = isActive && foldedId !== proj.id;
+              const press = () => {
+                if (!isActive) openProject(proj.id);
+                else if (!narrow) setFoldedId(isOpen ? proj.id : null);
+              };
               return (
-                <li key={proj.id} style={{ '--c': projectColor(proj.id) }}>
+                <li key={proj.id} className="t-acc" data-open={isOpen} style={{ '--c': projectColor(proj.id) }}>
                   <button
                     type="button"
                     className="ix-btn"
                     aria-current={isActive ? 'page' : undefined}
-                    onClick={() => !isActive && openProject(proj.id)}
+                    aria-expanded={isActive && !narrow ? isOpen : undefined}
+                    aria-controls={isActive && !narrow ? 'case-toc' : undefined}
+                    onClick={press}
                   >
                     <span className="ui-dot" aria-hidden="true"></span>
                     {tabTitle(proj)}
+                    {isActive && (
+                      <span className="t-acc-chevron" aria-hidden="true">
+                        <svg viewBox="0 0 16 16">
+                          <path d="M4 6.25l4 3.5 4-3.5" />
+                        </svg>
+                      </span>
+                    )}
                   </button>
-                  {isActive && <div className="ix-toc" ref={setTocSlot}></div>}
+                  {isActive && (
+                    <AccPanel open={isOpen} id="case-toc">
+                      <div className="ix-toc" ref={setTocSlot}></div>
+                    </AccPanel>
+                  )}
                 </li>
               );
             })}

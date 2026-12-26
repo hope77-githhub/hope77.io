@@ -1,14 +1,12 @@
 import React from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 
-/** The short version of a project: its results, his part in it, and the way to the full page. */
+/** The short version of a project: its key points, his part in it, and the way to the full page. */
 export default function ProjectPreview({ card, onOpen }) {
   const { t, lang } = useLanguage();
   const { study } = card;
   const pick = (ko, en) => (lang === 'en' ? en || ko : ko);
 
-  const metrics = study.story?.result?.metrics || [];
-  const results = (study.heroMetrics || [0, 1, 2]).map((idx) => metrics[idx]).filter(Boolean);
   const role = pick(study.roleItemsKo, study.roleItemsEn);
   const link = study.paperUrl
     ? { href: study.paperUrl, label: t('논문 보기', 'Read the paper') }
@@ -36,12 +34,12 @@ export default function ProjectPreview({ card, onOpen }) {
         </p>
       )}
 
-      {results.length > 0 && (
-        <dl className="pv-results" aria-label={t('핵심 결과', 'Key results')}>
-          {results.map((metric) => (
-            <div key={metric.labelKo}>
-              <dt>{pick(metric.labelKo, metric.labelEn)}</dt>
-              <dd>{pick(metric.valueKo, metric.valueEn)}</dd>
+      {study.highlights && (
+        <dl className="pv-points" aria-label={t('핵심 내용', 'Key points')}>
+          {study.highlights.map((point) => (
+            <div key={point.titleKo}>
+              <dt>{pick(point.titleKo, point.titleEn)}</dt>
+              <dd>{pick(point.textKo, point.textEn)}</dd>
             </div>
           ))}
         </dl>

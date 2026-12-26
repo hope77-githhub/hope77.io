@@ -774,8 +774,17 @@ figcaption {
    Projects: a list, and the chosen one opened beside it
    -------------------------------------------------------------------------- */
 .pk-grid {
+    --pk-side: 1.02; /* the panel's share beside the list's 1, as in the columns below */
+    container-type: inline-size;
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.02fr);
+    transition: grid-template-columns var(--panel-open-dur) var(--panel-ease);
+}
+
+/* folded: the panel leaves to the right and the list takes its room */
+.pk-grid[data-open='false'] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0fr);
+    transition-duration: var(--panel-close-dur);
 }
 
 .pk-list {
@@ -820,6 +829,8 @@ figcaption {
     background: var(--ui-card);
 }
 
+.pk-grid[data-open='false'] .pk-row { border-radius: 14px; }
+
 .pk-row:focus-visible {
     outline-offset: -2px;
 }
@@ -844,13 +855,51 @@ figcaption {
     word-break: keep-all;
 }
 
+/* as wide as beside the open panel, so folding it moves no row under the pointer */
+.pk-grid[data-open] .pk-summary {
+    max-width: calc(100cqw / (1 + var(--pk-side)) - 60px);
+}
+
 .pk-panel {
+    display: grid;
+    grid-template-rows: 1fr;
     min-height: 600px;
     border-left: 4px solid var(--c);
     border-radius: 0 var(--ui-r-xl) var(--ui-r-xl) 0;
     background: var(--ui-card);
     overflow: hidden;
-    transition: border-color var(--panel-open-dur) var(--panel-ease);
+    transition:
+        border-color var(--panel-open-dur) var(--panel-ease),
+        grid-template-rows var(--panel-open-dur) var(--panel-ease),
+        min-height var(--panel-open-dur) var(--panel-ease),
+        opacity var(--panel-open-dur) var(--panel-ease),
+        visibility 0s;
+}
+
+/* a long panel gives its height back too, so the page goes on right under the list */
+.pk-grid[data-open='false'] .pk-panel {
+    grid-template-rows: 0fr;
+    min-height: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+        grid-template-rows var(--panel-close-dur) var(--panel-ease),
+        min-height var(--panel-close-dur) var(--panel-ease),
+        opacity var(--panel-close-dur) var(--panel-ease),
+        visibility 0s var(--panel-close-dur);
+}
+
+/* its content keeps its width while the panel moves */
+.pk-panel > .t-panel-slide {
+    width: calc(100cqw * var(--pk-side) / (1 + var(--pk-side)) - 4px);
+    min-height: 0;
+    overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pk-grid,
+    .pk-panel,
+    .pk-grid[data-open='false'] .pk-panel { transition: none; }
 }
 
 /* What the panel (and the sheet on phones) says about a project */
@@ -908,34 +957,28 @@ figcaption {
     color: var(--c);
 }
 
-.pv-results {
+.pv-points {
     margin: 0;
     border-top: 1px solid var(--ui-line);
 }
 
-.pv-results div {
-    display: grid;
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1fr);
-    align-items: baseline;
-    gap: 16px;
-    padding: 11px 0;
+.pv-points div {
+    padding: 11px 0 12px;
     border-bottom: 1px solid var(--ui-line);
 }
 
-.pv-results dt {
-    order: 2;
+.pv-points dt {
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 1.45;
+    color: var(--ui-text);
+}
+
+.pv-points dd {
+    margin: 2px 0 0;
     font-size: 15px;
     line-height: 1.5;
     color: var(--ui-text-2);
-}
-
-.pv-results dd {
-    order: 1;
-    margin: 0;
-    font-size: 18px;
-    font-weight: 700;
-    line-height: 1.4;
-    color: var(--ui-text);
     word-break: keep-all;
 }
 

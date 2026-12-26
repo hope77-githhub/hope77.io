@@ -21,6 +21,27 @@ const lolResearch = {
   },
   oneLinerKo: 'LoL 팀이 결정적 순간에 어떻게 대화하는지, 음성과 게임 기록으로 밝힌 연구입니다.',
   oneLinerEn: 'Research showing how LoL teams talk at decisive moments such as team fights and objectives, by aligning voice chat with game logs.',
+  // The three things to know first, shown under the name: what it does, then the fact behind it
+  highlights: [
+    {
+      titleKo: '음성과 게임 기록 정렬',
+      titleEn: 'Voice lined up with game logs',
+      textKo: '84경기의 시각을 50ms 미만 오차로 맞춤',
+      textEn: '84 matches aligned to within 50 ms'
+    },
+    {
+      titleKo: '발화 의도 자동 분류',
+      titleEn: 'Intent of every utterance',
+      textKo: '45,660개 발화를 정보 공유, 지시, 수락으로 구분',
+      textEn: '45,660 utterances sorted into informing, directing and committing'
+    },
+    {
+      titleKo: '대화 구조 변화 검증',
+      titleEn: 'How team talk changes',
+      textKo: '결정적 순간에 지시와 수락 중심으로 바뀜 (p < .001)',
+      textEn: 'At decisive moments it turns to directing and committing (p < .001)'
+    }
+  ],
   roleKo: '리드 데이터 엔지니어 (2저자 / 파이프라인 설계, 음성-로그 동기화, 통계 모델링)',
   roleEn: 'Lead Data Engineer (2nd Author / Pipeline Architecture, Audio-Log Sync, Statistical Modeling)',
   // role as a list, shown as chips; the first item is the position

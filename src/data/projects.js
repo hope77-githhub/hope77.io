@@ -10,7 +10,7 @@ import skillsCover from '../assets/images/skills/cover.webp';
  * site (overview cards, project tabs, previous / next links).
  *
  *   1. RTS (LoL) research — arXiv paper (2nd author)
- *   2. Data Quality Checker — automated data quality checks, full-stack tool
+ *   2. Data Validation Tool — from recording a match to validating its data, full-stack tool
  *   3. F125 Tool          — real-time system, shipped as a v1.0 app
  *   4. BoostLab           — 5-tab fan service, load-tested, launch-ready
  *   5. New trait proposal — own game-design idea, Nexon contest winner
@@ -39,11 +39,11 @@ const CARD_EXTRAS = {
   },
   'entry-data-quality-guard': {
     cover: { type: 'icon', icon: 'fas fa-shield-halved', tone: 'blue' },
-    statValue: '1',
-    statUnitKo: '클릭',
-    statUnitEn: 'click',
-    statLabelKo: '경기 한 판 수백 개 값의 품질 검사',
-    statLabelEn: 'to quality-check hundreds of values in one match'
+    statValue: '20+',
+    statUnitKo: '개 규칙',
+    statUnitEn: 'rules',
+    statLabelKo: '데이터 간의 연관성을 로직으로 만들어 검증',
+    statLabelEn: 'built from how the values relate, to validate match data'
   },
   'log-entry-fco-liveboost': {
     cover: { type: 'image', src: boostLabCover, fit: 'contain', tone: 'blue', small: true },

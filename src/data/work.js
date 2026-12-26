@@ -12,8 +12,8 @@ export const WORK = {
   },
   'entry-data-quality-guard': {
     words: '품질 검증 검사 오류 누락 모순 자동 확인 QA 테스트 영상 풀스택 quality validation check error missing test video full stack',
-    ko: '데이터 품질 검사',
-    en: 'Data quality checks',
+    ko: '데이터 검증',
+    en: 'Data validation',
     outKo: '누락',
     outEn: 'GAPS',
     whatKo: '빠지거나 서로 맞지 않는 값을 사람 대신 찾는 일입니다.',

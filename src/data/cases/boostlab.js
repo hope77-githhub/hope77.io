@@ -21,6 +21,27 @@ const boostlab = {
   tabLabelEn: 'BoostLab',
   oneLinerKo: 'FC온라인 챔스 카드의 라이브 부스트 예측과 구단 운영을 돕는 웹 서비스입니다.',
   oneLinerEn: 'A web service that brings Live Boost predictions for FC Online Champions League cards, plus what players need to buy, upgrade, and spend, into five tabs.',
+  // The three things to know first, shown under the name: what it does, then the fact behind it
+  highlights: [
+    {
+      titleKo: '라이브 부스트 예측',
+      titleEn: 'Live Boost predictions',
+      textKo: '다음 라운드 상승 확률과 예측 OVR을 안내',
+      textEn: 'The chance to rise and the predicted rating for the next round'
+    },
+    {
+      titleKo: '구매와 강화 판단',
+      titleEn: 'Buying and upgrading',
+      textKo: '상품 가치, 강화 시도 수, 랭커 픽을 비교',
+      textEn: 'Compares shop value, expected attempts and ranker picks'
+    },
+    {
+      titleKo: '동시 접속 대응',
+      titleEn: 'Built for many users',
+      textKo: '40명이 함께 요청해도 초당 약 500건 처리',
+      textEn: 'About 500 requests per second with 40 people at once'
+    }
+  ],
   roleKo: '개인 프로젝트 · 기획, 풀스택 개발(FastAPI · React), 여러 사람이 쓰는 서비스 설계 · 운영 준비',
   roleEn: 'Personal Project · Planning, Full-Stack Development (FastAPI · React), Multi-User Service Design & Launch Prep',
   roleItemsKo: ['개인 프로젝트', '기획', '풀스택 개발 (FastAPI · React)', '여러 사람이 쓰는 서비스 설계', '운영 준비'],

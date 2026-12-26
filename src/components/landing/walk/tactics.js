@@ -111,7 +111,7 @@ export const BOOST_ORDER = BOOST_LINES.flat();
 /** Of the whole round, substitutes and second leg included. */
 export const BOOST_ROUND = { hit: 10, of: 13 };
 
-/** The Data Quality Checker's four criteria, in the order it goes through them. */
+/** The Data Validation Tool's four criteria, in the order it goes through them. */
 export const CHECKS = ['whole', 'valid', 'match', 'agree'];
 /** A place on the pitch as the record writes it, from 0 to 1. What lies outside never rounds back to 0 or 1. */
 const unit = (v, a, b) => {

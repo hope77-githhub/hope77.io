@@ -1,5 +1,5 @@
 <svg viewBox="0 0 1008 576" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="dqg-architecture-en-title dqg-architecture-en-desc">
-<title id="dqg-architecture-en-title">Data Quality Checker — System Architecture</title>
+<title id="dqg-architecture-en-title">Data Validation Tool — System Architecture</title>
 <desc id="dqg-architecture-en-desc">The quality check runner checks FC Online match detail data and metadata against the expected values of the spec and rule modules, then sends the results through similarity matching and time sync to the quality report, pitch visualization, flagged-scene replay and quality trend tabs.</desc>
 <defs>
 <marker id="dqg-architecture-en-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#475569"/></marker>

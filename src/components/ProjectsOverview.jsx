@@ -5,25 +5,36 @@ import SectionHead from './SectionHead';
 import ProjectPreview from './overview/ProjectPreview';
 import Sheet from './ui/Sheet';
 
-/** The chosen project, beside the list. A new choice comes in with transitions-dev "Panel reveal". */
-function PreviewPanel({ card, onOpen }) {
+/**
+ * The chosen project, beside the list. A new choice comes in with transitions-dev "Panel reveal";
+ * out of a folded panel it is simply there, since the panel itself is what moves.
+ */
+function PreviewPanel({ card, open, onOpen }) {
   const { t } = useLanguage();
   const slideRef = useRef(null);
-  const shown = useRef(card.id);
+  const shown = useRef({ id: card.id, open });
 
   useLayoutEffect(() => {
-    if (shown.current === card.id) return;
-    shown.current = card.id;
+    const before = shown.current;
+    shown.current = { id: card.id, open };
+    if (before.id === card.id || !before.open) return;
     const slide = slideRef.current;
     slide.style.transition = 'none';
     slide.dataset.open = 'false';
     void slide.offsetWidth;
     slide.style.transition = '';
     slide.dataset.open = 'true';
-  }, [card.id]);
+  }, [card.id, open]);
 
   return (
-    <div className="pk-panel" id="project-panel" style={{ '--c': card.color }} role="region" aria-label={t('고른 프로젝트', 'Chosen project')}>
+    <div
+      className="pk-panel"
+      id="project-panel"
+      style={{ '--c': card.color }}
+      role="region"
+      aria-label={t('고른 프로젝트', 'Chosen project')}
+      inert={open ? undefined : ''}
+    >
       <div className="t-panel-slide" data-open="true" ref={slideRef}>
         <ProjectPreview card={card} onOpen={onOpen} />
       </div>
@@ -32,10 +43,10 @@ function PreviewPanel({ card, onOpen }) {
 }
 
 /**
- * Every project as one row. On wide windows the chosen one opens beside the list; on narrow ones
- * it comes up as a sheet.
+ * Every project as one row. On wide windows the chosen one opens beside the list, and folds when its
+ * row is pressed again; on narrow ones it comes up as a sheet.
  */
-export default function ProjectsOverview({ selectedId, wide, sheetOpen, onChoose, onCloseSheet, onOpenProject }) {
+export default function ProjectsOverview({ selectedId, wide, panelOpen, sheetOpen, onChoose, onCloseSheet, onOpenProject }) {
   const { t, lang } = useLanguage();
   const chosen = projectCard(selectedId) || PROJECT_CARDS[0];
 
@@ -43,14 +54,18 @@ export default function ProjectsOverview({ selectedId, wide, sheetOpen, onChoose
     <section className="ui-section" id="projects-overview">
       <SectionHead
         title={t('나의 프로젝트', 'My Projects')}
-        sub={t('하나를 고르면 핵심 결과와 맡은 역할을 바로 볼 수 있습니다.', 'Choose one to see its key results and my part in it.')}
+        sub={
+          wide
+            ? t('하나를 고르면 핵심 내용과 맡은 역할이 펼쳐지고, 한 번 더 누르면 접힙니다.', 'Choose one to open its key points and my part in it. Press it again to fold it.')
+            : t('하나를 고르면 핵심 내용과 맡은 역할을 바로 볼 수 있습니다.', 'Choose one to see its key points and my part in it.')
+        }
       />
 
-      <div className="pk-grid">
+      <div className="pk-grid" data-open={wide ? panelOpen : undefined}>
         <ul className="pk-list">
           {PROJECT_CARDS.map((card) => {
             const unit = lang === 'en' ? card.statUnitEn : card.statUnitKo;
-            const isChosen = wide && card.id === chosen.id;
+            const isChosen = wide && panelOpen && card.id === chosen.id;
             return (
               <li key={card.id}>
                 <button
@@ -58,6 +73,7 @@ export default function ProjectsOverview({ selectedId, wide, sheetOpen, onChoose
                   className="pk-row"
                   style={{ '--c': card.color }}
                   aria-current={isChosen ? 'true' : undefined}
+                  aria-expanded={wide ? isChosen : undefined}
                   aria-controls={wide ? 'project-panel' : undefined}
                   aria-haspopup={wide ? undefined : 'dialog'}
                   onClick={() => onChoose(card.id)}
@@ -77,7 +93,7 @@ export default function ProjectsOverview({ selectedId, wide, sheetOpen, onChoose
           })}
         </ul>
 
-        {wide && <PreviewPanel card={chosen} onOpen={onOpenProject} />}
+        {wide && <PreviewPanel card={chosen} open={panelOpen} onOpen={onOpenProject} />}
       </div>
 
       {!wide && (

@@ -13,7 +13,27 @@ const neisCounter = {
   tabLabelEn: 'NEIS Letter Counter',
   oneLinerKo: '생활기록부 글자 수를 NEIS 규격대로 세고, 엑셀 속 중복 문장을 찾아 주는 도구입니다.',
   oneLinerEn: 'A tool that counts school-record length exactly the NEIS way and finds duplicate sentences in Excel by row number.',
-  heroMetrics: [0, 1, 3],
+  // The three things to know first, shown under the name: what it does, then the fact behind it
+  highlights: [
+    {
+      titleKo: 'NEIS 규격 글자 수 계산',
+      titleEn: 'Counts the way NEIS does',
+      textKo: '길이 초과를 입력 전에 미리 확인',
+      textEn: 'Text that is too long is caught before entry'
+    },
+    {
+      titleKo: '중복 문장 찾기',
+      titleEn: 'Finds duplicate sentences',
+      textKo: '1시간 넘던 확인을 2초로 줄이고 행 번호로 표시',
+      textEn: 'Over an hour of checking down to 2 seconds, with row numbers'
+    },
+    {
+      titleKo: '서버 없는 처리',
+      titleEn: 'No server',
+      textKo: '엑셀을 보내지 않고 브라우저 안에서만 읽음',
+      textEn: 'Excel files are read inside the browser and never uploaded'
+    }
+  ],
   roleKo: '프론트엔드 개발 (바이트 계산 엔진 · SheetJS 엑셀 파서 · 중복 탐지 구현)',
   roleEn: 'Frontend development (byte engine, SheetJS Excel parser, duplicate detection)',
   roleItemsKo: ['프론트엔드 개발', '바이트 계산 엔진', 'SheetJS 엑셀 파서', '중복 탐지 구현'],
