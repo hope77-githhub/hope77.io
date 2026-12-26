@@ -1,11 +1,12 @@
-// What is said beside each project in the analysis room. What it is and its story come from the project itself,
-// in the same words as in the list and on its own page. Here is only what belongs to the thing it is shown on:
-// `label`, its name in the room's menu and on the thing, and `here`, what each step shows there or lets one do.
+// What is said in each project's room. What it is and its story come from the project itself, in the same words
+// as in the list and on its own page. Here is only what belongs to the room: `label`, the project's short name
+// for its door, `thing`, the name of what works in there, and `here`, what each step shows on it or lets one do.
 import { projectCard } from '../../../data/projects';
 import { briefSteps } from '../../../data/storySteps';
 
 const ROOM = {
   'log-entry-f1': {
+    thing: ['텔레메트리 화면', 'Telemetry screens'],
     here: [
       null,
       ['그래프를 문지르면 그 지점의 판단이 나옵니다.', 'Rub along the graph to see what is judged where.'],
@@ -13,6 +14,7 @@ const ROOM = {
     ]
   },
   'log-entry-fco-trait': {
+    thing: ['특성 전술 보드', 'Trait board'],
     here: [
       null,
       ['빨강 8, 9, 10번을 옮기면 판정이 바뀝니다.', 'Move red 8, 9 or 10 to test it.'],
@@ -20,6 +22,7 @@ const ROOM = {
     ]
   },
   'log-entry-fco-liveboost': {
+    thing: ['부스트 예측 보드', 'Prediction board'],
     here: [
       ['보드에는 16강 발표 전 리버풀의 능력치가 있습니다.', 'On the board: Liverpool before the round of 16.'],
       null,
@@ -27,6 +30,7 @@ const ROOM = {
     ]
   },
   'entry-data-quality-guard': {
+    thing: ['기록 검증 보드', 'Validation board'],
     here: [
       ['보드의 기록은 예시로 만든 코너킥 헤더 골입니다.', 'On the board: an example goal.'],
       null,
@@ -34,6 +38,7 @@ const ROOM = {
     ]
   },
   'log-entry-com-study': {
+    thing: ['음성 분석 화면', 'Voice screen'],
     label: ['Team Communication', 'Team Communication'],
     name: ['Team Communication 연구', 'Team Communication study'],
     here: [
@@ -43,6 +48,7 @@ const ROOM = {
     ]
   },
   'log-entry-neis': {
+    thing: ['바이트 계산 노트북', 'Byte counter'],
     label: ['생기부 도구', 'School record tool'],
     here: [
       ['노트북의 문장은 바로 고쳐 볼 수 있습니다.', 'You can edit the sentence on the laptop.'],
@@ -51,21 +57,24 @@ const ROOM = {
     ]
   },
   'log-entry-skill-collection': {
+    thing: ['스킬 찾기 화면', 'Skill finder'],
     here: [
       null,
       ['저장소 하나가 은하 하나입니다.', 'Each repository is a galaxy.'],
-      ['노트북에 직접 적어 보세요.', 'Try it on the laptop, in Korean.']
+      ['화면에 직접 적어 보세요.', 'Try it on the screen, in Korean.']
     ]
   }
 };
 
-/** Everything the room needs to know about a project. */
+/** Everything the hall and the room need to know about a project. */
 export const show = (id) => {
   const card = projectCard(id);
-  const { label, name, here } = ROOM[id];
+  const { label, name, thing, here } = ROOM[id];
   const title = [card.titleKo, card.titleEn];
   return {
     id,
+    card,
+    thing,
     label: label || title,
     name: name || title,
     text: [card.summaryKo, card.summaryEn],

@@ -86,7 +86,7 @@ const PACKET_MS = 90;
  * sends them, the graph with the situations judged on it, and what the engineer says on the radio. The car
  * drives by itself; rubbing along the graph (or the arrow keys on it) takes the lap back and forth.
  */
-export default function TelemetryStop({ surface, near, still, turn, ...words }) {
+export default function TelemetryStop({ surface, stop, near, still, turn, ...words }) {
   const { t } = useLanguage();
   const rangeRef = useRef(null);
   const el = useRef({});
@@ -177,7 +177,7 @@ export default function TelemetryStop({ surface, near, still, turn, ...words }) 
   };
 
   const upper = (
-    <div className="ld-surf" ref={surface('high', { stop: 1 })}>
+    <div className="ld-surf" ref={surface('high', { stop })}>
       <div className="ld-scr ld-scr--high">
         <svg className="ld-map" viewBox={`0 0 ${MAP.w} ${MAP.h}`} role="img" aria-label={t('상하이 서킷 지도. 느린 코너는 빨간색, 빠른 직선은 흰색입니다.', 'Map of the Shanghai circuit, slow corners in red and fast straights in white.')}>
           <path className="ld-map-road" d={OUTLINE} />
@@ -233,7 +233,7 @@ export default function TelemetryStop({ surface, near, still, turn, ...words }) 
   const face = (i, kind) => `ld-face ld-face--${kind}${turn === i ? ' is-on' : ''}`;
   const example = <em>{t('예시 랩', 'Example lap')}</em>;
   const lower = (
-    <div className="ld-surf" ref={surface('low', { stop: 1 })}>
+    <div className="ld-surf" ref={surface('low', { stop })}>
       <div className="ld-scr ld-scr--low">
         <div className={face(0, 'packets')} aria-hidden="true">
           <p className="ld-packet ld-packet--head">
@@ -322,7 +322,7 @@ export default function TelemetryStop({ surface, near, still, turn, ...words }) 
   );
 
   const beside = (
-    <div className="ld-surf" ref={surface('order', { stop: 1 })}>
+    <div className="ld-surf" ref={surface('order', { stop })}>
       <div className="ld-scr ld-scr--order">
         <RunningOrder {...order} />
       </div>
@@ -330,7 +330,7 @@ export default function TelemetryStop({ surface, near, still, turn, ...words }) 
   );
 
   return (
-    <Shows id="telemetry" turn={turn} {...words}>
+    <Shows turn={turn} {...words}>
       {upper}
       {lower}
       {beside}

@@ -1,7 +1,5 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../../../context/LanguageContext';
-import { STEPS, indexOf } from './stops';
-import SkillFinder from './SkillFinder';
 import Shows from './Shows';
 
 const SAMPLE = '팀 발표에서 자료 조사를 맡아 3주 동안 기사 24건을 정리함.';
@@ -76,18 +74,13 @@ function RecordTool({ step }) {
   );
 }
 
-/** The laptop shows two projects one after the other, and both work as the real ones do. */
-export default function LaptopStop({ surface, near, still, turn, ...words }) {
-  const step = turn % STEPS.length;
-  const skills = turn >= STEPS.length;
+/** The laptop in the school records' room: the tool's own arithmetic, on a sentence the visitor may change. */
+export default function LaptopStop({ surface, stop, near, still, turn, ...words }) {
   return (
-    <Shows id="laptop" turn={turn} {...words}>
-      <div className="ld-surf" ref={surface('laptop', { stop: indexOf('laptop') })}>
-        <div className={`ld-scr ld-app ld-app--record${skills ? '' : ' is-on'}`}>
-          <RecordTool step={skills ? 2 : step} />
-        </div>
-        <div className={`ld-scr ld-app ld-app--skills${skills ? ' is-on' : ''}`}>
-          <SkillFinder step={skills ? step : 0} wake={near} />
+    <Shows turn={turn} {...words}>
+      <div className="ld-surf" ref={surface('laptop', { stop })}>
+        <div className="ld-scr ld-app ld-app--record is-on">
+          <RecordTool step={turn} />
         </div>
       </div>
     </Shows>

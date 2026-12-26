@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useLanguage } from '../../../context/LanguageContext';
-import { bestCall } from '../../world/pitFilms';
+import { bestCall, warmPitStop } from '../../world/pitFilms';
 
 /** The glass in front of the garage: car #77's pit stop leads inside, or the door does at once. */
-export default function WindowStop({ here, onFocus, style, canEnterGarage, still, onWarm, onCallCar, onEnter, onOpenList }) {
+export default function WindowStop({ here, onFocus, style, canEnterGarage, still, onCallCar, onEnter, onOpenList }) {
   const { t } = useLanguage();
   const [best, setBest] = useState(null);
   // back at the glass after a pit stop: the time may be new
@@ -28,7 +28,7 @@ export default function WindowStop({ here, onFocus, style, canEnterGarage, still
         </p>
         <div className="ld-actions">
           {calls && (
-            <button type="button" className="ld-btn ld-btn--light" onPointerEnter={onWarm} onFocus={onWarm} onClick={onCallCar}>
+            <button type="button" className="ld-btn ld-btn--light" onPointerEnter={warmPitStop} onFocus={warmPitStop} onClick={onCallCar}>
               {t('#77 피트로 부르기', 'Call #77 in')}
             </button>
           )}

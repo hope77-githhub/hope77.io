@@ -54,6 +54,9 @@ export default function ProjectPreview({ card, onOpen }) {
         >
           {t('프로젝트 자세히 보기', 'Open the project')}
         </a>
+        <a className="ui-btn ui-btn--gray" href={`#/room?id=${card.id}`}>
+          {t('방에서 직접 해 보기', 'Try it in its room')}
+        </a>
         {link && (
           <a className="ui-btn ui-btn--gray" href={link.href} target="_blank" rel="noopener noreferrer">
             {link.label}

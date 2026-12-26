@@ -1,10 +1,11 @@
 /* =====================================================================
-   Home page: a walk through an analysis room at night, beside the
-   garage. The room is a film of rendered pictures; the screens and the
-   tactics board on it are live. The words stand on the dark beside each
-   thing, laid out alike at every one of them. Yellow is kept for what is
-   chosen and for keyboard focus. Sizes are the site's five (variables.css);
-   what is on the room's own screens has three of its own.
+   Home page: the hall of an apartment house at night, with a door for
+   every project, and the rooms behind the doors. Hall and rooms are
+   films of rendered pictures; the screens, the tactics boards and what
+   is written on the walls are live. The words stand beside each thing,
+   laid out alike in every room. Yellow is kept for what is chosen and
+   for keyboard focus. Sizes are the site's five (variables.css); what
+   is on the rooms' own screens has three of its own.
    ===================================================================== */
 
 /* the room by night; the screens in it and the games keep these in both versions of the site */
@@ -214,6 +215,7 @@ html.ld-page .app-container {
 }
 
 .ld-room {
+    outline: none;
     position: sticky;
     top: 0;
     height: var(--ld-h);
@@ -259,7 +261,7 @@ html.ld-page .app-container {
     pointer-events: none;
     background:
         linear-gradient(180deg, rgba(var(--ld-shade), 0.74) 0, rgba(var(--ld-shade), 0) 110px),
-        linear-gradient(0deg, rgba(var(--ld-shade), 0.86) 0, rgba(var(--ld-shade), 0.6) 44px, rgba(var(--ld-shade), 0) 104px);
+        linear-gradient(0deg, rgba(var(--ld-shade), 0.88) 0, rgba(var(--ld-shade), 0.7) 44px, rgba(var(--ld-shade), 0) 104px);
 }
 
 .ld-room-shade::before,
@@ -272,7 +274,8 @@ html.ld-page .app-container {
 }
 
 .ld-room-shade::before {
-    background: linear-gradient(90deg, rgba(var(--ld-shade), 0.93) 0, rgba(var(--ld-shade), 0.88) 26%, rgba(var(--ld-shade), 0.5) 40%, rgba(var(--ld-shade), 0) 54%);
+    --ld-lit: min(max(var(--ld-left, 50vw), var(--ld-pad) + 17.5rem), var(--ld-pad) + 33rem);
+    background: linear-gradient(90deg, rgba(var(--ld-shade), 0.94) 0, rgba(var(--ld-shade), 0.9) calc(var(--ld-lit) * 0.6), rgba(var(--ld-shade), 0.62) calc(var(--ld-lit) - 60px), rgba(var(--ld-shade), 0) calc(var(--ld-lit) + 24px));
 }
 
 /* by day the words are dark, so the light under them has to reach as far as they do, and no further */
@@ -282,13 +285,7 @@ html.ld-page .app-container {
         linear-gradient(0deg, rgba(var(--ld-shade), 0.94) 0, rgba(var(--ld-shade), 0.88) 48px, rgba(var(--ld-shade), 0) 104px);
 }
 
-/* the monitors begin further to the left than the other things do */
-.ld-room-shade.is-at-telemetry::before {
-    background: linear-gradient(90deg, rgba(var(--ld-shade), 0.93) 0, rgba(var(--ld-shade), 0.86) 24%, rgba(var(--ld-shade), 0.42) 36%, rgba(var(--ld-shade), 0) 45%);
-}
-
 [data-theme='light'] .is-wide .ld-room-shade::before {
-    --ld-lit: min(max(var(--ld-left, 50vw), var(--ld-pad) + 17.5rem), var(--ld-pad) + 33rem);
     background: linear-gradient(90deg, rgba(var(--ld-shade), 0.95) 0, rgba(var(--ld-shade), 0.93) calc(var(--ld-lit) - 110px), rgba(var(--ld-shade), 0.84) calc(var(--ld-lit) - 34px), rgba(var(--ld-shade), 0) calc(var(--ld-lit) + 10px));
 }
 
@@ -296,8 +293,15 @@ html.ld-page .app-container {
     background: linear-gradient(0deg, rgba(var(--ld-shade), 0.9) 0, rgba(var(--ld-shade), 0.62) 24%, rgba(var(--ld-shade), 0) 48%);
 }
 
-.ld-room-shade.is-at-hero::after,
-.is-wide .ld-room-shade:not(.is-at-hero):not(.is-at-none)::before,
+/* at the door of a room its things lie all around: the dark gathers in the corner the words are in */
+.is-wide .ld-room-shade.is-at-whole::before {
+    background: radial-gradient(105% 110% at 0 100%, rgba(var(--ld-shade), 0.9) 0, rgba(var(--ld-shade), 0.7) 32%, rgba(var(--ld-shade), 0) 58%);
+}
+
+/* in front of a door the words are on the bare wall, and need none */
+.ld-room-shade:is(.is-at-hero, .is-at-whole)::after,
+.is-wide .ld-room-shade:is(.is-at-whole, .is-at-main, .is-at-wall, .is-at-window)::before,
+.is-low .ld-room-shade.is-at-door::before,
 .is-tall .ld-room-shade:not(.is-at-none)::after {
     opacity: 1;
 }
@@ -305,6 +309,35 @@ html.ld-page .app-container {
 /* where the words are few, the menu still needs its dark */
 .ld-room-shade.is-at-none::after {
     opacity: 0.6;
+}
+
+/* by day a white haze over half the room would take its colours: it lies only behind the words, and is thin over the floor */
+[data-theme='light'] .is-wide .ld-room-shade.is-at-whole::before {
+    --ld-far: calc(var(--ld-pad) + min(27rem, 60vw));
+    --ld-high: calc(var(--ld-nav) + 216px);
+    background: rgba(var(--ld-shade), 0.93);
+    mask-image: linear-gradient(90deg, #000 var(--ld-far), rgba(0, 0, 0, 0.45) calc(var(--ld-far) + 44px), transparent calc(var(--ld-far) + 110px)), linear-gradient(0deg, #000 var(--ld-high), rgba(0, 0, 0, 0.45) calc(var(--ld-high) + 50px), transparent calc(var(--ld-high) + 130px));
+    mask-composite: intersect;
+}
+
+/* on a phone on its side the words are a name and two buttons */
+[data-theme='light'] .is-low .ld-room-shade.is-at-whole::before {
+    --ld-far: calc(var(--ld-pad) + 15rem);
+    --ld-high: calc(var(--ld-nav) + 92px);
+}
+
+[data-theme='light'] .is-wide .ld-room-shade.is-at-whole::after {
+    opacity: 0;
+}
+
+[data-theme='light'] .is-wide .ld-room-shade.is-at-hero::after {
+    background: linear-gradient(0deg, rgba(var(--ld-shade), 0.94) 0, rgba(var(--ld-shade), 0.86) 42%, rgba(var(--ld-shade), 0) 66%);
+}
+
+@media (min-height: 720px) {
+    [data-theme='light'] .is-wide .ld-room-shade.is-at-hero::after {
+        background: linear-gradient(0deg, rgba(var(--ld-shade), 0.6) 0, rgba(var(--ld-shade), 0.4) 26%, rgba(var(--ld-shade), 0) 48%);
+    }
 }
 
 .is-tall .ld-room-shade::after {
@@ -318,9 +351,25 @@ html.ld-page .app-container {
     background: linear-gradient(180deg, rgba(var(--ld-shade), 0) var(--ld-dawn), rgba(var(--ld-shade), 0.92) calc(var(--ld-dawn) + var(--ld-rise)), rgba(var(--ld-shade), 0.96) 100%);
 }
 
-[data-theme='light'] .is-tall .ld-room-shade.is-at-telemetry::after {
-    --ld-dawn: calc(var(--ld-floor, 54%) - 9px);
-    --ld-rise: 18px;
+/* a screen's last line and the pages of the board on the wall are close to its foot, and stay out of the haze */
+[data-theme='light'] .is-tall .ld-room-shade.is-at-main::after {
+    --ld-dawn: calc(var(--ld-floor, 54%) - 14px);
+    --ld-rise: 24px;
+}
+
+[data-theme='light'] .is-tall .ld-room-shade.is-at-wall::after {
+    --ld-dawn: calc(var(--ld-floor, 54%) - 8px);
+    --ld-rise: 26px;
+}
+
+/* at the entrance the words grow upwards with the list of doors: they bring their own light along */
+[data-theme='light'] .is-tall .ld-stop--hero .ld-words::before {
+    content: '';
+    position: absolute;
+    inset: -46px calc(var(--ld-pad) * -1) 0;
+    z-index: -1;
+    background: linear-gradient(180deg, rgba(var(--ld-shade), 0) 0, rgba(var(--ld-shade), 0.8) 50px);
+    pointer-events: none;
 }
 
 /* these words are laid out from the bottom up, and in English they reach over the car's nose */
@@ -408,37 +457,23 @@ html.ld-page .app-container {
     gap: 10px;
 }
 
-/* ---------- a project beside its thing: what it does, the three steps, the step at hand ---------- */
-
-/* several projects on one thing lie in one place and take turns, so their steps never move */
-.ld-shows {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-content: safe center;
-    gap: 0;
-}
+/* ---------- beside a thing in a room: what it is, the three steps, the step at hand ---------- */
 
 .ld-show {
-    display: flex;
-    grid-area: 1 / 1;
-    flex-direction: column;
-    justify-content: center;
     gap: 28px;
-    min-width: 0;
-    opacity: 0;
-    visibility: hidden;
-    transition: opacity 120ms ease, visibility 0s 120ms;
 }
 
-.ld-show.is-on {
-    opacity: 1;
-    visibility: visible;
-    transition: opacity 200ms ease 60ms, visibility 0s;
+.ld-show > * {
+    width: 100%;
 }
 
 .ld-show-head {
     display: grid;
     gap: 12px;
+}
+
+.ld-show .ld-actions {
+    justify-self: stretch;
 }
 
 .ld-show-foot {
@@ -585,29 +620,17 @@ html.ld-page .app-container {
     }
 }
 
-/* ---------- the whole room ---------- */
+/* ---------- the hall from its entrance: the words on the bare floor, a name over every door ---------- */
 
 .ld-stop--hero .ld-words {
+    left: 54%;
+    right: var(--ld-pad);
     top: auto;
     bottom: calc(var(--ld-nav) + 10px);
     gap: 14px;
-    width: min(27rem, 60vw);
+    width: auto;
+    max-width: 34rem;
     overflow: visible;
-}
-
-/* by day the desk's legs are dark behind dark words: the light gathers around the words, and the rest of the room stays clear */
-[data-theme='light'] .is-wide .ld-stop--hero .ld-words::before {
-    content: '';
-    position: absolute;
-    inset: 48px 130px 40px 0;
-    z-index: -1;
-    border-radius: 60px;
-    background: rgba(var(--ld-shade), 0.88);
-    box-shadow: 0 0 72px 72px rgba(var(--ld-shade), 0.88);
-}
-
-[data-theme='light'] .is-wide .ld-room-shade.is-at-hero::after {
-    background: linear-gradient(0deg, rgba(var(--ld-shade), 0.9) 0, rgba(var(--ld-shade), 0.4) 14%, rgba(var(--ld-shade), 0) 30%);
 }
 
 .ld-lede {
@@ -630,20 +653,82 @@ html.ld-page .app-container {
     flex: none;
 }
 
-.ld-pins {
+/* the names over the doors: each flies from a stem that stands on its door */
+.ld-pins,
+.ld-flags {
     opacity: 0;
-    transition: opacity 180ms ease;
-}
-
-.ld-stop--hero.is-here .ld-pins {
-    opacity: 1;
-}
-
-.ld-stop--hero:not(.is-here) .ld-pins {
     visibility: hidden;
     transition: opacity 180ms ease, visibility 0s 180ms;
 }
 
+.ld-stop.is-here :is(.ld-pins, .ld-flags) {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 180ms ease, visibility 0s;
+}
+
+.ld-flag {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 3;
+    width: 0;
+    height: 0;
+}
+
+.ld-flag i {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    background: rgba(var(--ld-line), 0.5);
+}
+
+.ld-flag button {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+}
+
+.ld-flag.is-back button {
+    left: auto;
+    right: -1px;
+}
+
+.ld-flag.is-off {
+    visibility: hidden;
+}
+
+.ld-flag button,
+.ld-pin-tag button {
+    min-height: 30px;
+    padding: 0 11px;
+    border: 0;
+    border-radius: 4px;
+    background: var(--ld-tag);
+    font: inherit;
+    font-size: var(--fs-note);
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--ld-strong);
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 160ms ease, color 160ms ease;
+}
+
+:is(.ld-flag, .ld-pin-tag, .ld-doors) button:active {
+    background: var(--ld-tag-down);
+}
+
+@media (max-height: 700px) {
+    .ld-flag button {
+        min-height: 26px;
+        padding: 0 9px;
+    }
+}
+
+/* on a thing in a room, its foot points at it */
 .ld-pin {
     position: absolute;
     left: 0;
@@ -657,52 +742,19 @@ html.ld-page .app-container {
     position: absolute;
     left: 0;
     bottom: 8px;
-    display: grid;
-    padding: 4px;
-    border-radius: 10px;
-    background: var(--ld-tag);
-    box-shadow: 0 0 0 1px rgba(var(--ld-line), 0.18), 0 8px 24px var(--ld-tag-drop);
     transform: translateX(-50%);
 }
 
-.ld-pin-tag button,
-.ld-outside button {
-    min-height: 30px;
-    padding: 0 10px;
-    border: 0;
-    border-radius: 7px;
-    background: none;
-    font: inherit;
-    font-size: var(--fs-note);
-    font-weight: 600;
-    line-height: 1.2;
-    color: var(--ld-strong);
-    text-align: left;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: background-color 160ms ease, color 160ms ease;
-}
-
-.ld-pin-tag button:focus-visible {
-    outline-offset: 0;
-}
-
-.ld-pin-tag button:active,
-.ld-outside button:active {
-    background: var(--ld-tag-down);
-}
-
-/* the tag's foot points at the thing */
 .ld-pin-tag::after {
     content: '';
     position: absolute;
     left: 50%;
     bottom: -5px;
     width: 10px;
-    height: 10px;
+    height: 5px;
     margin-left: -5px;
-    background: inherit;
-    clip-path: polygon(0 50%, 100% 50%, 50% 100%);
+    background: var(--ld-tag);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 
 .ld-pin.is-left .ld-pin-tag {
@@ -721,25 +773,85 @@ html.ld-page .app-container {
     left: calc(100% - 26px);
 }
 
+/* where the picture has no room for the names they are listed, as on the board in an entrance */
+.ld-doors {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ld-doors.is-some {
+    display: flex;
+    flex-wrap: wrap;
+}
+
+.ld-doors button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 40px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 4px;
+    background: var(--ld-tag);
+    font: inherit;
+    font-size: var(--fs-note);
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--ld-strong);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 160ms ease, color 160ms ease;
+}
+
+.ld-doors span {
+    font-weight: 400;
+    color: var(--ld-steel);
+    font-variant-numeric: tabular-nums;
+}
+
 @media (hover: hover) and (pointer: fine) {
-    .ld-pin-tag button:hover,
-    .ld-outside button:hover {
+    :is(.ld-flag, .ld-pin-tag, .ld-doors) button:hover,
+    .ld-doors button:hover span {
         background: var(--ld-solid);
         color: var(--ld-on-solid);
     }
 }
 
-/* what an upright window leaves out of the picture */
-.ld-outside {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+/* ---------- in front of a door: the words on the bare wall beside it ---------- */
+
+.is-wide:not(.is-low) .ld-stop--door .ld-words {
+    left: max(var(--ld-pad), calc(var(--ld-wall, 0px) + 34px));
+    right: auto;
+    bottom: 12%;
+    width: min(24rem, calc(var(--ld-left, 50vw) - max(var(--ld-pad), var(--ld-wall, 0px) + 34px) - 34px));
+    container-type: inline-size;
 }
 
-.ld-outside button {
-    min-height: 36px;
-    background: var(--ld-tag);
-    box-shadow: 0 0 0 1px rgba(var(--ld-line), 0.18);
+/* the piece of wall is narrow in a low window, and the longest word has to fit on it */
+.is-wide:not(.is-low) .ld-stop--door .ld-title {
+    font-size: min(var(--fs-title), 12.6cqw);
+}
+
+/* ---------- just inside: the whole room ---------- */
+
+.is-wide .ld-stop--whole .ld-words {
+    top: auto;
+    bottom: calc(var(--ld-nav) + 14px);
+    gap: 14px;
+    width: min(27rem, 60vw);
+    overflow: visible;
+}
+
+/* a long name stays on its line */
+.is-wide .ld-stop--whole .ld-title {
+    width: max-content;
+    max-width: 60vw;
 }
 
 /* ---------- what hangs in the room ---------- */
@@ -756,6 +868,7 @@ html.ld-page .app-container {
     opacity: 0;
     pointer-events: none;
     will-change: transform;
+    transition: opacity 180ms ease, visibility 180ms;
 }
 
 .ld-stop.is-here .ld-surf {
@@ -2165,6 +2278,354 @@ html.ld-page .app-container {
     opacity: 1;
 }
 
+/* ---------- the board on a room's wall: written on the rendered board, whose colour shows through ---------- */
+
+.ld-wall {
+    --s-small: clamp(12px, 1.95cqw, 21px);
+    --s-text: clamp(13px, 2.3cqw, 25px);
+    --s-large: clamp(15px, 2.9cqw, 32px);
+    --w-line: rgba(255, 255, 255, 0.24);
+    --w-soft: #dbe2ee;
+    background: rgba(8, 11, 18, 0.34);
+    color: #fff;
+    word-break: keep-all;
+}
+
+/* upright, the writing takes only a part of the board: at night it needs no ground of its own */
+[data-theme='dark'] .is-tall .ld-wall {
+    background: none;
+}
+
+.ld-wall :is(h3, p, ol, dl, dd, figure) {
+    margin: 0;
+    padding: 0;
+}
+
+.ld-wall ol {
+    list-style: none;
+}
+
+.ld-wall .ld-face {
+    display: flex;
+    flex-direction: column;
+    gap: 3cqh;
+    padding: 5.5cqh calc(4.6cqw + var(--ld-cut, 0px)) 5.5cqh 4.6cqw;
+}
+
+.ld-wall h3 {
+    font-size: var(--s-large);
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+}
+
+.ld-wall button {
+    border: 0;
+    background: none;
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+}
+
+.ld-wall button:focus-visible {
+    outline: 2px solid var(--ld-yellow);
+    outline-offset: 2px;
+}
+
+/* the turns it took, along a line */
+.ld-path {
+    flex: 1;
+    min-height: 0;
+}
+
+.ld-path li {
+    position: relative;
+    padding: 0 0 4.4cqh 3.6cqw;
+}
+
+.ld-path li::before {
+    content: '';
+    position: absolute;
+    left: 0.62cqw;
+    top: 0.72em;
+    bottom: -0.72em;
+    width: 1px;
+    background: var(--w-line);
+}
+
+.ld-path li:last-child::before {
+    display: none;
+}
+
+.ld-path li::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: calc(var(--s-text) * 0.7 - 0.62cqw);
+    width: 1.3cqw;
+    height: 1.3cqw;
+    border-radius: 50%;
+    background: #c3ccdb;
+}
+
+.ld-path .is-open::after {
+    background: var(--ld-yellow);
+}
+
+.ld-path button {
+    display: block;
+    width: 100%;
+    padding: 0;
+    font-size: var(--s-text);
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: -0.015em;
+    text-align: left;
+    color: var(--w-soft);
+    transition: color 160ms ease;
+}
+
+.ld-path .is-open button {
+    color: #fff;
+}
+
+.ld-path p {
+    display: none;
+    padding-top: 0.8cqh;
+    font-size: var(--s-small);
+    line-height: 1.6;
+    color: var(--w-soft);
+    text-wrap: pretty;
+}
+
+.ld-path .is-open p {
+    display: block;
+}
+
+.ld-path strong {
+    font-weight: 700;
+    color: #fff;
+}
+
+/* what the work goes through, one after the other */
+.ld-flow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.6cqh 0;
+}
+
+.ld-flow li {
+    display: flex;
+    align-items: center;
+    font-size: var(--s-small);
+    font-weight: 600;
+    line-height: 1.35;
+    color: #fff;
+}
+
+.ld-flow li:not(:last-child)::after {
+    content: '';
+    width: 2.4cqw;
+    height: 1px;
+    margin: 0 1cqw;
+    background: rgba(255, 255, 255, 0.6);
+}
+
+.ld-does,
+.ld-counts {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+}
+
+.ld-does > div,
+.ld-counts > div {
+    display: grid;
+    flex: 1;
+    grid-template-columns: 34% 1fr;
+    align-items: center;
+    gap: 0 3cqw;
+    border-top: 1px solid var(--w-line);
+}
+
+.ld-does dt,
+.ld-counts b {
+    font-size: var(--s-text);
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: -0.015em;
+    color: #fff;
+}
+
+.ld-does dd,
+.ld-counts :is(dt, span) {
+    font-size: var(--s-small);
+    line-height: 1.5;
+    color: var(--w-soft);
+}
+
+.ld-counts > div {
+    grid-template-columns: 44% 1fr;
+}
+
+.ld-counts b,
+.ld-counts span {
+    display: block;
+}
+
+/* a picture pinned to it */
+.ld-photo {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2cqh;
+    min-height: 0;
+}
+
+.ld-photo button {
+    flex: 1;
+    min-height: 0;
+    padding: 0;
+}
+
+.ld-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.ld-photo figcaption {
+    font-size: var(--s-text);
+    font-weight: 700;
+    line-height: 1.35;
+    text-align: center;
+}
+
+.ld-pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2cqw;
+    font-size: var(--s-small);
+    color: var(--w-soft);
+    font-variant-numeric: tabular-nums;
+}
+
+.ld-pager button {
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.12);
+    font-weight: 600;
+    color: #fff;
+    transition: background-color 160ms ease, opacity 160ms ease;
+}
+
+.ld-pager button:disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+/* with the lines all in sight there is nothing to page through */
+.ld-face--path .ld-pager {
+    display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .ld-path button:hover {
+        color: #fff;
+    }
+
+    .ld-pager button:not(:disabled):hover {
+        background: rgba(255, 255, 255, 0.24);
+    }
+}
+
+/* a small board has room for one turn at a time */
+@container (max-width: 560px) {
+    .ld-path li {
+        display: none;
+        padding: 0;
+    }
+
+    .ld-path li::before,
+    .ld-path li::after {
+        display: none;
+    }
+
+    .ld-path .is-at {
+        display: grid;
+        align-content: center;
+        gap: 6px;
+        height: 100%;
+    }
+
+    .ld-path .is-at p {
+        display: block;
+    }
+
+    .ld-path .is-at button {
+        font-size: 17px;
+        line-height: 1.35;
+        pointer-events: none;
+    }
+
+    .ld-path p {
+        padding: 0;
+        font-size: 14px;
+        line-height: 1.55;
+    }
+
+    .ld-face--path .ld-pager {
+        display: flex;
+    }
+
+    .ld-pager button {
+        min-height: 32px;
+    }
+
+    .ld-does > div {
+        grid-template-columns: 1fr;
+        align-content: center;
+    }
+
+    .ld-wall .ld-face {
+        gap: 8px;
+        padding: 12px 16px;
+    }
+
+    .ld-flow {
+        gap: 2px 0;
+    }
+}
+
+/* on the lowest windows the three things it does need the whole board; how it runs is on the project's page */
+@container (max-width: 380px) {
+    .is-low .ld-flow {
+        display: none;
+    }
+}
+
+/* on the smallest phones the English lines take the room of the third point */
+@container (max-width: 300px) {
+    .is-tall .ld-flow:lang(en) {
+        display: none;
+    }
+}
+
+/* the narrowest of all keep the points and the figures, without what is said about them on the project's page */
+@container (max-width: 260px) {
+    .is-tall .ld-flow,
+    .is-tall .ld-counts span {
+        display: none;
+    }
+
+    .is-tall .ld-counts > div {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+}
+
 /* ---------- low windows ---------- */
 
 @media (max-height: 760px) {
@@ -2199,9 +2660,20 @@ html.ld-page .app-container {
     grid-column: 1 / -1;
 }
 
+.is-tall .ld-stop--main .ld-actions,
+.is-low .ld-stop--main .ld-actions {
+    grid-area: 1 / 2;
+    justify-self: end;
+    width: auto;
+}
+
+.is-tall .ld-stop--wall .ld-actions,
+.is-low .ld-stop--wall .ld-actions {
+    grid-column: 1 / -1;
+}
+
 .is-tall .ld-show .ld-btn,
 .is-low .ld-show .ld-btn {
-    grid-area: 1 / 2;
     min-height: 40px;
     padding: 0 16px;
 }
@@ -2243,23 +2715,36 @@ html.ld-page .app-container {
     min-height: 40px;
 }
 
-/* the words stay under the tactics board */
+/* the hall's floor is low here: who lives behind which door comes first */
 .is-low .ld-stop--hero .ld-words {
+    left: 42%;
+    right: var(--ld-pad);
     top: auto;
-    bottom: var(--ld-nav);
-    gap: 6px;
-    width: min(27rem, 60vw);
+    bottom: calc(var(--ld-nav) - 2px);
+    gap: 7px;
+    width: auto;
 }
 
-.is-low .ld-stop--hero :is(.ld-text, .ld-note),
+.is-low .ld-lede {
+    font-size: 15px;
+}
+
+.is-low .ld-stop--hero :is(.ld-text, .ld-enter),
+.is-low .ld-stop--whole .ld-text,
 .is-low .ld-stop--window .ld-note {
     display: none;
 }
 
-[data-theme='light'] .is-low .ld-stop--hero .ld-words::before {
-    inset: 22px 70px 14px 0;
-    border-radius: 24px;
-    box-shadow: 0 0 28px 28px rgba(var(--ld-shade), 0.88);
+.is-low .ld-doors button {
+    gap: 6px;
+    min-height: 27px;
+    padding: 0 8px;
+    font-size: 12px;
+}
+
+.is-low .ld-stop--whole .ld-words {
+    top: auto;
+    bottom: calc(var(--ld-nav) + 4px);
 }
 
 /* the monitors reach down to the menu */
@@ -2267,6 +2752,35 @@ html.ld-page .app-container {
     background:
         linear-gradient(180deg, rgba(var(--ld-shade), 0.74) 0, rgba(var(--ld-shade), 0) 80px),
         linear-gradient(0deg, rgba(var(--ld-shade), 0.98) 0, rgba(var(--ld-shade), 0.97) 34px, rgba(var(--ld-shade), 0) 52px);
+}
+
+/* in a room the menu is short, and the thing beside it reaches down to the window's edge */
+.is-low:not(.is-in-hall) .ld-room-shade {
+    background:
+        linear-gradient(180deg, rgba(var(--ld-shade), 0.74) 0, rgba(var(--ld-shade), 0) 80px),
+        linear-gradient(90deg, rgba(var(--ld-shade), 0.94) 30%, rgba(var(--ld-shade), 0) 46%) 0 100% / 100% 48px no-repeat;
+}
+
+[data-theme='light'] .is-low:not(.is-in-hall) .ld-room-shade.is-at-whole {
+    background:
+        linear-gradient(180deg, rgba(var(--ld-shade), 0.74) 0, rgba(var(--ld-shade), 0) 80px),
+        linear-gradient(90deg, rgba(var(--ld-shade), 0.94) 54%, rgba(var(--ld-shade), 0) 74%) 0 100% / 100% 48px no-repeat;
+}
+
+.is-low:not(.is-in-hall) .ld-menu {
+    right: auto;
+    gap: 0;
+    padding-right: 0;
+    background: none;
+}
+
+/* set close: the board begins right behind it */
+.is-low:not(.is-in-hall) .ld-menu button {
+    padding: 0 8px;
+}
+
+.is-low:not(.is-in-hall) .ld-menu button:first-child {
+    padding-left: 12px;
 }
 
 /* the menu below has the same names in full size */
@@ -2302,10 +2816,26 @@ html.ld-page .app-container {
     width: auto;
 }
 
-.is-tall .ld-stop--hero .ld-words,
-.is-tall .ld-stop--window .ld-words {
+/* the board has a ledge for the chalk */
+.is-tall .ld-stop--wall .ld-words {
+    top: calc(var(--ld-floor, 60%) + 20px);
+}
+
+.is-tall .ld-stop:is(.ld-stop--hero, .ld-stop--window) .ld-words {
+    max-width: none;
     top: auto;
     bottom: calc(var(--ld-nav) + 8px);
+}
+
+@media (max-height: 660px) {
+    .is-tall .ld-stop--main .ld-words {
+        gap: 6px;
+    }
+}
+
+/* a title and its button share a line on the smallest phones too */
+.is-tall :is(.ld-stop--main, .ld-stop--wall) .ld-title {
+    font-size: min(var(--fs-title), 5.3vw);
 }
 
 .is-tall .ld-actions {
@@ -2389,16 +2919,10 @@ html.ld-page .app-container {
     mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent 100%);
 }
 
-/* a phone on its side with its address bar in view: the board's three names side by side, under the top bar */
-@media (max-height: 370px) {
-    .is-low .ld-pin--board .ld-pin-tag {
-        grid-auto-flow: column;
-        transform: translateX(-44%);
-    }
-
-    .is-low .ld-pin--board .ld-pin-tag::after {
-        left: 44%;
-    }
+/* four names always fit */
+.is-low:not(.is-in-hall) .ld-menu {
+    -webkit-mask-image: none;
+    mask-image: none;
 }
 
 /* a phone with its address bar in view: the name, the steps and the step at hand come first */
@@ -2435,8 +2959,17 @@ html.ld-page .app-container {
     }
 
     [data-theme='light'] .is-tall .ld-room-shade.ld-room-shade:not(.is-at-window)::after {
-        --ld-dawn: calc(100% - 196px);
+        --ld-dawn: calc(100% - 222px);
         --ld-rise: 30px;
+    }
+
+    /* the board above says it, and the ways on have to be in sight */
+    .is-tall .ld-stop--wall .ld-says {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
     }
 
     .is-tall .ld-keys {
@@ -2444,7 +2977,7 @@ html.ld-page .app-container {
     }
 
     /* the menu right below has these names too */
-    .is-tall .ld-stop--hero :is(.ld-text, .ld-outside) {
+    .is-tall .ld-stop--hero .ld-text {
         display: none;
     }
 
@@ -2454,7 +2987,11 @@ html.ld-page .app-container {
     }
 
     .is-tall .ld-stop--hero .ld-enter {
-        justify-content: flex-start;
+        display: none;
+    }
+
+    .is-tall .ld-doors button {
+        min-height: 30px;
     }
 }
 
@@ -2483,6 +3020,68 @@ html.ld-page .app-container {
 
 .ld-walk.is-leaving .ld-veil {
     opacity: 1;
+}
+
+/* from one room to the next there is nothing to show until its pictures are here; at a door the doorway stays */
+.ld-walk.is-waiting.is-dark .ld-veil {
+    opacity: 1;
+}
+
+.ld-walk.is-waiting.is-door .ld-room-film {
+    opacity: 1;
+}
+
+/* only where it takes longer than a moment */
+.ld-wait {
+    position: absolute;
+    left: 50%;
+    bottom: calc(var(--ld-nav) + 22px);
+    z-index: 6;
+    margin: 0;
+    padding: 9px 16px;
+    border-radius: 20px;
+    background: rgba(7, 10, 18, 0.82);
+    font-size: var(--fs-note);
+    font-weight: 600;
+    color: #fff;
+    transform: translateX(-50%);
+    animation: ld-wait 200ms ease 600ms backwards;
+}
+
+/* the pictures did not come: the words are all there, and they can be asked for again */
+.ld-wait.is-failed {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: max-content;
+    max-width: calc(100vw - 2 * var(--ld-pad));
+    bottom: auto;
+    top: calc(var(--ui-topbar-h) + 12px);
+    padding: 6px 6px 6px 16px;
+    animation: none;
+}
+
+.ld-wait button {
+    flex: none;
+    min-height: 36px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 18px;
+    background: #fff;
+    font: inherit;
+    color: #0b1220;
+    cursor: pointer;
+    transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+.ld-wait button:active {
+    transform: scale(0.97);
+}
+
+@keyframes ld-wait {
+    from {
+        opacity: 0;
+    }
 }
 
 /* ---------- into a project: the thing comes up to the visitor, and the page opens where it was ---------- */

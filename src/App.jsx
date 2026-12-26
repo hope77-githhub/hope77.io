@@ -11,8 +11,9 @@ import { markFirstRenderDone, setPageDirection } from './components/usePageEnter
 import { keepPlace, takePlace } from './utils/keepPlace';
 import './styles/style.css';
 
-// '#/' (or no hash) = the analysis room, '#/overview' = the 3D garage behind its window, '#/list' = the list of
-// projects with the career, '#/projects?id=<project id>'
+// '#/' (or no hash) = the hall with a door for every project, '#/room?id=<project id>' = the room behind one of
+// them, '#/overview' = the 3D garage at the end of the hall, '#/list' = the list of projects with the career,
+// '#/projects?id=<project id>' = a project's own page
 const readHash = () => {
   const hash = typeof window !== 'undefined' ? window.location.hash : '';
   const [path, query] = hash.split('?');
@@ -22,16 +23,24 @@ const readHash = () => {
       ? 'list'
       : path.startsWith('#/overview')
         ? 'overview'
-        : 'home';
+        : path.startsWith('#/room')
+          ? 'room'
+          : 'home';
   const id = query ? new URLSearchParams(query).get('id') : null;
+  // there is no such room: the hall has the doors of those there are
+  if (page === 'room' && !PROJECT_ORDER.includes(id)) return { page: 'home', id: null };
   return { page, id };
 };
 
 // How deep a page lies: a deeper one slides in from the right, a shallower one from the left
-const DEPTH = { home: 0, overview: 1, list: 1, projects: 2 };
+const DEPTH = { home: 0, room: 0, overview: 1, list: 1, projects: 2 };
 const orderOf = (id) => PROJECT_ORDER.indexOf(id);
 
 const HASH_OF = { home: '#/', overview: '#/overview', list: '#/list' };
+/** The hall and the rooms are one walk: going from one to another is no change of page. */
+const isWalk = (page) => page === 'home' || page === 'room';
+/** Whether the address is still that of the walk: it is the first to change when another page is asked for. */
+const isOnWalk = () => isWalk(readHash().page);
 
 export default function App() {
   const [hasWebGL] = useState(() => canUseWebGL());
@@ -46,6 +55,7 @@ export default function App() {
 
   // Back on the home page from a project, the reader stands where the project was opened from
   const [resumeHome, setResumeHome] = useState(false);
+
   // The page a project was opened from, for the way back at its top
   const [openedFrom, setOpenedFrom] = useState(null);
 
@@ -57,9 +67,16 @@ export default function App() {
     const handleHashChange = () => {
       const { page, id } = readHash();
       const { page: was, projectId } = latest.current;
+      // the page went there itself, and only the address has followed
+      if (page === was && (!id || id === projectId)) return;
+      if (isWalk(page) && isWalk(was)) {
+        setCurrentPage(page);
+        if (id) setSelectedProjectId(id);
+        return;
+      }
       if (page === was) {
         // from one project to another
-        if (page !== 'projects' || !id || id === projectId) return;
+        if (page !== 'projects') return;
         setPageDirection(orderOf(id) - orderOf(projectId));
         setSelectedProjectId(id);
         window.scrollTo({ top: 0, behavior: 'instant' });
@@ -68,7 +85,7 @@ export default function App() {
       setPageDirection(DEPTH[page] - DEPTH[was]);
       setCallCar(false);
       setBackFrom(latest.current.page === 'projects' ? latest.current.projectId : null);
-      setResumeHome(latest.current.page !== 'home' && page === 'home');
+      setResumeHome(isWalk(page));
       setCurrentPage(page);
       if (id) setSelectedProjectId(id);
     };
@@ -95,11 +112,15 @@ export default function App() {
     setBackFrom(currentPage === 'projects' ? selectedProjectId : null);
     setCurrentPage(page);
     if (projectId) setSelectedProjectId(projectId);
-    if (page === 'projects') {
-      window.location.hash = `#/projects?id=${projectId || selectedProjectId}`;
+    if (page === 'projects' || page === 'room') {
+      window.location.hash = `#/${page}?id=${projectId || selectedProjectId}`;
+      // into a room straight from the hall: then the way out is the browser's way back
+      if (page === 'room' && currentPage === 'home') window.history.replaceState({ fromHall: true }, '');
     } else {
       window.location.hash = HASH_OF[page] || '#/';
     }
+    // from the hall into a room and back the walk finds its own place
+    if (isWalk(page) && isWalk(currentPage) && !(page === 'home' && currentPage === 'home')) return;
     // The new page is already rendered, so jump straight to its top instead of
     // smooth-scrolling through it ('instant' overrides html { scroll-behavior: smooth }).
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -108,17 +129,19 @@ export default function App() {
   // without WebGL there is no garage: its address shows the list
   const showGarage = currentPage === 'overview' && hasWebGL;
   const showList = currentPage === 'list' || (currentPage === 'overview' && !hasWebGL);
-  const isHome = currentPage === 'home';
+  const isHome = isWalk(currentPage);
   const openProject = (projectId) => navigateTo('projects', projectId);
+  const enterRoom = (projectId) => navigateTo('room', projectId);
 
   return (
     <LanguageProvider>
-      {/* two places: the room, with the garage behind its window, and the list, with the project pages */}
+      {/* two places: the hall, with the rooms and the garage at its end, and the list, with the project pages */}
       <TopAppBar currentPage={isHome || showGarage ? 'home' : 'list'} onNavigate={navigateTo} variant={showGarage || isHome ? 'world' : 'default'} />
 
       <main className="app-container">
         {isHome && (
           <Landing
+            room={currentPage === 'room' ? selectedProjectId : null}
             canEnterGarage={hasWebGL}
             resume={resumeHome}
             onEnterGarage={() => navigateTo('overview')}
@@ -128,6 +151,9 @@ export default function App() {
             }}
             onOpenProject={openProject}
             onOpenList={() => navigateTo('list')}
+            onEnterRoom={enterRoom}
+            isHere={isOnWalk}
+            onLeaveRoom={() => (window.history.state?.fromHall ? window.history.back() : navigateTo('home'))}
           />
         )}
 

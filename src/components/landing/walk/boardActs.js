@@ -37,17 +37,18 @@ function moveOf(start) {
 /**
  * @param {object} opts
  * @param {boolean} opts.still        nothing travels: an act goes straight to its end
+ * @param {string} opts.tab           the project whose board this is
  * @param {() => void} opts.onFrame   the scene has changed
  */
-export function createDirector({ still, onFrame }) {
+export function createDirector({ still, tab: own, onFrame }) {
   const scene = {
-    tab: 'linker',
-    step: 1,
-    at: SETS.linker(),
+    tab: own,
+    step: 0,
+    at: SETS[own](),
     pop: null, // the magnet that is being pointed out
     // the trait
     survey: 0, // how many of its two notes are up
-    draw: { ...DRAWN, shot: 0 }, // how much of each line stands on the board
+    draw: { ...BLANK }, // how much of each line stands on the board
     judged: false, // the strips with the conditions
     fired: false,
     shot: false,
@@ -66,9 +67,9 @@ export function createDirector({ still, onFrame }) {
     passed: false
   };
   let act = null;
-  let base = SETS.linker(); // where this project's magnets stand, as the set has them or as a hand left them
+  let base = SETS[own](); // where this project's magnets stand, as the set has them or as a hand left them
   let home = null; // where the running act leaves the magnets
-  let idle = true; // nobody is at the board: it hangs there as the room's first picture has it
+  let idle = true; // nobody is at the board: everyone stands in his place, and nothing is said yet
   let held = null; // the magnet in the visitor's hand
 
   // ------------------------------------------------------------------ the tools of every act
@@ -295,10 +296,10 @@ export function createDirector({ still, onFrame }) {
       if (idle) return;
       idle = true;
       begin((line, moving) => {
-        Object.assign(scene, { tab: 'linker', step: 1 });
-        base = SETS.linker();
-        marks.linker(1);
-        scene.judged = false;
+        Object.assign(scene, { step: 0, survey: 0, judged: false, fired: false, shot: false, play: null, plan: null });
+        Object.assign(scene, { rated: 0, tagged: 0, told: 0, goal: false, checked: 0, verdict: false, passed: false, lit: false });
+        Object.assign(scene.draw, BLANK);
+        base = SETS[own]();
         home = base;
         slide(line, home, { moving });
       });

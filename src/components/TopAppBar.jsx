@@ -5,7 +5,7 @@ import Seg from './ui/Seg';
 import avatar from '../assets/images/profile/jahoon-jang-avatar.jpeg';
 
 const PAGES = [
-  { key: 'home', ko: '분석실', en: 'The room' },
+  { key: 'home', ko: '복도', en: 'Hallway' },
   { key: 'list', ko: '프로젝트 목록', en: 'Project list' }
 ];
 

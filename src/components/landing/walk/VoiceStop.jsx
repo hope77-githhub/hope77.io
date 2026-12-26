@@ -1,6 +1,5 @@
 import React from 'react';
 import { useLanguage } from '../../../context/LanguageContext';
-import { indexOf } from './stops';
 import Shows from './Shows';
 
 const KINDS = {
@@ -40,12 +39,12 @@ const VOICES = PLAYERS.map((_, k) =>
 );
 
 /** The voice desk's monitor: five voices over the game's log, the lines sorted by kind, and what the study found. */
-export default function VoiceStop({ surface, near, still, turn, ...words }) {
+export default function VoiceStop({ surface, stop, near, still, turn, ...words }) {
   const { t } = useLanguage();
   const face = (i, kind) => `ld-face ld-face--${kind}${turn === i ? ' is-on' : ''}`;
   return (
-    <Shows id="voice" turn={turn} {...words}>
-      <div className="ld-surf" ref={surface('voice', { stop: indexOf('voice') })}>
+    <Shows turn={turn} {...words}>
+      <div className="ld-surf" ref={surface('voice', { stop })}>
         <div className="ld-scr ld-scr--voice">
           <div className={face(0, 'voices')} role="img" aria-label={t('예시 화면. 선수 다섯 명의 음성과 게임 기록이 한 시간축에 놓여 있습니다.', 'Example: five players’ voices and the game log on one time line.')}>
             {PLAYERS.map((p, k) => (

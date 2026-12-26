@@ -1,80 +1,94 @@
-import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useTheme, useThemeGate } from '../../../context/ThemeContext';
-import { PROFILE } from '../../../data/profileData';
-import { warmPitStop } from '../../world/pitFilms';
 import { LOW, createWalk, shapeOf } from './walkEngine';
-import { LAST, LENGTH, STEPS, STOPS, indexOf, screensTo, standAt, turnOf } from './stops';
-import { show } from './showTexts';
-import HeroStop from './HeroStop';
-import TelemetryStop from './TelemetryStop';
-import BoardStop from './BoardStop';
-import VoiceStop from './VoiceStop';
-import LaptopStop from './LaptopStop';
-import WindowStop from './WindowStop';
-import roomWide from '../../../assets/images/landing/room-wide.webp';
-import roomTall from '../../../assets/images/landing/room-tall.webp';
-import roomWideDay from '../../../assets/images/landing/room-wide-day.webp';
-import roomTallDay from '../../../assets/images/landing/room-tall-day.webp';
+import { HALL } from './tours';
 
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
 /** The scrolling has to rest this long before the walk carries on by itself, and this long once a finger lets go. */
 const REST_MS = 80;
 const LIFT_MS = 34;
-/** The room's way into the dark, and the way into a screen (they match .ld-veil and .is-entering). */
+/** The way into the dark, and the way into a thing (they match .ld-veil and .is-in). */
 const LEAVE_MS = 260;
 const ENTER_MS = 340;
-/** What the visitor can press in the first picture, and where it leads. */
-const LEADS_TO = { low: 'telemetry', high: 'telemetry', order: 'telemetry', board: 'board', voice: 'voice', laptop: 'laptop' };
-
-/** The room's menu: the whole of it, every project by name, the garage, and the way to write. */
-const MENU = [
-  ...STOPS.flatMap((s, i) => (s.shows ? s.shows.map((id, k) => ({ key: id, stop: i, turn: k * STEPS.length, name: show(id).label })) : [{ key: s.id, stop: i, turn: 0, name: [s.ko, s.en] }])),
-  { key: 'lead', stop: LAST + 1, turn: 0, name: ['연락', 'Contact'] }
-];
+/** How long it takes to walk in at a door, in seconds. */
+const WALK_IN = 1.9;
+/** The hall is fetched this long after a room that was entered straight from outside is there. */
+const HALL_MS = 2500;
 
 /**
- * The home page's walk: one room beside the garage, at night in the black version of the site and by day in
- * the white one. There is one control for all of it, the scrolling. It walks the camera up to a thing, takes
- * the projects on that thing from what was in the way to how it was worked out to the result, and walks on;
- * going back shows the whole room again. The last stop is the glass in front of the garage, where the visitor calls car #77 in for its pit
- * stop, which leads inside. Opening a project goes on into the thing it is on.
+ * A walk through the hall or through one of its rooms (see tours.js). There is one control for all of it, the
+ * scrolling: it walks the camera from one place to the next, and at a place it goes through what there is to tell.
  *
- * The room is a film of rendered pictures (see walkEngine). What is on its screens and on the board is
- * live, and stays where it hangs while the camera moves.
+ * What is seen is a film of rendered pictures (see walkEngine). What is on the screens, the boards and the
+ * walls is live, and stays where it hangs while the camera moves. When `tour` changes the walk stays: the
+ * film of the hall goes over into that of the room behind the door.
  *
- * `startAt` and `onPlace` are how far down the walk the visitor is, in screens.
+ * `startAt` and `onPlace` are how far down the tour the visitor is, in screens. With `walkIn` he is at the
+ * door, and goes in. `onBack` is called when he comes back to the first place of a tour that has one before it.
+ * `menu` says where the buttons below lead: to a step of a stop, or out of here (`act`).
+ * `children` gets what a stop needs to know, and returns the stops.
  */
-const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onCallCar, onOpenProject, onOpenList, startAt = 0, onPlace }, ref) {
+export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlace, onBack, onDoor, menu, menuLabel, heading, alt, children }) {
   const { t, lang } = useLanguage();
   const { theme } = useTheme();
-  const day = theme === 'light';
   const rootRef = useRef(null);
   const stageRef = useRef(null);
   const canvasRef = useRef(null);
   const engineRef = useRef(null);
   const hung = useRef(new Map());
   const still = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
-  const [stand, setStand] = useState(() => standAt(startAt)); // the stop come to last, and the step it is at
+  const [inside, setInside] = useState(tour);
+  let [stand, setStand] = useState(() => tour.standAt(startAt)); // the stop come to last, and the step it is at
   const at = useRef(stand.at);
-  const [here, setHere] = useState(Math.round(stand.at)); // the stop the words belong to, or null on the way between two
-  const [near, setNear] = useState(Math.round(stand.at)); // the closest stop, for the menu
+  let [here, setHere] = useState(Math.round(stand.at)); // the stop the words belong to, or null on the way between two
+  let [near, setNear] = useState(Math.round(stand.at)); // the closest stop, for the menu
   const [ready, setReady] = useState(false);
-  const [layout, setLayout] = useState(null); // where each stop's words may stand
-  const [leaving, setLeaving] = useState(null); // 'out' to the pit lane, or 'in' to a project
+  let [failed, setFailed] = useState(false); // the pictures did not arrive
+  let [layout, setLayout] = useState(null); // where each stop's words may stand
+  let [leaving, setLeaving] = useState(null); // 'out' into the dark, or 'in' to a project
+  const [moved, setMoved] = useState(null); // from one tour to another: 'door' where both show the same doorway, 'dark' elsewhere
+  const shown = useRef([]); // the step each stop shows
   const themeRef = useRef(theme);
   themeRef.current = theme;
+  const tourRef = useRef(tour);
+  tourRef.current = tour;
+  const onBackRef = useRef(onBack);
+  onBackRef.current = onBack;
 
-  // ---------------------------------------------------------------- the room
+  // another tour: everything begins at the place it is entered at. This pass goes on with the new places as
+  // well, since a stop of the old tour may not exist in the new one
+  if (inside !== tour) {
+    const begin = tour.standAt(startAt);
+    const first = Math.round(begin.at);
+    // the hall in front of a door and the room behind it begin with the same picture, so nothing has to go dark in between
+    const door = (inside.key === 'hall' && here === tour.door) || (tour.key === 'hall' && first === inside.door && near === 0);
+    setMoved(door ? 'door' : 'dark');
+    setInside(tour);
+    setStand((stand = begin));
+    setHere((here = walkIn ? null : first));
+    setNear((near = first));
+    setLayout((layout = null));
+    setLeaving((leaving = null));
+    setFailed((failed = false));
+    shown.current = [];
+  }
+
+  // ---------------------------------------------------------------- the pictures
   useEffect(() => {
     const engine = createWalk({
       stage: stageRef.current,
       canvas: canvasRef.current,
+      tour: tourRef.current,
       theme: themeRef.current,
       still,
       onPlace: setLayout,
-      onReady: () => setReady(true)
+      onReady: () => {
+        setReady(true);
+        setFailed(false);
+      },
+      onFail: () => setFailed(true)
     });
     engineRef.current = engine;
     if (import.meta.env.DEV) window.__walk = engine;
@@ -86,28 +100,47 @@ const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onCallCar
     };
   }, [still]);
 
-  // the page changes its colours once the room can be seen in them, and then both change together
+  // the page changes its colours once the place can be seen in them, and then both change together
   useThemeGate((next) => engineRef.current?.prepare(next));
   useLayoutEffect(() => engineRef.current?.show(theme), [theme]);
+
+  /** Fetches another tour ahead of the visitor, to be entered at one of its stops. */
+  const warm = useCallback((of, stop = 0) => {
+    if (!navigator.connection?.saveData) engineRef.current?.warm(of, stop).catch(() => {});
+  }, []);
+  const retry = () => {
+    setFailed(false);
+    engineRef.current.retry();
+  };
 
   /** Puts an element on one of the room's surfaces: <div ref={surface('board', ...)} /> */
   const surface = useMemo(() => {
     const made = {};
     return (name, how) => {
       made[name] ??= (el) => {
-        if (!el) hung.current.delete(name);
-        else {
+        if (!el) {
+          engineRef.current?.unhang(name, hung.current.get(name)?.el);
+          hung.current.delete(name);
+        } else {
           hung.current.set(name, { el, how });
           engineRef.current?.hang(name, el, how);
         }
       };
       return made[name];
     };
-  }, []);
+    // every room hangs its own things
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tour]);
 
   // ---------------------------------------------------------------- scrolling is walking
+  const leaveTimer = useRef(0);
+  const waits = useRef(false); // to walk in, until there is something to see
   const travel = useRef(null); // the walking that nobody's hand does: its tween, and the stop and step it is bound for
+  const further = useRef(false); // whether the visitor has left the first place, so that coming back to it leads out
+  const gone = useRef(false); // out of the room already, while the page still follows
+  const pin = useRef(null); // the place at a door that what is left of a turn of the wheel does not lead away from
   const screen = () => stageRef.current.clientHeight;
+  const topOf = () => window.scrollY + rootRef.current.getBoundingClientRect().top;
 
   /** The bars over the steps fill with the scrolling, straight on the page: no picture of React's in between. */
   const bars = useRef([]);
@@ -124,9 +157,11 @@ const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onCallCar
 
   const read = useCallback(
     (jump = false) => {
-      if (!rootRef.current) return;
+      // on the way to another page the scroll goes to its top, which is no walking
+      if (!rootRef.current || !isHere()) return;
+      const of = tourRef.current;
       const down = -rootRef.current.getBoundingClientRect().top / screen();
-      const s = standAt(down);
+      const s = of.standAt(down);
       at.current = s.at;
       onPlace?.(Math.max(0, down));
       engineRef.current?.walkTo(s.at, jump === true);
@@ -134,16 +169,25 @@ const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onCallCar
       const i = Math.round(s.at);
       // while it walks by itself, only the place it is bound for has anything to say
       const to = travel.current?.to;
-      const now = to && to.stop <= LAST ? to : s;
+      const now = to && to.stop <= of.last ? to : s;
       setStand((was) => (was.stop === now.stop && was.turn === now.turn ? was : { stop: now.stop, turn: now.turn }));
-      setNear(to ? to.stop : down > LENGTH + 0.4 ? LAST + 1 : i);
+      setNear(to ? to.stop : down > of.length + 0.4 ? of.last + 1 : i);
       setHere(Math.abs(s.at - i) < 0.27 && (!to || to.stop === i) ? i : null);
+      // back at the door from inside: out into the hall
+      if (s.at > 0.02) further.current = true;
+      else if (s.at === 0 && further.current && !(to && to.stop > 0)) {
+        further.current = false;
+        gone.current = Boolean(onBackRef.current);
+        onBackRef.current?.();
+      }
     },
-    [onPlace]
+    [onPlace, isHere]
   );
   useEffect(() => {
-    bars.current = STOPS.map((s) => ({ part: null, els: s.shows ? [...rootRef.current.querySelectorAll(`.ld-stop--${s.id} [data-bar]`)] : [] }));
+    bars.current = tour.stops.map((s) => ({ part: null, els: s.steps ? [...rootRef.current.querySelectorAll(`.ld-stop--${s.id} [data-bar]`)] : [] }));
     read(true); // a reloaded page may already stand further down
+  }, [tour, read]);
+  useEffect(() => {
     const onScroll = () => read();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
@@ -154,15 +198,14 @@ const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onCallCar
   }, [read]);
 
   /** The step stop i shows. Those the walk only passes on its own way stay as they were. */
-  const shown = useRef([]);
   const turnAt = (i) => {
     const to = travel.current?.to;
     if (to && to.stop !== i && shown.current[i] != null) return shown.current[i];
-    shown.current[i] = turnOf(stand, i);
+    shown.current[i] = tour.turnOf(stand, i);
     return shown.current[i];
   };
-  const turnHere = near <= LAST ? turnAt(near) : 0;
-  const menuAt = MENU.findLastIndex((m) => m.stop === near && m.turn <= turnHere);
+  const turnHere = near <= tour.last ? turnAt(near) : 0;
+  const menuAt = menu.findLastIndex((m) => m.stop === near && (m.turn || 0) <= turnHere);
 
   // where the menu is wider than the window, the place the visitor is at stays in sight
   const menuRef = useRef(null);
@@ -180,10 +223,12 @@ const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onCallCar
   }, []);
   /** Walks to a stop, and there to one of its steps. */
   const goTo = useCallback(
-    (stop, turn = 0, { jump = false, speed = 0 } = {}) => {
+    (stop, turn = 0, { jump = false, speed = 0, secs = 0 } = {}) => {
       halt();
-      const top = window.scrollY + rootRef.current.getBoundingClientRect().top;
-      const y = stop > LAST ? top + (LENGTH + 1) * screen() : top + screensTo(stop, turn) * screen();
+      const of = tourRef.current;
+      if (!stop && onBackRef.current) further.current = true; // asked for, a room's door leads out from anywhere
+      const top = topOf();
+      const y = stop > of.last ? top + (of.length + 1) * screen() : top + of.screensTo(stop, turn) * screen();
       if (jump || still) {
         window.scrollTo({ top: y, behavior: 'instant' });
         read(true);
@@ -191,12 +236,14 @@ const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onCallCar
       }
       const from = { y: window.scrollY };
       const far = Math.abs(y - from.y);
-      const pace = speed
-        ? // carrying on from a scroll, it leaves about as fast as that was, and only slows down
-          { duration: gsap.utils.clamp(0.7, 1.7, (3 * far) / speed), ease: 'power2.out' }
-        : Math.abs(at.current - stop) < 0.004
-          ? { duration: 0.5, ease: 'power3.out' } // from one step to another
-          : { duration: gsap.utils.clamp(0.7, 2.4, 0.55 + (far / screen()) * 0.3), ease: 'power2.inOut' };
+      const pace = secs
+        ? { duration: secs, ease: 'power1.inOut' }
+        : speed
+          ? // carrying on from a scroll, it leaves about as fast as that was, and only slows down
+            { duration: gsap.utils.clamp(0.7, 1.7, (3 * far) / speed), ease: 'power2.out' }
+          : Math.abs(at.current - stop) < 0.004
+            ? { duration: 0.5, ease: 'power3.out' } // from one step to another
+            : { duration: gsap.utils.clamp(0.7, 2.4, 0.55 + (far / screen()) * 0.3), ease: 'power2.inOut' };
       const tween = gsap.to(from, {
         y,
         ...pace,
@@ -211,15 +258,25 @@ const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onCallCar
     },
     [read, still, halt]
   );
+  const goToRef = useRef(goTo);
+  goToRef.current = goTo;
   // a hand on the wheel, the glass or the keys takes over at once
   useEffect(() => {
     const key = (e) => SCROLL_KEYS.has(e.key) && halt();
-    window.addEventListener('wheel', halt, { passive: true });
+    const wheel = () => {
+      halt();
+      const now = performance.now();
+      if (pin.current && now < pin.current.until && now - pin.current.last < 140) {
+        pin.current.last = now;
+        window.scrollTo({ top: pin.current.y, behavior: 'instant' });
+      } else pin.current = null;
+    };
+    window.addEventListener('wheel', wheel, { passive: true });
     window.addEventListener('touchstart', halt, { passive: true });
     window.addEventListener('keydown', key);
     return () => {
       halt();
-      window.removeEventListener('wheel', halt);
+      window.removeEventListener('wheel', wheel);
       window.removeEventListener('touchstart', halt);
       window.removeEventListener('keydown', key);
     };
@@ -236,11 +293,13 @@ const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onCallCar
     const settle = () => {
       if (held || travel.current) return;
       const i = Math.floor(at.current);
-      const gone = at.current - i;
-      if (gone < 0.004 || gone > 0.996) return;
+      const part = at.current - i;
+      // stopped right on a room's doorstep, where there is nothing to read
+      if (at.current < 0.004 && onBackRef.current && !waits.current && !further.current && !gone.current) goTo(1);
+      if (part < 0.004 || part > 0.996) return;
       const how = { speed: Math.max(speed, screen() * 0.8) };
       if (onward) goTo(i + 1, 0, how);
-      else goTo(i, STOPS[i].turns - 1, how);
+      else goTo(i, tourRef.current.stops[i].turns - 1, how);
     };
     let touched = false;
     const wait = () => {
@@ -270,6 +329,7 @@ const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onCallCar
     window.addEventListener('scroll', onScroll, { passive: true });
     const roll = () => {
       touched = false;
+      wait();
     };
     window.addEventListener('wheel', roll, { passive: true });
     window.addEventListener('touchstart', hold, { passive: true });
@@ -285,51 +345,81 @@ const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onCallCar
     };
   }, [goTo, still]);
 
-  // coming back from a project: straight to the place it was opened from
+  // a tour begins at its place: where a project was opened from, at a door of the hall, or at the door of a room
+  const came = useRef(false);
+  useEffect(() => {
+    if ((!ready && !failed) || !waits.current) return;
+    waits.current = false;
+    // without pictures there is no walk to see: straight to where there is something to read
+    goToRef.current(1, 0, failed ? { jump: true } : { secs: WALK_IN });
+    // only when this changes: entering another tour is not yet having its pictures
+  }, [ready, failed]);
+  // whoever came straight into a room goes out into the hall next, most likely
+  useEffect(() => {
+    if (!ready || tour === HALL) return undefined;
+    const timer = setTimeout(() => warm(HALL, tour.door), HALL_MS);
+    return () => clearTimeout(timer);
+  }, [ready, tour, theme, warm]);
   useLayoutEffect(() => {
-    if (!startAt) return;
-    window.scrollTo({ top: window.scrollY + rootRef.current.getBoundingClientRect().top + startAt * screen(), behavior: 'instant' });
+    const first = !came.current;
+    came.current = true;
+    further.current = false;
+    gone.current = false;
+    if (first && !startAt) return;
+    halt();
+    clearTimeout(leaveTimer.current);
+    const y = topOf() + startAt * screen();
+    window.scrollTo({ top: y, behavior: 'instant' });
+    pin.current = !first && !walkIn ? { y, last: performance.now(), until: performance.now() + 1200 } : null;
+    const seen = !first && engineRef.current?.enter(tour, tour.standAt(startAt).at) === true;
+    if (!first) {
+      setReady(seen);
+      // what was pressed is gone with the place it was in: the keyboard goes on from here
+      stageRef.current.focus({ preventScroll: true });
+    }
     read(true);
-    // once, when the page opens
+    waits.current = walkIn && !seen;
+    if (walkIn && seen) goTo(1, 0, { secs: WALK_IN });
+    // once for every tour, when it is entered
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [tour]);
 
-  // stepping back shows the whole room
+  // stepping back shows the whole of it again, and then the hall
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key !== 'Escape' || leaving || e.defaultPrevented || near === 0 || near > LAST) return;
+      const home = onBackRef.current ? 1 : 0;
+      if (e.key !== 'Escape' || leaving || e.defaultPrevented || near > tour.last || (near <= home && !onBackRef.current)) return;
       if (e.target.matches?.('input:not([type="range"]), textarea')) e.target.blur();
-      else goTo(0);
+      else goTo(near <= home ? 0 : home);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [goTo, leaving, near]);
+  }, [goTo, leaving, near, tour]);
 
   /** The keyboard moves on to something at another stop: walk there first. */
   const follow = (i) => (e) => {
     if (leaving || i === Math.round(at.current) || !e.target.matches(':focus-visible')) return;
-    goTo(i, i < at.current ? STOPS[i].turns - 1 : 0, { jump: true });
+    goTo(i, i < at.current ? tour.stops[i].turns - 1 : 0, { jump: true });
   };
 
-  // in the first picture the things themselves lead on, as well as their labels
+  // the doors in the picture lead on, as well as their labels
   const pointedAt = (e) => {
-    if (here !== 0 || leaving || e.target.closest('button, a, input')) return null;
+    if (!onDoor || here == null || leaving || e.target.closest('button, a, input')) return -1;
     const r = stageRef.current.getBoundingClientRect();
-    return LEADS_TO[engineRef.current?.surfaceAt(e.clientX - r.left, e.clientY - r.top)] || null;
+    return engineRef.current?.doorAt(e.clientX - r.left, e.clientY - r.top) ?? -1;
   };
   const onMove = (e) => {
-    if (e.pointerType === 'mouse') stageRef.current.style.cursor = pointedAt(e) ? 'pointer' : '';
+    if (e.pointerType === 'mouse') stageRef.current.style.cursor = pointedAt(e) >= 0 ? 'pointer' : '';
   };
   const onClick = (e) => {
-    const to = pointedAt(e);
-    if (to) goTo(indexOf(to));
+    const door = pointedAt(e);
+    if (door >= 0) onDoor(door, { ...room, at: here });
   };
 
-  // ---------------------------------------------------------------- out to the pit lane, and into a project
-  const leaveTimer = useRef(0);
+  // ---------------------------------------------------------------- out into the dark, and into a project
   useEffect(() => () => clearTimeout(leaveTimer.current), []);
   const leave = useCallback(
-    (how, then, ms) => {
+    (how, then) => {
       halt();
       if (still) {
         then();
@@ -337,76 +427,64 @@ const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onCallCar
       }
       setLeaving(how);
       clearTimeout(leaveTimer.current);
-      leaveTimer.current = setTimeout(then, ms);
+      leaveTimer.current = setTimeout(then, how === 'in' ? ENTER_MS : LEAVE_MS);
     },
     [halt, still]
   );
-  /** The room goes dark, and the pit lane comes up out of that (see world/PitCall). */
-  const callCar = useCallback(() => {
-    warmPitStop();
-    leave('out', onCallCar, LEAVE_MS);
-  }, [leave, onCallCar]);
-  /** Going closer still: the thing comes up to the visitor, and its project opens. */
-  const open = useCallback((project) => leave('in', () => onOpenProject(project), ENTER_MS), [leave, onOpenProject]);
-
-  useImperativeHandle(ref, () => ({ goTo }), [goTo]);
-
   // ---------------------------------------------------------------- what is on the stage
-  const shape = layout?.shape || shapeOf(window.innerWidth, window.innerHeight);
-  const low = shape === 'wide' && (layout?.h || window.innerHeight) <= LOW;
-  /** What every stop gets: whether the visitor is there, and the room its words have. */
+  const place = layout?.tour === tour.key ? layout : null;
+  const shape = place?.shape || shapeOf(window.innerWidth, window.innerHeight);
+  const low = shape === 'wide' && (place?.h || window.innerHeight) <= LOW;
+  /** What every stop gets: whether the visitor is there, the room its words have, and the labels in its picture. */
   const stop = (id) => {
-    const i = indexOf(id);
-    const spot = layout?.spots[i];
+    const i = tour.indexOf(id);
+    const spot = place?.spots[i];
     return {
       here: here === i,
       near: Math.abs(near - i) <= 1,
       onFocus: follow(i),
-      style: spot ? { '--ld-left': `${Math.round(spot.left)}px`, '--ld-right': `${Math.round(spot.right)}px`, '--ld-floor': `${Math.round(spot.floor)}px` } : undefined
+      pins: place?.pins[i],
+      width: place?.w,
+      style: spot ? { '--ld-left': `${Math.round(spot.left)}px`, '--ld-right': `${Math.round(spot.right)}px`, '--ld-floor': `${Math.round(spot.floor)}px`, '--ld-wall': `${Math.round(spot.wall)}px` } : undefined
     };
   };
-  const project = (id) => {
-    const i = indexOf(id);
-    return { ...stop(id), surface, still, turn: turnAt(i), onTurn: (turn) => goTo(i, turn), onOpen: open };
+  /** And one that tells something in steps, on a thing that works. */
+  const telling = (id) => {
+    const i = tour.indexOf(id);
+    return { ...stop(id), id, stop: i, surface, still, ahead: near < i, turn: turnAt(i), onTurn: (turn) => goTo(i, turn) };
   };
-  const spot = layout?.spots[stand.stop];
-  const into = spot && { '--ld-into': `${Math.round((spot.left + Math.min(spot.right, layout.w)) / 2)}px ${Math.round(spot.floor * 0.56)}px` };
+  const room = { stop, telling, goTo, leave, warm, still, shape, failed };
+  const spot = place?.spots[stand.stop];
+  const into = spot && { '--ld-into': `${Math.round((spot.left + Math.min(spot.right, place.w)) / 2)}px ${Math.round(spot.floor * 0.56)}px` };
+  const kind = here == null ? 'none' : tour.stops[here].kind;
 
   return (
-    <section className={`ld-walk is-${shape}${low ? ' is-low' : ''}${ready ? ' is-live' : ''}${leaving ? ` is-leaving is-${leaving}` : ''}`} ref={rootRef} style={{ '--ld-length': LENGTH }} aria-labelledby="ld-name">
-      <div className="ld-room" ref={stageRef} style={into} onPointerMove={onMove} onClick={onClick}>
-        <picture>
-          <source media="(max-aspect-ratio: 13/10)" srcSet={day ? roomTallDay : roomTall} width="900" height="1500" />
-          <img
-            className="ld-room-still"
-            src={day ? roomWideDay : roomWide}
-            width="1920"
-            height="893"
-            alt={`${day ? t('낮의 분석실. ', 'By day. ') : t('밤의 분석실. ', 'By night. ')}${t(
-              '왼쪽 벽에 전술 보드, 가운데 책상에 모니터 세 대, 오른쪽에 노트북과 음성 분석 자리가 있고, 유리창 너머로 레이스카 #77이 선 개러지가 보입니다.',
-              'An analysis room: a tactics board on the left wall, three monitors on the desk, a laptop and a voice desk on the right, and through the glass a garage with race car #77.'
-            )}`}
-            fetchpriority="high"
-          />
-        </picture>
-        <canvas className="ld-room-film" ref={canvasRef} aria-hidden="true" />
-        <div className={`ld-room-shade is-at-${here == null ? 'none' : STOPS[here].id}`} style={here == null ? undefined : stop(STOPS[here].id).style} aria-hidden="true" />
+    <section
+      className={`ld-walk is-${shape} is-in-${tour.key}${low ? ' is-low' : ''}${ready ? ' is-live' : ''}${moved && !ready && !failed ? ` is-waiting is-${moved}` : ''}${leaving ? ` is-leaving is-${leaving}` : ''}`}
+      ref={rootRef}
+      style={{ '--ld-length': tour.length }}
+      aria-labelledby="ld-name"
+    >
+      <div className="ld-room" ref={stageRef} style={into} tabIndex={-1} onPointerMove={onMove} onClick={onClick}>
+        {(!moved || failed) && (
+          <picture>
+            <source media="(max-aspect-ratio: 13/10)" srcSet={tour.still('tall', theme)} width="900" height="1500" />
+            <img className="ld-room-still" src={tour.still('wide', theme)} width="1920" height="893" alt="" fetchpriority="high" />
+          </picture>
+        )}
+        <canvas className="ld-room-film" ref={canvasRef} role="img" aria-label={alt} />
+        <div className={`ld-room-shade is-at-${kind}`} style={here == null ? undefined : stop(tour.stops[here].id).style} aria-hidden="true" />
 
         {/* the name is in the top bar, so the page's heading is for screen readers only */}
         <h1 className="ld-sr" id="ld-name">
-          {t(PROFILE.nameKo, PROFILE.nameEn)}
+          {heading}
         </h1>
 
-        <div className="ld-stops" {...(leaving ? { inert: '' } : {})}>
-          <HeroStop {...stop('hero')} pins={layout?.pins} width={layout?.w} onGo={goTo} />
-          <TelemetryStop {...project('telemetry')} />
-          <BoardStop {...project('board')} ahead={near < indexOf('board')} />
-          <VoiceStop {...project('voice')} />
-          <LaptopStop {...project('laptop')} />
-          <WindowStop {...stop('window')} canEnterGarage={canEnterGarage} still={still} onWarm={warmPitStop} onCallCar={callCar} onEnter={onEnterGarage} onOpenList={onOpenList} />
+        <div className="ld-stops" key={tour.key} {...(leaving ? { inert: '' } : {})}>
+          {children(room)}
 
-          <nav className="ld-menu" ref={menuRef} aria-label={t('분석실 안에서 이동', 'Move around the room')}>
-            {MENU.map((m, i) => (
+          <nav className="ld-menu" ref={menuRef} aria-label={menuLabel}>
+            {menu.map((m, i) => (
               <button key={m.key} type="button" className={menuAt === i ? 'is-on' : ''} aria-current={menuAt === i ? 'location' : undefined} onClick={() => goTo(m.stop, m.turn)}>
                 {t(...m.name)}
               </button>
@@ -415,9 +493,20 @@ const Walk = forwardRef(function Walk({ canEnterGarage, onEnterGarage, onCallCar
         </div>
 
         <div className="ld-veil" aria-hidden="true" />
+        {moved && !ready && !failed && (
+          <p className="ld-wait" role="status">
+            {t('방을 불러오는 중', 'Loading the room')}
+          </p>
+        )}
+        {failed && (
+          <p className="ld-wait is-failed" role="status">
+            {t('그림을 불러오지 못했습니다.', 'The pictures did not load.')}
+            <button type="button" onClick={retry}>
+              {t('다시 시도', 'Try again')}
+            </button>
+          </p>
+        )}
       </div>
     </section>
   );
-});
-
-export default Walk;
+}

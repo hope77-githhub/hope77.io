@@ -3,12 +3,10 @@ import { useLanguage } from '../../../context/LanguageContext';
 import { BOARD, BOOSTS, BOOST_ORDER, CHECKS, HEADER, IDS, SETS, checkRecord, linkerOf, shotOf } from './tactics';
 import { createDirector, goneOver } from './boardActs';
 import magnets from '../../../assets/images/landing/magnets.webp';
-import { STEPS, STOPS, indexOf } from './stops';
 import Shows from './Shows';
 
-/** The acts on the board, in the order the stop shows its projects. */
-const TABS = ['linker', 'boost', 'record'];
-const [TRAIT, , CHECKER] = STOPS[indexOf('board')].shows;
+/** What each project plays on its board (see boardActs). */
+const ACTS = { 'log-entry-fco-trait': 'linker', 'log-entry-fco-liveboost': 'boost', 'entry-data-quality-guard': 'record' };
 /** Where a magnet's own picture is on the sheet: red above, navy below, the ball at the end of the red row. */
 const cellOf = (id) => (id === 'ball' ? [11, 0] : [Number(id.slice(1)) - 1, id[0] === 'r' ? 0 : 1]);
 /** How far round a magnet a press still picks it up, in the page's pixels: as far as its own ::after goes. */
@@ -116,15 +114,16 @@ function LinkerLines({ plan, draw, fired, shot, gone }) {
 }
 
 /**
- * The tactics board. Three football projects go through their steps on it (see boardActs), and at every step
+ * The tactics board of a football project. It goes through its steps on it (see boardActs), and at every step
  * the board is the visitor's: each magnet moves with the mouse, a finger or the arrow keys, and the board
  * answers with whether the proposed trait would fire, or whether the record is clean.
  */
-export default function BoardStop({ surface, still, near, turn, ahead, ...words }) {
+export default function BoardStop({ project, surface, stop, still, near, turn, ahead, ...words }) {
   const { t } = useLanguage();
   const { here } = words;
   const [, redraw] = useReducer((n) => n + 1, 0);
-  const director = useMemo(() => createDirector({ still, onFrame: redraw }), [still]);
+  const own = ACTS[project];
+  const director = useMemo(() => createDirector({ still, tab: own, onFrame: redraw }), [still, own]);
   const { scene } = director;
   const { tab, at } = scene;
   const [up, setUp] = useState(null); // the magnet in the hand
@@ -136,9 +135,9 @@ export default function BoardStop({ surface, still, near, turn, ahead, ...words 
   useEffect(() => {
     hand.current = null;
     setUp(null);
-    if (here) director.go(TABS[Math.floor(turn / STEPS.length)], turn % STEPS.length);
+    if (here) director.go(own, turn);
     else director.depart(ahead);
-  }, [here, turn, ahead, director]);
+  }, [here, turn, ahead, director, own]);
 
   // ---------------------------------------------------------------- moving a magnet
   const placeOf = (e) => {
@@ -237,18 +236,17 @@ export default function BoardStop({ surface, still, near, turn, ahead, ...words 
   const linker = tab === 'linker';
   const linkerSide = plan.nine.x < 370 ? 'right' : plan.nine.x > 590 || plan.to.x > plan.nine.x ? 'left' : 'right';
 
-  const said = {
-    [TRAIT]: { 2: scene.play === 'no' ? t('조건이 맞지 않아 특성이 발동하지 않았습니다. 빨강 8, 9, 10번을 옮기면 다시 시도합니다.', 'The conditions were not met, so the trait did not fire. Move red 8, 9 or 10 to try again.') : undefined },
-    [CHECKER]: {
-      2: wrong
-        ? t(`이 골 기록에 오류가 ${wrong}건 있습니다. 자석을 옮겨 바로잡으면 통과로 바뀝니다.`, `This record has ${wrong} error${wrong > 1 ? 's' : ''}. Move the magnets to put it right, and it passes.`)
-        : t('오류가 없습니다. 분석에 써도 되는 기록입니다.', 'No errors. This record is fit for analysis.')
-    }
-  };
+  const said = [];
+  if (linker && scene.play === 'no') said[2] = t('조건이 맞지 않아 특성이 발동하지 않았습니다. 빨강 8, 9, 10번을 옮기면 다시 시도합니다.', 'The conditions were not met, so the trait did not fire. Move red 8, 9 or 10 to try again.');
+  if (own === 'record') {
+    said[2] = wrong
+      ? t(`이 골 기록에 오류가 ${wrong}건 있습니다. 자석을 옮겨 바로잡으면 통과로 바뀝니다.`, `This record has ${wrong} error${wrong > 1 ? 's' : ''}. Move the magnets to put it right, and it passes.`)
+      : t('오류가 없습니다. 분석에 써도 되는 기록입니다.', 'No errors. This record is fit for analysis.');
+  }
 
   return (
-    <Shows id="board" turn={turn} said={said} {...words}>
-      <div className="ld-surf ld-board" ref={surface('board', { stop: indexOf('board'), always: true })}>
+    <Shows turn={turn} said={said} {...words}>
+      <div className="ld-surf ld-board" ref={surface('board', { stop })}>
         <div className="ld-board-face" ref={boardRef} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} role="group" aria-label={t('전술 보드', 'Tactics board')}>
           <svg viewBox={`0 0 ${BOARD.w} ${BOARD.h}`} aria-hidden="true">
             <defs>
@@ -297,7 +295,7 @@ export default function BoardStop({ surface, still, near, turn, ahead, ...words 
               {found.valid.axis} {found.valid.value}
             </Note>
             <Note {...beside(match, 54)} on={seen.match} tone="is-amber">
-              {t('골라인 앞', 'Not over the line')}
+              {t('골라인 앞', 'Not in')}
             </Note>
             <Note {...beside(agree, 68)} on={seen.agree} tone="is-amber">
               {t('퇴장 선수', 'Sent off')}

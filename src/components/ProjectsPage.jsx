@@ -33,7 +33,6 @@ function ProjectLinks({ project }) {
   if (project.repoUrl) {
     links.push({ href: project.repoUrl, label: 'GitHub' });
   }
-  if (links.length === 0) return null;
 
   return (
     <div className="cx-hero-links">
@@ -49,6 +48,9 @@ function ProjectLinks({ project }) {
           <i className="fas fa-arrow-up-right-from-square pj-ext" aria-hidden="true"></i>
         </a>
       ))}
+      <a href={`#/room?id=${project.id}`} className="ui-btn ui-btn--gray">
+        {t('방에서 직접 해 보기', 'Try it in its room')}
+      </a>
     </div>
   );
 }
@@ -346,7 +348,8 @@ function CaseStudy({ project, prevProject, nextProject, onOpenProject, onNavigat
 
 /** Where the reader came from, as the way back is labelled. */
 const BACK_TO = {
-  home: ['분석실로 돌아가기', 'Back to the room'],
+  home: ['복도로 돌아가기', 'Back to the hallway'],
+  room: ['방으로 돌아가기', 'Back to the room'],
   overview: ['개러지로 돌아가기', 'Back to the garage'],
   list: ['목록으로 돌아가기', 'Back to the list']
 };

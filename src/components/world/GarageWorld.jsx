@@ -34,7 +34,7 @@ export function canUseWebGL() {
 }
 
 /**
- * The garage behind the analysis room's window, in 3D: car #77, and the wall of screens where every project
+ * The garage behind the glass at the end of the hall, in 3D: car #77, and the wall of screens where every project
  * plays. It works as the room does: step back for the whole of it, come close to one thing, and go into a
  * screen to open its project. The car fires up when it is pressed.
  */
@@ -297,7 +297,7 @@ export default function GarageWorld({ onOpenProject, onOpenList, onBackHome, foc
 
       <div className="cw-top" ref={topRef} inert={diving ? '' : undefined}>
         <button type="button" className="cw-btn" onClick={onBackHome}>
-          {t('분석실로 돌아가기', 'Back to the room')}
+          {t('복도로 돌아가기', 'Back to the hallway')}
         </button>
         <div className="cw-seg" role="group" aria-label={t('보는 자리', 'Where to look from')}>
           {VIEWS.map((v) => (

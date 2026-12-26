@@ -69,11 +69,13 @@ const shut = ({ picture, depth }) => {
  * current place are kept, plus every `key`-th one, so that a fast scroll always finds one near.
  */
 export class Strip {
-  constructor(count, { around, key, always = [] }) {
+  constructor(count, { around, key, always = [], reach = Infinity }) {
     this.key = key;
     this.count = count;
     this.around = around;
-    this.always = new Set(always); // pictures that stay decoded wherever the reader is
+    this.always = new Set(always); // pictures that stay decoded while the reader is within `reach` of them
+    this.reach = reach;
+    this.only = null; // put by: the one picture that is kept decoded meanwhile
     this.blobs = new Array(count);
     this.bitmaps = new Map(); // number -> { picture, depth }
     this.busy = new Set();
@@ -81,6 +83,7 @@ export class Strip {
     this.dir = 1;
     this.closed = false;
     this.onPicture = null;
+    this.onIdle = null; // nothing is left to decode for now
   }
 
   add(index, blob, lead = null) {
@@ -96,9 +99,17 @@ export class Strip {
     this.fill();
   }
 
+  /** Puts the movement by, ready to be taken up again from picture i, or takes it up (null). */
+  putBy(i) {
+    this.only = i;
+    if (i != null) this.at = i;
+    this.fill();
+  }
+
   kept(i) {
+    if (this.only != null) return i === this.only;
     const ahead = (i - this.at) * this.dir;
-    return i % this.key === 0 || i === this.count - 1 || this.always.has(i) || (ahead <= this.around && ahead >= -Math.ceil(this.around / 2));
+    return i % this.key === 0 || i === this.count - 1 || (this.always.has(i) && Math.abs(i - this.at) <= this.reach) || (ahead <= this.around && ahead >= -Math.ceil(this.around / 2));
   }
 
   fill() {
@@ -144,6 +155,7 @@ export class Strip {
       .finally(() => {
         this.busy.delete(i);
         this.fill();
+        if (!this.busy.size && !this.closed) this.onIdle?.();
       });
   }
 

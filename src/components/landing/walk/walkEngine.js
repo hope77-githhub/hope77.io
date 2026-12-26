@@ -1,16 +1,12 @@
-// The walk through the analysis room: a film of rendered pictures that the scroll runs back and forth, with
-// the live things (the screens, the tactics board) laid over it. Every picture comes with the four corners
-// of each of those surfaces, so what is on them stays where it hangs while the camera moves. The camera is
-// never held to the pictures: the places between two of them are drawn from both (see film.js).
+// The walk through the hall and its rooms: a film of rendered pictures that the scroll runs back and forth, with
+// the live things (the screens, the tactics boards, what hangs on the walls) laid over it. Every picture comes
+// with the four corners of each of those surfaces, so what is on them stays where it hangs while the camera
+// moves. The camera is never held to the pictures: the places between two of them are drawn from both (see
+// film.js). The hall and every room has a film of its own (see tours.js). A room's first picture is what the
+// hall shows in front of its door, so the one can go over into the other.
 import { Strip, readPack } from './plates';
 import { createFilm } from './film';
-import wideUrl from '../../../assets/walk/walk-wide.bin?url';
-import tallUrl from '../../../assets/walk/walk-tall.bin?url';
-import wideDayUrl from '../../../assets/walk/walk-wide-day.bin?url';
-import tallDayUrl from '../../../assets/walk/walk-tall-day.bin?url';
 
-/** The same way through the same room, at night (the black version of the site) and by day (the white one). */
-const URLS = { dark: { wide: wideUrl, tall: tallUrl }, light: { wide: wideDayUrl, tall: tallDayUrl } };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 /** An upright picture is never shown wider than this, as a share of the window's height. */
@@ -18,12 +14,18 @@ const WIDEST_UPRIGHT = 0.62;
 /** How far outside the window, in the page's pixels, a thing in the first picture may lie and still be labelled. */
 const CUT = 60;
 /** Below this shape a window shows less of a wide picture, and looks at a place of its own in it. */
-const SLIM = 1.6;
+const SLIM = 1.5;
 /** In a window this low (a phone on its side) the picture hangs lower by this much, out from behind the top bar: at the entrance, and further in. */
 export const LOW = 480;
 const DROP = [16, 34];
-/** A screen's live picture takes over from the rendered one within this many pictures of its stop. */
-const NEAR = 9;
+/** On a phone the stops' own large pictures stay decoded within this many pictures of the visitor. */
+const REACH_OUT = 40;
+/** So many films are kept beside the one on show: the hall's, and the rooms' fetched or left last. */
+const ASIDE = 3;
+/** One film goes over into the next within this time, in milliseconds. */
+const OVER = 260;
+/** A doorway, seen from the hall, in metres: half its width with the frame, and its height. */
+const DOORWAY = { half: 0.55, h: 2.12, apart: 2.5 };
 /**
  * The camera follows the scroll as if on a spring that never swings over: this many seconds behind, with a mouse
  * or trackpad and with a finger. A wheel scrolls in steps, and this makes one movement of them.
@@ -62,20 +64,24 @@ export const shapeOf = (w, h) => (w / h < 1.3 ? 'tall' : 'wide');
  * @param {object} opts
  * @param {HTMLElement} opts.stage        the pinned screen the walk is shown on
  * @param {HTMLCanvasElement} opts.canvas
- * @param {'dark'|'light'} opts.theme     the room at night or by day
+ * @param {object} opts.tour              the hall or a room, see tours.js
+ * @param {'dark'|'light'} opts.theme     at night or by day
  * @param {boolean} opts.still            no travelling: the picture changes from stop to stop
  * @param {(place: object) => void} opts.onPlace   where the words may stand at each stop, after every resize
- * @param {() => void} opts.onReady       the first picture is on the canvas
+ * @param {() => void} opts.onReady       the tour's first picture is on the canvas
+ * @param {() => void} opts.onFail        the tour has nothing to show: its pictures did not arrive
  */
-export function createWalk({ stage, canvas, theme: first = 'dark', still = false, onPlace, onReady }) {
+export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', still = false, onPlace, onReady, onFail }) {
   const film = createFilm(canvas, () => (dirty = true));
   const thrifty = Boolean(navigator.connection?.saveData);
   const phone = window.matchMedia('(pointer: coarse)').matches;
   const surfaces = new Map(); // name -> { el, w, h, shown }
   let W = 1; // the stage, in the page's pixels
   let H = 1;
+  let tour = start;
   let reel = null; // the pictures being shown
   let coming = null;
+  const aside = new Map(); // tour -> its pictures, put by: fetched ahead, or left a moment ago
   let theme = first;
   let spare = null; // the pictures of the other time of day, fetched before the page changes over
   let want = 0; // where the reader is: a stop, or on the way to the next (1.5 is halfway from the second to the third)
@@ -86,14 +92,15 @@ export function createWalk({ stage, canvas, theme: first = 'dark', still = false
   let disposed = false;
 
   // ------------------------------------------------------------------ the pictures
-  const open = (shape, light) => {
+  /** Fetches a tour's pictures. With `by` they are only put by, and from place `by` on. */
+  const open = (of, shape, light, by = null) => {
     const stopped = new AbortController();
-    const r = { shape, light, strip: null, list: [], stops: [], about: null, close: () => (stopped.abort(), r.strip?.close()) };
+    const r = { tour: of, shape, light, by, strip: null, list: [], stops: [], about: null, over: false, close: () => (stopped.abort(), r.strip?.close()) };
     r.ready = new Promise((resolve, reject) => {
       readPack(
-        URLS[light][shape],
+        of.film(shape, light),
         (item, blob, depth) => {
-          if (!r.stops.includes(item.i) && (still || (thrifty && item.i % 3))) return true; // left out, the rest goes on
+          if (!item.size || (!r.stops.includes(item.i) && (still || (thrifty && item.i % 3)))) return true; // left out, the rest goes on
           r.strip.add(item.i, blob, still ? null : depth);
           return true;
         },
@@ -102,18 +109,25 @@ export function createWalk({ stage, canvas, theme: first = 'dark', still = false
           items.forEach((it) => (r.list[it.i] = it));
           r.about = items[0];
           r.stops = r.list.filter((it) => it.stop).map((it) => it.i);
-          r.strip = new Strip(items.length, { around: phone ? 5 : 8, key: phone ? 20 : 12, always: r.stops });
+          r.strip = new Strip(r.list.length, { around: phone ? 5 : 8, key: phone ? 20 : 12, always: r.stops, reach: phone && !still ? REACH_OUT : Infinity });
           r.strip.onPicture = () => {
             dirty = true;
             r.onPicture?.();
             resolve();
           };
-          r.strip.seek(Math.round(frameAt(shown, r)));
+          r.strip.onIdle = () => r.onPicture?.();
+          if (r.by != null) r.strip.putBy(Math.round(frameAt(r.by, r)));
+          else r.strip.seek(Math.round(frameAt(shown, r)));
         }
-      ).catch((err) => {
-        // a download that breaks off later leaves the pictures that arrived
-        if (!r.strip?.bitmaps.size) reject(err);
-      });
+      )
+        .catch((err) => {
+          // a download that breaks off later leaves the pictures that arrived
+          if (!r.strip?.blobs.some(Boolean)) reject(err);
+        })
+        .finally(() => {
+          r.over = true;
+          r.onPicture?.();
+        });
     });
     return r;
   };
@@ -122,6 +136,22 @@ export function createWalk({ stage, canvas, theme: first = 'dark', still = false
     const last = r.stops.length - 1;
     const i = clamp(Math.floor(at), 0, last - 1);
     return lerp(r.stops[i], r.stops[i + 1], clamp(at - i, 0, 1));
+  };
+
+  /** Has a film decode what is seen from where the reader stands, and answers whether that is there: the pictures
+   * on either side of him, or for a `rough` look that of the nearest stop. What never arrives is not waited for. */
+  const sees = (r, rough) => {
+    if (!r.strip) return false;
+    const f = frameAt(still ? Math.round(shown) : shown, r);
+    r.strip.seek(Math.round(f));
+    const [a, b] = r.strip.beside(f);
+    if (a == null && b == null) return false;
+    return (r.over && !r.strip.busy.size) || (a != null && b != null && b - a <= GAP) || (rough && r.strip.bitmaps.has(r.stops[clamp(Math.round(shown), 0, r.stops.length - 1)]));
+  };
+  /** Has the film on show, or the one on its way, follow the reader. */
+  const seek = () => {
+    const r = reel?.tour === tour ? reel : coming;
+    if (r?.strip) r.strip.seek(Math.round(frameAt(shown, r)));
   };
 
   // ------------------------------------------------------------------ where the picture lies on the stage
@@ -137,7 +167,7 @@ export function createWalk({ stage, canvas, theme: first = 'dark', still = false
     const shape = pw / ph;
     const boxW = reel.shape === 'tall' ? Math.min(W, H * WIDEST_UPRIGHT) : W; // a wide tablet held upright keeps a margin either side
     const low = reel.shape === 'wide' && H <= LOW;
-    const near = clamp(at, 0, 1);
+    const near = aim(at, 'snug');
     // a low window is wider than the picture: in front of a thing it is seen whole, and the words have the wall beside it
     const h = lerp(Math.max(H, boxW / shape), low ? H : Math.max(H, boxW / shape), near);
     const w = h * shape;
@@ -153,7 +183,7 @@ export function createWalk({ stage, canvas, theme: first = 'dark', still = false
 
   /** For each stop: the edge of the thing looked at, which the words must not cross. */
   const place = () => {
-    if (!reel) return;
+    if (reel?.tour !== tour) return;
     const spots = reel.stops.map((i, n) => {
       const it = reel.list[i];
       const l = lie(n);
@@ -161,25 +191,30 @@ export function createWalk({ stage, canvas, theme: first = 'dark', still = false
       const q = name && it.s[name];
       const half = it.aim.half / (l.w / l.h);
       const [from, to] = q ? [Math.min(q[0], q[6]), Math.max(q[2], q[4])] : [it.aim.u - half, it.aim.u + half];
-      return { left: l.x + from * l.w, right: l.x + to * l.w, floor: l.y + it.floor * l.h };
+      const left = l.x + from * l.w;
+      // beside a door there is a bare piece of wall, up to the door before it
+      return { left, right: l.x + to * l.w, floor: l.y + it.floor * l.h, wall: left - (it.aim.half * l.h * (DOORWAY.apart - 2 * DOORWAY.half)) / DOORWAY.half };
     });
     for (const [name, s] of surfaces) fit(name, s);
-    const pins = {};
-    const first = lie(0);
-    for (const [k, p] of Object.entries(reel.list[0].pins)) {
-      if (!p) continue;
-      const x = first.x + p[0] * first.w;
-      const from = first.left + 34;
-      const to = first.left + first.boxW - 34;
-      // a thing cut by the window's edge keeps its label, at the edge
-      if (x > from - CUT && x < to + CUT) pins[k] = [clamp(x, from, to), first.y + p[1] * first.h];
-    }
-    onPlace?.({ shape: reel.shape, spots, pins, w: W, h: H });
+    // for each stop: where the labels go on the things that are in sight there
+    const pins = reel.stops.map((i, n) => {
+      const l = lie(n);
+      const from = l.left + 34;
+      const to = l.left + l.boxW - 34;
+      const there = {};
+      for (const [k, p] of Object.entries(reel.list[i].pins)) {
+        const x = l.x + p[0] * l.w;
+        // a thing cut by the window's edge keeps its label, at the edge
+        if (x > from - CUT && x < to + CUT) there[k] = [clamp(x, from, to), l.y + p[1] * l.h];
+      }
+      return there;
+    });
+    onPlace?.({ tour: tour.key, shape: reel.shape, spots, pins, w: W, h: H });
   };
 
   /** A surface is as large, in the page's pixels, as it is seen from its own stop, so nothing on it is scaled there. */
   const fit = (name, s) => {
-    const q = reel?.list[reel.stops[s.stop]]?.s[name];
+    const q = reel?.tour === tour && reel.list[reel.stops[s.stop]]?.s[name];
     if (!q) return;
     const l = lie(s.stop);
     s.w = Math.round((q[2] - q[0]) * l.w);
@@ -192,10 +227,10 @@ export function createWalk({ stage, canvas, theme: first = 'dark', still = false
   };
 
   // ------------------------------------------------------------------ drawing
-  let fade = null; // with still pictures: the one that is leaving
+  let fade = null; // the picture that is leaving: another tour's, or with still pictures the stop's before
   let drawn = -1; // the picture on show, or the nearer one of two
   let spot = 0; // the exact place on show
-  const picture = (i) => ({ key: `${reel.shape}${reel.light}${i}`, ...reel.strip.bitmaps.get(i), nearest: reel.list[i].near, view: reel.list[i].view });
+  const picture = (i) => ({ key: `${reel.tour.key}${reel.shape}${reel.light}${i}`, ...reel.strip.bitmaps.get(i), nearest: reel.list[i].near, view: reel.list[i].view });
   /** Where the camera stands at place f on the film. */
   const viewAt = (f) => {
     const a = reel.list[Math.floor(f)].view;
@@ -216,7 +251,7 @@ export function createWalk({ stage, canvas, theme: first = 'dark', still = false
     return { a: near, b: null, part: 0, f: film.blends && !still ? near + clamp(f - near, -REACH, REACH) : near };
   };
   const draw = (now) => {
-    if (!reel?.strip) return;
+    if (!reel?.strip || reel.tour !== tour) return;
     const found = around(still ? reel.stops[Math.round(clamp(shown, 0, reel.stops.length - 1))] : frameAt(shown));
     if (!found) return;
     // the pictures' own place, not the reader's: they may be a few apart while a download runs
@@ -234,13 +269,13 @@ export function createWalk({ stage, canvas, theme: first = 'dark', still = false
       film.put(one, two, found.part, l, { clip: [l.left, l.boxW], from });
     } else film.put(one, two, found.part, l, { from });
     const i = Math.round(found.f);
-    if (still && drawn !== i && drawn >= 0 && reel.strip.bitmaps.has(drawn)) fade = { from: drawn, at: placeOf(drawn), t0: now };
+    if (still && drawn !== i && drawn >= 0 && reel.strip.bitmaps.has(drawn)) fade = { shot: picture(drawn), l: lie(placeOf(drawn)), t0: now };
     drawn = i;
     spot = found.f;
     if (fade) {
-      const k = (now - fade.t0) / 240;
-      if (k < 1 && reel.strip.bitmaps.has(fade.from)) {
-        film.put(picture(fade.from), null, 0, lie(fade.at), { alpha: 1 - k });
+      const k = (now - fade.t0) / OVER;
+      if (k < 1) {
+        film.put(fade.shot, null, 0, fade.l, { alpha: 1 - Math.max(0, k), clip: fade.l.boxW < W ? [fade.l.left, fade.l.boxW] : null });
         dirty = true;
       } else fade = null;
     }
@@ -267,10 +302,9 @@ export function createWalk({ stage, canvas, theme: first = 'dark', still = false
       const from = it.s[name];
       const to = next.s[name];
       const q = from && to ? from.map((v, k) => v + (to[k] - v) * u) : u < 0.5 ? from : to;
-      const home = reel.stops[s.stop];
-      let alpha = q ? 1 : 0;
-      if (q && !s.always) alpha = it.hid?.includes(name) || next.hid?.includes(name) ? 0 : clamp(1.6 - Math.abs(f - home) / NEAR, 0, 1);
-      if (alpha > 0) {
+      // behind a door frame or a chair the rendered one is seen, which has the same on it
+      let alpha = q && !it.hid?.includes(name) && !next.hid?.includes(name) ? 1 : 0;
+      if (q) {
         const c = q.map((v, k) => (k % 2 ? l.y + v * l.h : l.x + v * l.w));
         const [x0, y0, x1, y1] = boxOf(c);
         if (x1 < 0 || y1 < 0 || x0 > W || y0 > H) alpha = 0;
@@ -287,33 +321,71 @@ export function createWalk({ stage, canvas, theme: first = 'dark', still = false
   // ------------------------------------------------------------------ size
   /** These pictures are the ones on show from now on. */
   const take = (next) => {
-    reel?.close();
-    reel = next;
-    film.forget();
-    drawn = -1;
     fade = null;
+    if (reel?.tour === next.tour || !reel?.strip) reel?.close();
+    else {
+      // out of one door and in at the next: what was on show goes over into the new picture, and is put by
+      if (ready && drawn >= 0 && reel.strip.bitmaps.has(drawn) && reel.shape === next.shape && reel.light === next.light) fade = { shot: picture(drawn), l: lie(placeOf(drawn)), t0: performance.now() };
+      putBy(reel, drawn);
+      tidy();
+    }
+    reel = next;
+    if (!fade) film.forget();
+    drawn = -1;
+    reel.by = null;
+    reel.strip.putBy(null);
     reel.strip.seek(Math.round(frameAt(shown)));
     place();
     dirty = true;
   };
+  /** Keeps pictures for later, with only number i decoded; those kept longest go, but never the hall's. */
+  const putBy = (r, i) => {
+    r.strip?.putBy(Math.max(0, i));
+    aside.get(r.tour)?.close();
+    aside.delete(r.tour);
+    aside.set(r.tour, r);
+    for (const [t, old] of aside) {
+      if (aside.size <= ASIDE) break;
+      if (t.key === 'hall' || t === r.tour) continue;
+      old.close();
+      aside.delete(t);
+    }
+  };
+  /** Pictures put by for another shape of window or time of day are let go, and no longer fetched. */
+  const tidy = () => {
+    for (const [t, r] of aside) {
+      if (r.shape === shapeOf(W, H) && r.light === theme) continue;
+      r.close();
+      aside.delete(t);
+    }
+  };
+  /** Whether these are the pictures of the tour, for this window and time of day. */
+  const fits = (r) => r?.tour === tour && r.shape === shapeOf(W, H) && r.light === theme;
   const choose = () => {
-    const shape = shapeOf(W, H);
-    const fits = (r) => r?.shape === shape && r.light === theme;
-    if (fits(reel) || fits(coming)) return;
+    tidy();
+    if (fits(coming)) return;
     coming?.close();
-    const next = open(shape, theme);
+    coming = null;
+    if (fits(reel)) return;
+    const next = aside.get(tour) || open(tour, shapeOf(W, H), theme);
+    aside.delete(tour);
     coming = next;
-    next.ready.then(
-      () => {
-        if (disposed || coming !== next) return;
-        coming = null;
-        take(next);
-      },
-      (err) => {
-        if (coming === next) coming = null;
-        if (!disposed && err?.name !== 'AbortError') console.error(err);
-      }
-    );
+    next.by = null;
+    next.strip?.putBy(null);
+    const look = () => {
+      if (disposed || coming !== next || !sees(next, true)) return;
+      coming = null;
+      next.onPicture = null;
+      take(next);
+    };
+    next.onPicture = look;
+    next.ready.then(look, (err) => {
+      next.close();
+      if (disposed || coming !== next) return;
+      coming = null;
+      console.error(err);
+      if (reel?.tour !== tour) onFail?.();
+    });
   };
   const resize = () => {
     W = Math.max(1, stage.clientWidth);
@@ -350,7 +422,7 @@ export function createWalk({ stage, canvas, theme: first = 'dark', still = false
     last = now;
     if (shown !== want) {
       follow(dt);
-      reel?.strip?.seek(Math.round(frameAt(shown)));
+      seek();
       dirty = true;
     }
     if (!dirty) return;
@@ -372,6 +444,7 @@ export function createWalk({ stage, canvas, theme: first = 'dark', still = false
   });
   const ro = new ResizeObserver(resize);
   document.addEventListener('visibilitychange', run);
+  window.addEventListener('online', choose); // what did not arrive is asked for again
   resize();
   seen.observe(stage);
   ro.observe(stage);
@@ -380,82 +453,157 @@ export function createWalk({ stage, canvas, theme: first = 'dark', still = false
   /** Fetches the room as it is at the other time of day, and answers once it can be shown from where the reader stands. */
   const prepare = (next) => {
     const shape = shapeOf(W, H);
+    if (spare?.tour === tour && spare.light === next && spare.shape === shape) return spare.set;
+    drop();
     if (next === theme) return Promise.resolve();
-    if (spare?.light === next && spare.shape === shape) return spare.set;
-    spare?.close();
-    const r = open(shape, next);
+    const r = open(tour, shape, next);
     spare = r;
-    r.set = new Promise((resolve, reject) => {
-      const look = () => {
-        const f = frameAt(still ? Math.round(shown) : shown, r);
-        r.strip.seek(Math.round(f));
-        const [a, b] = r.strip.beside(f);
-        const close = a != null && b != null ? b - a <= GAP || (still && a === b) : false;
-        if (close) resolve();
-      };
+    r.set = new Promise((resolve) => {
+      const look = () => sees(r) && resolve();
+      r.settle = resolve;
       r.onPicture = look;
-      r.ready.then(look, reject);
+      r.ready.then(look, resolve);
     });
     return r.set;
+  };
+  /** Nobody waits for the other time of day any longer. */
+  const drop = () => {
+    spare?.settle();
+    spare?.close();
+    spare = null;
   };
   /** The page has changed over: the other room is on show at once, or as soon as it is here. */
   const show = (next) => {
     if (next === theme) return;
     theme = next;
-    if (spare?.light === next && spare.shape === shapeOf(W, H) && spare.strip?.bitmaps.size) {
+    if (spare?.tour === tour && spare.light === next && spare.shape === shapeOf(W, H) && spare.strip?.bitmaps.size) {
       const r = spare;
       spare = null;
       r.onPicture = null;
       coming?.close();
       coming = null;
+      tidy();
       take(r);
       draw(performance.now());
       return;
     }
-    spare?.close();
-    spare = null;
+    drop();
     choose();
+  };
+
+  /** Fetches a tour ahead of the visitor, to be entered at place `at`, and answers once that can be shown. */
+  const warm = (of, at = 0) => {
+    if (of === tour) return Promise.resolve();
+    tidy();
+    let r = aside.get(of);
+    if (!r) {
+      r = open(of, shapeOf(W, H), theme, at);
+      putBy(r, 0);
+      r.ready.catch(() => {
+        if (aside.get(of) === r) aside.delete(of);
+        r.close();
+      });
+    } else {
+      r.by = at;
+      r.strip?.putBy(Math.round(frameAt(at, r)));
+    }
+    return r.ready;
+  };
+  /** Goes over to another tour, at place `at` of it. Answers whether that can be seen at once. */
+  const enter = (of, at) => {
+    if (of === tour) return true;
+    tour = of;
+    want = at;
+    shown = at;
+    speed = 0;
+    coming?.close();
+    coming = null;
+    tidy();
+    const r = aside.get(of);
+    // back before the pictures of the tour in between had come: those of this one never went
+    const never = fits(reel);
+    const quick = never || Boolean(r?.strip?.bitmaps.has(Math.round(frameAt(at, r))));
+    ready = quick;
+    if (never) {
+      fade = null;
+      seek();
+      place();
+    } else if (quick) {
+      aside.delete(of);
+      take(r);
+    }
+    if (quick) draw(performance.now());
+    else choose();
+    // the page is about to change over: now it waits for this tour's pictures
+    if (spare) {
+      const { light, settle } = spare;
+      spare.settle = () => {};
+      prepare(light).then(settle);
+    }
+    return quick;
+  };
+  /** Which door of the hall is at a place of the stage: the camera of the picture on show looks for them. */
+  const doorAt = (x, y) => {
+    if (drawn < 0 || reel?.tour !== tour) return -1;
+    const l = lie(placeOf(drawn));
+    const [u, v] = [(x - l.x) / l.w, (y - l.y) / l.h];
+    const c = reel.list[drawn].view;
+    const seen = (X, Z) => {
+      const e = [X - c[9], -c[10], Z - c[11]];
+      const on = (k) => e[0] * c[k] + e[1] * c[k + 1] + e[2] * c[k + 2];
+      const far = -on(6);
+      return far > 0.1 ? [(on(0) / far - c[12]) / (c[13] - c[12]), (c[15] - on(3) / far) / (c[15] - c[14])] : null;
+    };
+    for (let i = 0; i < 7; i++) {
+      const [a, b] = [-DOORWAY.half, DOORWAY.half].map((d) => i * DOORWAY.apart + d);
+      const [topA, topB, footA, footB] = [seen(a, DOORWAY.h), seen(b, DOORWAY.h), seen(a, 0), seen(b, 0)];
+      if (!topA || !topB || !footA || !footB || u < topA[0] || u > topB[0]) continue;
+      const k = (u - topA[0]) / (topB[0] - topA[0]);
+      if (v > lerp(topA[1], topB[1], k) && v < lerp(footA[1], footB[1], k)) return i;
+    }
+    return -1;
   };
 
   return {
     prepare,
     show,
+    warm,
+    enter,
+    doorAt,
+    /** Asks once more for pictures that did not arrive. */
+    retry: choose,
     /** Where the reader is: 0 at the first stop, 1 at the second, and between them on the way. */
     walkTo: (at, jump = false) => {
       want = at;
       if (!jump) return;
       shown = at;
       speed = 0;
-      reel?.strip?.seek(Math.round(frameAt(shown)));
+      seek();
       dirty = true;
     },
-    /** Hangs an element on a surface of the room. It is seen near its stop, or always. */
-    hang: (name, el, { stop, always = false }) => {
-      const s = { el, w: 1, h: 1, stop, always, alpha: null };
+    /** Takes an element down again. */
+    unhang: (name, el) => {
+      if (surfaces.get(name)?.el === el) surfaces.delete(name);
+    },
+    /** Hangs an element on a surface of the room; `stop` is where it is looked at. */
+    hang: (name, el, { stop }) => {
+      const s = { el, w: 1, h: 1, stop, alpha: null };
       surfaces.set(name, s);
       fit(name, s);
       dirty = true;
     },
-    /** Which surface is at a place of the stage in the picture on show. */
-    surfaceAt: (x, y) => {
-      if (drawn < 0) return null;
-      const l = lie(placeOf(drawn));
-      for (const [name, q] of Object.entries(reel.list[drawn].s)) {
-        const [x0, y0, x1, y1] = boxOf(q.map((v, k) => (k % 2 ? l.y + v * l.h : l.x + v * l.w)));
-        if (x >= x0 && x <= x1 && y >= y0 && y <= y1) return name;
-      }
-      return null;
-    },
-    state: () => ({ want, shown, drawn, spot, shape: reel?.shape, light: reel?.light, stops: reel?.stops, have: reel?.strip?.blobs.filter(Boolean).length, decoded: reel?.strip?.bitmaps.size, W, H }),
+    state: () => ({ tour: tour.key, aside: [...aside].map(([t, r]) => `${t.key}:${r.strip?.bitmaps.size || 0}`), want, shown, drawn, spot, shape: reel?.shape, light: reel?.light, stops: reel?.stops, have: reel?.strip?.blobs.filter(Boolean).length, decoded: reel?.strip?.bitmaps.size, W, H }),
     dispose: () => {
       disposed = true;
       cancelAnimationFrame(raf);
       document.removeEventListener('visibilitychange', run);
+      window.removeEventListener('online', choose);
       seen.disconnect();
       ro.disconnect();
       reel?.close();
       coming?.close();
-      spare?.close();
+      drop();
+      aside.forEach((r) => r.close());
       film.close();
       surfaces.clear();
     }
