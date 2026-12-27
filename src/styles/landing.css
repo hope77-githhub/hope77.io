@@ -1,6 +1,6 @@
 /* =====================================================================
-   Home page: the hall of an apartment house at night, with a door for
-   every project, and the rooms behind the doors. Hall and rooms are
+   Home page: a flat with a room for every project, first as a floor
+   plan and then door by door, and the rooms behind the doors. They are
    films of rendered pictures; the screens, the tactics boards and what
    is written on the walls are live. The words stand beside each thing,
    laid out alike in every room. Yellow is kept for what is chosen and
@@ -16,6 +16,7 @@
     --ld-strong: #fff;
     --ld-ink: #eef2f8;
     --ld-soft: #b2bccd;
+    --ld-on-wall: #ced6e3;
     --ld-steel: #97a2b7;
     --ld-line: 214, 224, 255;
     --ld-rule: rgba(214, 224, 255, 0.1);
@@ -30,6 +31,7 @@
     --ld-field: rgba(214, 224, 255, 0.05);
     --ld-yellow: #f2c230;
     --ld-chosen: #f2c230;
+    --ld-ground: #02040c;
     --ld-scheme: dark;
 }
 
@@ -40,6 +42,7 @@
     --ld-strong: #0c111b;
     --ld-ink: #141a26;
     --ld-soft: #3c475b;
+    --ld-on-wall: #323c4f;
     --ld-steel: #465268;
     --ld-line: 18, 30, 62;
     --ld-rule: rgba(18, 30, 62, 0.14);
@@ -53,6 +56,7 @@
     --ld-tag-drop: rgba(20, 32, 60, 0.2);
     --ld-field: rgba(255, 255, 255, 0.82);
     --ld-chosen: #855808;
+    --ld-ground: #d0d1d3;
     --ld-scheme: light;
 }
 
@@ -238,6 +242,26 @@ html.ld-page .app-container {
     object-position: 50% 20%;
 }
 
+/* the floor plan is whole in every window, and the ground around it goes on to the edges (see walk/plan.js) */
+.is-in-hall .ld-room {
+    background: var(--ld-ground);
+}
+
+.is-in-hall .ld-room-still {
+    inset: auto;
+    left: var(--ld-plan-x, 0);
+    top: var(--ld-plan-y, 0);
+    width: var(--ld-plan-w, 100%);
+    height: var(--ld-plan-h, 100%);
+    margin: 0;
+    object-fit: fill;
+    transform: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 95%, transparent), linear-gradient(180deg, transparent 0, #000 4%, #000 97%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 95%, transparent), linear-gradient(180deg, transparent 0, #000 4%, #000 97%, transparent);
+    mask-composite: intersect;
+}
+
 /* the film takes over from its own first picture */
 .ld-room-film {
     position: absolute;
@@ -298,11 +322,11 @@ html.ld-page .app-container {
     background: radial-gradient(105% 110% at 0 100%, rgba(var(--ld-shade), 0.9) 0, rgba(var(--ld-shade), 0.7) 32%, rgba(var(--ld-shade), 0) 58%);
 }
 
-/* in front of a door the words are on the bare wall, and need none */
-.ld-room-shade:is(.is-at-hero, .is-at-whole)::after,
+/* in front of a door the words are on the bare wall, and beside the floor plan on the bare ground, and need none */
+.ld-room-shade.is-at-whole::after,
 .is-wide .ld-room-shade:is(.is-at-whole, .is-at-main, .is-at-wall, .is-at-window)::before,
 .is-low .ld-room-shade.is-at-door::before,
-.is-tall .ld-room-shade:not(.is-at-none)::after {
+.is-tall .ld-room-shade:not(.is-at-none, .is-at-hero)::after {
     opacity: 1;
 }
 
@@ -311,33 +335,22 @@ html.ld-page .app-container {
     opacity: 0.6;
 }
 
-/* by day a white haze over half the room would take its colours: it lies only behind the words, and is thin over the floor */
-[data-theme='light'] .is-wide .ld-room-shade.is-at-whole::before {
-    --ld-far: calc(var(--ld-pad) + min(27rem, 60vw));
-    --ld-high: calc(var(--ld-nav) + 216px);
+/* by day a white haze over half the room would take its colours and lie on its screens: the words bring their own ground */
+[data-theme='light'] .is-wide:not(.is-low) .ld-room-shade.is-at-whole::before {
+    opacity: 0;
+}
+
+/* on a phone on its side they are a name and two buttons */
+[data-theme='light'] .is-low .ld-room-shade.is-at-whole::before {
+    --ld-far: calc(var(--ld-pad) + 15rem);
+    --ld-high: calc(var(--ld-nav) + 92px);
     background: rgba(var(--ld-shade), 0.93);
     mask-image: linear-gradient(90deg, #000 var(--ld-far), rgba(0, 0, 0, 0.45) calc(var(--ld-far) + 44px), transparent calc(var(--ld-far) + 110px)), linear-gradient(0deg, #000 var(--ld-high), rgba(0, 0, 0, 0.45) calc(var(--ld-high) + 50px), transparent calc(var(--ld-high) + 130px));
     mask-composite: intersect;
 }
 
-/* on a phone on its side the words are a name and two buttons */
-[data-theme='light'] .is-low .ld-room-shade.is-at-whole::before {
-    --ld-far: calc(var(--ld-pad) + 15rem);
-    --ld-high: calc(var(--ld-nav) + 92px);
-}
-
 [data-theme='light'] .is-wide .ld-room-shade.is-at-whole::after {
     opacity: 0;
-}
-
-[data-theme='light'] .is-wide .ld-room-shade.is-at-hero::after {
-    background: linear-gradient(0deg, rgba(var(--ld-shade), 0.94) 0, rgba(var(--ld-shade), 0.86) 42%, rgba(var(--ld-shade), 0) 66%);
-}
-
-@media (min-height: 720px) {
-    [data-theme='light'] .is-wide .ld-room-shade.is-at-hero::after {
-        background: linear-gradient(0deg, rgba(var(--ld-shade), 0.6) 0, rgba(var(--ld-shade), 0.4) 26%, rgba(var(--ld-shade), 0) 48%);
-    }
 }
 
 .is-tall .ld-room-shade::after {
@@ -345,7 +358,7 @@ html.ld-page .app-container {
 }
 
 /* by day it begins at the thing's foot, so that a lit screen keeps its black; the monitors go down to the very words */
-[data-theme='light'] .is-tall .ld-room-shade:where(:not(.is-at-hero, .is-at-none))::after {
+[data-theme='light'] .is-tall .ld-room-shade:where(:not(.is-at-none))::after {
     --ld-dawn: calc(var(--ld-floor, 54%) - 40px);
     --ld-rise: 36px;
     background: linear-gradient(180deg, rgba(var(--ld-shade), 0) var(--ld-dawn), rgba(var(--ld-shade), 0.92) calc(var(--ld-dawn) + var(--ld-rise)), rgba(var(--ld-shade), 0.96) 100%);
@@ -360,16 +373,6 @@ html.ld-page .app-container {
 [data-theme='light'] .is-tall .ld-room-shade.is-at-wall::after {
     --ld-dawn: calc(var(--ld-floor, 54%) - 8px);
     --ld-rise: 26px;
-}
-
-/* at the entrance the words grow upwards with the list of doors: they bring their own light along */
-[data-theme='light'] .is-tall .ld-stop--hero .ld-words::before {
-    content: '';
-    position: absolute;
-    inset: -46px calc(var(--ld-pad) * -1) 0;
-    z-index: -1;
-    background: linear-gradient(180deg, rgba(var(--ld-shade), 0) 0, rgba(var(--ld-shade), 0.8) 50px);
-    pointer-events: none;
 }
 
 /* these words are laid out from the bottom up, and in English they reach over the car's nose */
@@ -434,6 +437,11 @@ html.ld-page .app-container {
     color: var(--ld-soft);
     text-wrap: pretty;
     word-break: keep-all;
+}
+
+/* beside a door the words stand on a lit wall */
+.ld-stop--door .ld-text {
+    color: var(--ld-on-wall);
 }
 
 .ld-text strong {
@@ -620,16 +628,15 @@ html.ld-page .app-container {
     }
 }
 
-/* ---------- the hall from its entrance: the words on the bare floor, a name over every door ---------- */
+/* ---------- the floor plan: the words beside it, or under it, and a name for every room ---------- */
 
 .ld-stop--hero .ld-words {
-    left: 54%;
-    right: var(--ld-pad);
+    left: var(--ld-pad);
+    right: auto;
     top: auto;
-    bottom: calc(var(--ld-nav) + 10px);
-    gap: 14px;
-    width: auto;
-    max-width: 34rem;
+    bottom: calc(var(--ld-nav) + 14px);
+    gap: 16px;
+    width: clamp(232px, 27vw, 410px);
     overflow: visible;
 }
 
@@ -653,53 +660,84 @@ html.ld-page .app-container {
     flex: none;
 }
 
-/* the names over the doors: each flies from a stem that stands on its door */
 .ld-pins,
-.ld-flags {
+.ld-flat {
     opacity: 0;
     visibility: hidden;
     transition: opacity 180ms ease, visibility 0s 180ms;
 }
 
-.ld-stop.is-here :is(.ld-pins, .ld-flags) {
+.ld-stop.is-here :is(.ld-pins, .ld-flat) {
     opacity: 1;
     visibility: visible;
     transition: opacity 180ms ease, visibility 0s;
 }
 
-.ld-flag {
+.ld-flat svg {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}
+
+/* a room lights up when it is pointed at, on the plan or by its name */
+.ld-flat polygon {
+    fill: var(--ld-door);
+    fill-opacity: 0;
+    stroke: var(--ld-door);
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+    stroke-opacity: 0;
+    cursor: pointer;
+    transition: fill-opacity 160ms ease, stroke-opacity 160ms ease;
+}
+
+.ld-stop.is-here .ld-flat polygon {
+    pointer-events: all;
+}
+
+.ld-flat .is-on polygon {
+    fill-opacity: 0.24;
+    stroke-opacity: 1;
+}
+
+/* the line from a room to its name */
+.ld-flat path {
+    fill: none;
+    stroke: var(--ld-strong);
+    stroke-width: 1;
+    stroke-opacity: 0.62;
+}
+
+.ld-flat circle {
+    fill: var(--ld-door);
+    stroke: #fff;
+    stroke-width: 1.5;
+}
+
+.ld-flat text {
+    font-size: 11.5px;
+    font-weight: 600;
+    fill: var(--ld-strong);
+    stroke: rgb(var(--ld-shade));
+    stroke-width: 4.5px;
+    stroke-opacity: 0.9;
+    stroke-linejoin: round;
+    paint-order: stroke;
+    text-anchor: middle;
+    dominant-baseline: middle;
+}
+
+.ld-flat button {
     position: absolute;
     left: 0;
     top: 0;
     z-index: 3;
-    width: 0;
-    height: 0;
 }
 
-.ld-flag i {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 1px;
-    background: rgba(var(--ld-line), 0.5);
-}
-
-.ld-flag button {
-    position: absolute;
-    left: 0;
-    bottom: 0;
-}
-
-.ld-flag.is-back button {
-    left: auto;
-    right: -1px;
-}
-
-.ld-flag.is-off {
-    visibility: hidden;
-}
-
-.ld-flag button,
+.ld-flat button,
 .ld-pin-tag button {
     min-height: 30px;
     padding: 0 11px;
@@ -717,18 +755,26 @@ html.ld-page .app-container {
     transition: background-color 160ms ease, color 160ms ease;
 }
 
-:is(.ld-flag, .ld-pin-tag, .ld-doors) button:active {
+.ld-flat button {
+    box-shadow: inset 0 0 0 1px var(--ld-rule);
+}
+
+:is(.ld-flat, .ld-pin-tag, .ld-doors) button:active {
     background: var(--ld-tag-down);
 }
 
 @media (max-height: 700px) {
-    .ld-flag button {
+    .ld-flat button {
         min-height: 26px;
         padding: 0 9px;
     }
 }
 
-/* on a thing in a room, its foot points at it */
+/* on a thing in a room, its foot points at it; in a low window it stays under the bar at the top */
+.ld-pins {
+    --ld-pin-top: calc(var(--ui-topbar-h) + 26px);
+}
+
 .ld-pin {
     position: absolute;
     left: 0;
@@ -773,7 +819,7 @@ html.ld-page .app-container {
     left: calc(100% - 26px);
 }
 
-/* where the picture has no room for the names they are listed, as on the board in an entrance */
+/* under an upright plan the names are listed, each with the colour that marks its room */
 .ld-doors {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -782,11 +828,6 @@ html.ld-page .app-container {
     margin: 0;
     padding: 0;
     list-style: none;
-}
-
-.ld-doors.is-some {
-    display: flex;
-    flex-wrap: wrap;
 }
 
 .ld-doors button {
@@ -809,15 +850,19 @@ html.ld-page .app-container {
     transition: background-color 160ms ease, color 160ms ease;
 }
 
-.ld-doors span {
-    font-weight: 400;
-    color: var(--ld-steel);
-    font-variant-numeric: tabular-nums;
+.ld-doors button::before {
+    content: '';
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ld-door);
+    box-shadow: 0 0 0 1.5px #fff;
 }
 
 @media (hover: hover) and (pointer: fine) {
-    :is(.ld-flag, .ld-pin-tag, .ld-doors) button:hover,
-    .ld-doors button:hover span {
+    :is(.ld-pin-tag, .ld-doors) button:hover,
+    .ld-flat button.is-on {
         background: var(--ld-solid);
         color: var(--ld-on-solid);
     }
@@ -852,6 +897,31 @@ html.ld-page .app-container {
 .is-wide .ld-stop--whole .ld-title {
     width: max-content;
     max-width: 60vw;
+}
+
+/* by day: a light ground as long as the name, and one as wide as the lines under it, down to the window's corner */
+[data-theme='light'] .is-wide:not(.is-low) .ld-stop--whole .ld-words {
+    isolation: isolate;
+}
+
+[data-theme='light'] .is-wide:not(.is-low) .ld-stop--whole :is(.ld-title, .ld-words)::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    background: rgba(var(--ld-shade), 0.93);
+    filter: blur(16px);
+}
+
+[data-theme='light'] .is-wide:not(.is-low) .ld-stop--whole .ld-title {
+    position: relative;
+}
+
+[data-theme='light'] .is-wide:not(.is-low) .ld-stop--whole .ld-title::before {
+    inset: 0 -20px -20px -300px;
+}
+
+[data-theme='light'] .is-wide:not(.is-low) .ld-stop--whole .ld-words::before {
+    inset: 32px -36px -300px -300px;
 }
 
 /* ---------- what hangs in the room ---------- */
@@ -2206,11 +2276,11 @@ html.ld-page .app-container {
 
 .ld-strip .is-up {
     background: #d5f2e0;
-    color: #0d6b3c;
+    color: #054725;
 }
 
 .ld-strip .is-up b {
-    color: #07532c;
+    color: #03371c;
 }
 
 .ld-strip .is-hit,
@@ -2235,7 +2305,7 @@ html.ld-page .app-container {
 }
 
 .ld-strip .is-red {
-    background: #c92318;
+    background: #bd1e14;
     box-shadow: 0 0.06em 0.1em rgba(16, 20, 30, 0.45), 0 0.2em 0.5em rgba(16, 20, 30, 0.22);
     color: #fff;
 }
@@ -2612,6 +2682,10 @@ html.ld-page .app-container {
     .is-tall .ld-flow:lang(en) {
         display: none;
     }
+
+    .is-tall .ld-counts :is(dt, span) {
+        line-height: 1.35;
+    }
 }
 
 /* the narrowest of all keep the points and the figures, without what is said about them on the project's page */
@@ -2715,21 +2789,17 @@ html.ld-page .app-container {
     min-height: 40px;
 }
 
-/* the hall's floor is low here: who lives behind which door comes first */
 .is-low .ld-stop--hero .ld-words {
-    left: 42%;
-    right: var(--ld-pad);
     top: auto;
-    bottom: calc(var(--ld-nav) - 2px);
-    gap: 7px;
-    width: auto;
+    bottom: calc(var(--ld-nav) + 4px);
+    width: 236px;
 }
 
 .is-low .ld-lede {
     font-size: 15px;
 }
 
-.is-low .ld-stop--hero :is(.ld-text, .ld-enter),
+.is-low .ld-stop--hero :is(.ld-text, .ld-note),
 .is-low .ld-stop--whole .ld-text,
 .is-low .ld-stop--window .ld-note {
     display: none;

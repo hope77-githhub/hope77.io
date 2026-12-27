@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
-/** The site in black ('dark': the hall and its rooms at night) and in white ('light': the same by day). */
+/** The site in black ('dark': the home at night) and in white ('light': the same by day). */
 const KEY = 'hope77.theme';
 /** How long a page may hold a change back while it fetches its pictures for it. */
 const PATIENCE = 6000;

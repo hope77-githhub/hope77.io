@@ -12,10 +12,11 @@ const KEPT = 6;
 const FLAT = `#version 300 es
 in vec2 corner;
 uniform vec4 box; // left, top, width, height, in shares of the canvas
+uniform float spread;
 out vec2 at;
 void main() {
-  at = corner;
-  vec2 p = box.xy + corner * box.zw;
+  vec2 p = mix(box.xy + corner * box.zw, corner, spread);
+  at = (p - box.xy) / box.zw;
   gl_Position = vec4(p.x * 2.0 - 1.0, 1.0 - p.y * 2.0, 1.0, 1.0);
 }`;
 
@@ -247,8 +248,8 @@ function withWebgl(gl, canvas, onLost) {
   };
   const setBox = (at, box) => gl.uniform4f(at.box, box.x / W, box.y / H, box.w / W, box.h / H);
 
-  /** One picture as it is. */
-  const flat = (t, box, alpha, dim, tone = 0) => {
+  /** One picture as it is. With `spread` it covers the canvas: what lies outside of it is the colour of its edge. */
+  const flat = (t, box, alpha, dim, tone = 0, spread = false) => {
     const { program, at } = programs.flat;
     gl.useProgram(program);
     bind(0, t.picture);
@@ -256,6 +257,7 @@ function withWebgl(gl, canvas, onLost) {
     gl.uniform1f(at.alpha, alpha);
     gl.uniform1f(at.dim, dim);
     gl.uniform1f(at.tone, tone);
+    gl.uniform1f(at.spread, spread ? 1 : 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
   /** One picture on its net, seen from another place. */
@@ -304,7 +306,7 @@ function withWebgl(gl, canvas, onLost) {
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
     },
-    put: (earlier, later, part, box, { alpha = 1, dim = 1, tone = 0, clip = null, from = null } = {}) => {
+    put: (earlier, later, part, box, { alpha = 1, dim = 1, tone = 0, clip = null, from = null, spread = false } = {}) => {
       const a = loaded(earlier);
       const b = later && loaded(later);
       if (clip) {
@@ -327,7 +329,7 @@ function withWebgl(gl, canvas, onLost) {
         if (b?.depth) moved(later, b, from, box, part, dim, tone);
       } else {
         gl.enable(gl.BLEND);
-        flat(a, box, alpha, dim, tone);
+        flat(a, box, alpha, dim, tone, spread);
         gl.disable(gl.BLEND);
       }
       while (textures.size > KEPT) drop(textures.keys().next().value);
@@ -353,7 +355,7 @@ function withCanvas(g, canvas) {
       g.imageSmoothingQuality = 'high';
     },
     clear: () => g.clearRect(0, 0, canvas.width, canvas.height),
-    put: ({ picture }, _later, _part, box, { alpha = 1, dim = 1, tone = 0, clip = null } = {}) => {
+    put: ({ picture }, _later, _part, box, { alpha = 1, dim = 1, tone = 0, clip = null, spread = false } = {}) => {
       g.save();
       g.globalAlpha = alpha;
       if (clip) {
@@ -361,7 +363,14 @@ function withCanvas(g, canvas) {
         g.rect(clip[0], 0, clip[1], canvas.height);
         g.clip();
       }
-      g.drawImage(picture, box.x, box.y, box.w, box.h);
+      if (spread) {
+        // the rows and columns at its edges, drawn out to the canvas's
+        const { a: scale } = g.getTransform();
+        const [w, h] = [canvas.width / scale, canvas.height / scale];
+        const across = [[0, 1, 0, box.x], [0, picture.width, box.x, box.w], [picture.width - 1, 1, box.x + box.w, w - box.x - box.w]];
+        const down = [[0, 1, 0, box.y], [0, picture.height, box.y, box.h], [picture.height - 1, 1, box.y + box.h, h - box.y - box.h]];
+        for (const [sx, sw, dx, dw] of across) for (const [sy, sh, dy, dh] of down) if (dw > 0 && dh > 0) g.drawImage(picture, sx, sy, sw, sh, dx, dy, dw + 0.5, dh + 0.5);
+      } else g.drawImage(picture, box.x, box.y, box.w, box.h);
       if (dim < 1) {
         const v = Math.round(tone * 255);
         g.fillStyle = `rgba(${v}, ${v}, ${v}, ${1 - dim})`;

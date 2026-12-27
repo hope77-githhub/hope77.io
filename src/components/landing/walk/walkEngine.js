@@ -1,9 +1,9 @@
-// The walk through the hall and its rooms: a film of rendered pictures that the scroll runs back and forth, with
+// The walk through the home and its rooms: a film of rendered pictures that the scroll runs back and forth, with
 // the live things (the screens, the tactics boards, what hangs on the walls) laid over it. Every picture comes
 // with the four corners of each of those surfaces, so what is on them stays where it hangs while the camera
 // moves. The camera is never held to the pictures: the places between two of them are drawn from both (see
-// film.js). The hall and every room has a film of its own (see tours.js). A room's first picture is what the
-// hall shows in front of its door, so the one can go over into the other.
+// film.js). The home has a film of its own, from its floor plan past all the doors, and so has every room (see
+// tours.js). A room's first picture is what is seen in front of its door, so the one can go over into the other.
 import { Strip, readPack } from './plates';
 import { createFilm } from './film';
 
@@ -20,12 +20,16 @@ export const LOW = 480;
 const DROP = [16, 34];
 /** On a phone the stops' own large pictures stay decoded within this many pictures of the visitor. */
 const REACH_OUT = 40;
-/** So many films are kept beside the one on show: the hall's, and the rooms' fetched or left last. */
+/** So many films are kept beside the one on show: the home's, and the rooms' fetched or left last. */
 const ASIDE = 3;
 /** One film goes over into the next within this time, in milliseconds. */
 const OVER = 260;
-/** A doorway, seen from the hall, in metres: half its width with the frame, and its height. */
-const DOORWAY = { half: 0.55, h: 2.12, apart: 2.5 };
+/** From the floor plan down into the flat: the window is filled by the picture after this share of the way. */
+const DOWN = 0.3;
+/** And after this share the picture reaches the window's right and lower edge: from there on the flat goes on past its own. */
+const EDGES = 0.1;
+/** A leap to a far place waits this long for the picture there, in milliseconds. */
+const LEAP = 1200;
 /**
  * The camera follows the scroll as if on a spring that never swings over: this many seconds behind, with a mouse
  * or trackpad and with a finger. A wheel scrolls in steps, and this makes one movement of them.
@@ -64,14 +68,15 @@ export const shapeOf = (w, h) => (w / h < 1.3 ? 'tall' : 'wide');
  * @param {object} opts
  * @param {HTMLElement} opts.stage        the pinned screen the walk is shown on
  * @param {HTMLCanvasElement} opts.canvas
- * @param {object} opts.tour              the hall or a room, see tours.js
+ * @param {object} opts.tour              the home or a room, see tours.js
  * @param {'dark'|'light'} opts.theme     at night or by day
  * @param {boolean} opts.still            no travelling: the picture changes from stop to stop
+ * @param {{x, y, w, h}} opts.plan        where the floor plan lies on the stage, see plan.js
  * @param {(place: object) => void} opts.onPlace   where the words may stand at each stop, after every resize
  * @param {() => void} opts.onReady       the tour's first picture is on the canvas
  * @param {() => void} opts.onFail        the tour has nothing to show: its pictures did not arrive
  */
-export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', still = false, onPlace, onReady, onFail }) {
+export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', still = false, plan = null, onPlace, onReady, onFail }) {
   const film = createFilm(canvas, () => (dirty = true));
   const thrifty = Boolean(navigator.connection?.saveData);
   const phone = window.matchMedia('(pointer: coarse)').matches;
@@ -163,6 +168,17 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
     return lerp(stops[i][k], stops[i + 1][k], u * u * (3 - 2 * u));
   };
   const lie = (at) => {
+    const full = cover(at);
+    if (reel.tour.key !== 'hall' || !plan || at >= DOWN) return full;
+    const ease = (u) => u * u * (3 - 2 * u);
+    const from = { ...plan, left: 0, boxW: W };
+    const l = Object.fromEntries(Object.keys(full).map((k) => [k, lerp(from[k], full[k], ease(Math.max(0, at) / DOWN))]));
+    const out = ease(clamp(at / EDGES, 0, 1));
+    l.x += Math.max(0, W - l.x - l.w) * out;
+    l.y += Math.max(0, H - l.y - l.h) * out;
+    return l;
+  };
+  const cover = (at) => {
     const [pw, ph] = reel.about.shape;
     const shape = pw / ph;
     const boxW = reel.shape === 'tall' ? Math.min(W, H * WIDEST_UPRIGHT) : W; // a wide tablet held upright keeps a margin either side
@@ -192,8 +208,8 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
       const half = it.aim.half / (l.w / l.h);
       const [from, to] = q ? [Math.min(q[0], q[6]), Math.max(q[2], q[4])] : [it.aim.u - half, it.aim.u + half];
       const left = l.x + from * l.w;
-      // beside a door there is a bare piece of wall, up to the door before it
-      return { left, right: l.x + to * l.w, floor: l.y + it.floor * l.h, wall: left - (it.aim.half * l.h * (DOORWAY.apart - 2 * DOORWAY.half)) / DOORWAY.half };
+      // beside a door there is a bare piece of wall, up to `wall`: the door before it, or the corner
+      return { left, right: l.x + to * l.w, floor: l.y + it.floor * l.h, wall: it.wall ? l.x + it.wall * l.w : 0 };
     });
     for (const [name, s] of surfaces) fit(name, s);
     // for each stop: where the labels go on the things that are in sight there
@@ -209,7 +225,10 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
       }
       return there;
     });
-    onPlace?.({ tour: tour.key, shape: reel.shape, spots, pins, w: W, h: H });
+    // and on the floor plan the corners of every room
+    const l = lie(0);
+    const rooms = reel.list[0].rooms && Object.fromEntries(Object.entries(reel.list[0].rooms).map(([k, q]) => [k, q.map((v, n) => (n % 2 ? l.y + v * l.h : l.x + v * l.w))]));
+    onPlace?.({ tour: tour.key, shape: reel.shape, spots, pins, rooms, w: W, h: H });
   };
 
   /** A surface is as large, in the page's pixels, as it is seen from its own stop, so nothing on it is scaled there. */
@@ -227,6 +246,7 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
   };
 
   // ------------------------------------------------------------------ drawing
+  let leap = null; // the picture that stays until a far place has one
   let fade = null; // the picture that is leaving: another tour's, or with still pictures the stop's before
   let drawn = -1; // the picture on show, or the nearer one of two
   let spot = 0; // the exact place on show
@@ -252,6 +272,15 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
   };
   const draw = (now) => {
     if (!reel?.strip || reel.tour !== tour) return;
+    if (leap) {
+      // what is on show stays until the far place can be seen, and goes over into it
+      if (now < leap.until && !reel.strip.bitmaps.has(Math.round(frameAt(shown)))) {
+        dirty = true;
+        return;
+      }
+      fade = { ...leap, t0: now };
+      leap = null;
+    }
     const found = around(still ? reel.stops[Math.round(clamp(shown, 0, reel.stops.length - 1))] : frameAt(shown));
     if (!found) return;
     // the pictures' own place, not the reader's: they may be a few apart while a download runs
@@ -267,7 +296,10 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
       const back = { x: (W - l.w * k) / 2, y: (H - l.h * k) / 2, w: l.w * k, h: l.h * k };
       film.put(one, two, found.part, back, { dim: reel.light === 'light' ? 0.24 : 0.14, tone: reel.light === 'light' ? 0.93 : 0, from });
       film.put(one, two, found.part, l, { clip: [l.left, l.boxW], from });
-    } else film.put(one, two, found.part, l, { from });
+    } else {
+      if (l.x > 0.5 || l.y > 0.5 || l.x + l.w < W - 0.5 || l.y + l.h < H - 0.5) film.put(one, null, 0, l, { spread: true });
+      film.put(one, two, found.part, l, { from });
+    }
     const i = Math.round(found.f);
     if (still && drawn !== i && drawn >= 0 && reel.strip.bitmaps.has(drawn)) fade = { shot: picture(drawn), l: lie(placeOf(drawn)), t0: now };
     drawn = i;
@@ -275,7 +307,7 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
     if (fade) {
       const k = (now - fade.t0) / OVER;
       if (k < 1) {
-        film.put(fade.shot, null, 0, fade.l, { alpha: 1 - Math.max(0, k), clip: fade.l.boxW < W ? [fade.l.left, fade.l.boxW] : null });
+        film.put(fade.shot, null, 0, fade.l, { alpha: 1 - Math.max(0, k), clip: fade.l.boxW < W ? [fade.l.left, fade.l.boxW] : null, spread: fade.l.boxW === W });
         dirty = true;
       } else fade = null;
     }
@@ -322,6 +354,7 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
   /** These pictures are the ones on show from now on. */
   const take = (next) => {
     fade = null;
+    leap = null;
     if (reel?.tour === next.tour || !reel?.strip) reel?.close();
     else {
       // out of one door and in at the next: what was on show goes over into the new picture, and is put by
@@ -338,7 +371,7 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
     place();
     dirty = true;
   };
-  /** Keeps pictures for later, with only number i decoded; those kept longest go, but never the hall's. */
+  /** Keeps pictures for later, with only number i decoded; those kept longest go, but never the home's. */
   const putBy = (r, i) => {
     r.strip?.putBy(Math.max(0, i));
     aside.get(r.tour)?.close();
@@ -542,26 +575,19 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
     }
     return quick;
   };
-  /** Which door of the hall is at a place of the stage: the camera of the picture on show looks for them. */
+  /** Which door is at a place of the stage, seen from the stop the reader is at: a room's key, or null. */
   const doorAt = (x, y) => {
-    if (drawn < 0 || reel?.tour !== tour) return -1;
-    const l = lie(placeOf(drawn));
+    if (drawn < 0 || reel?.tour !== tour) return null;
+    const at = placeOf(drawn);
+    const { doors = {} } = reel.list[reel.stops[Math.round(at)]];
+    const l = lie(at);
     const [u, v] = [(x - l.x) / l.w, (y - l.y) / l.h];
-    const c = reel.list[drawn].view;
-    const seen = (X, Z) => {
-      const e = [X - c[9], -c[10], Z - c[11]];
-      const on = (k) => e[0] * c[k] + e[1] * c[k + 1] + e[2] * c[k + 2];
-      const far = -on(6);
-      return far > 0.1 ? [(on(0) / far - c[12]) / (c[13] - c[12]), (c[15] - on(3) / far) / (c[15] - c[14])] : null;
+    // the corners go round the door: inside, the place is on the same side of all four edges
+    const inside = (q) => {
+      const side = [0, 2, 4, 6].map((k) => Math.sign((q[(k + 2) % 8] - q[k]) * (v - q[k + 1]) - (q[(k + 3) % 8] - q[k + 1]) * (u - q[k])));
+      return side.every((n) => n === side[0]);
     };
-    for (let i = 0; i < 7; i++) {
-      const [a, b] = [-DOORWAY.half, DOORWAY.half].map((d) => i * DOORWAY.apart + d);
-      const [topA, topB, footA, footB] = [seen(a, DOORWAY.h), seen(b, DOORWAY.h), seen(a, 0), seen(b, 0)];
-      if (!topA || !topB || !footA || !footB || u < topA[0] || u > topB[0]) continue;
-      const k = (u - topA[0]) / (topB[0] - topA[0]);
-      if (v > lerp(topA[1], topB[1], k) && v < lerp(footA[1], footB[1], k)) return i;
-    }
-    return -1;
+    return Object.keys(doors).find((k) => inside(doors[k])) ?? null;
   };
 
   return {
@@ -572,10 +598,18 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
     doorAt,
     /** Asks once more for pictures that did not arrive. */
     retry: choose,
-    /** Where the reader is: 0 at the first stop, 1 at the second, and between them on the way. */
+    /** The floor plan's place on the stage has changed. */
+    frame: (box) => {
+      plan = box;
+      if (tour.key !== 'hall') return;
+      place();
+      dirty = true;
+    },
+    /** Where the reader is: 0 at the first stop, 1 at the second, and between them on the way. He walks there, is there at once (`jump`), or sees one place go over into the other ('leap'). */
     walkTo: (at, jump = false) => {
       want = at;
       if (!jump) return;
+      if (jump === 'leap' && drawn >= 0 && reel?.tour === tour && reel.strip.bitmaps.has(drawn)) leap = { shot: picture(drawn), l: lie(placeOf(drawn)), until: performance.now() + LEAP };
       shown = at;
       speed = 0;
       seek();

@@ -3,6 +3,7 @@ import gsap from 'gsap';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useTheme, useThemeGate } from '../../../context/ThemeContext';
 import { LOW, createWalk, shapeOf } from './walkEngine';
+import { planIn } from './plan';
 import { HALL } from './tours';
 
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
@@ -14,16 +15,18 @@ const LEAVE_MS = 260;
 const ENTER_MS = 340;
 /** How long it takes to walk in at a door, in seconds. */
 const WALK_IN = 1.9;
-/** The hall is fetched this long after a room that was entered straight from outside is there. */
+/** Places further apart than this go over into each other: walked past at speed, the flat would only turn round and round. */
+const FAR = 1.6;
+/** The home is fetched this long after a room that was entered straight from outside is there. */
 const HALL_MS = 2500;
 
 /**
- * A walk through the hall or through one of its rooms (see tours.js). There is one control for all of it, the
+ * A walk through the home or through one of its rooms (see tours.js). There is one control for all of it, the
  * scrolling: it walks the camera from one place to the next, and at a place it goes through what there is to tell.
  *
  * What is seen is a film of rendered pictures (see walkEngine). What is on the screens, the boards and the
  * walls is live, and stays where it hangs while the camera moves. When `tour` changes the walk stays: the
- * film of the hall goes over into that of the room behind the door.
+ * film of the home goes over into that of the room behind the door.
  *
  * `startAt` and `onPlace` are how far down the tour the visitor is, in screens. With `walkIn` he is at the
  * door, and goes in. `onBack` is called when he comes back to the first place of a tour that has one before it.
@@ -38,6 +41,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
   const canvasRef = useRef(null);
   const engineRef = useRef(null);
   const hung = useRef(new Map());
+  const planRef = useRef(null); // where the floor plan lies on the stage
   const still = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const [inside, setInside] = useState(tour);
   let [stand, setStand] = useState(() => tour.standAt(startAt)); // the stop come to last, and the step it is at
@@ -62,7 +66,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
   if (inside !== tour) {
     const begin = tour.standAt(startAt);
     const first = Math.round(begin.at);
-    // the hall in front of a door and the room behind it begin with the same picture, so nothing has to go dark in between
+    // the home in front of a door and the room behind it begin with the same picture, so nothing has to go dark in between
     const door = (inside.key === 'hall' && here === tour.door) || (tour.key === 'hall' && first === inside.door && near === 0);
     setMoved(door ? 'door' : 'dark');
     setInside(tour);
@@ -76,6 +80,26 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
   }
 
   // ---------------------------------------------------------------- the pictures
+  // the floor plan fills what the words leave free of the stage
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    const words = stage.querySelector('.ld-stop--hero .ld-words');
+    if (!words) return undefined;
+    const fit = () => {
+      const css = getComputedStyle(stage);
+      const px = (name) => parseFloat(css.getPropertyValue(name)) || 0;
+      const box = planIn(stage, words, shapeOf(stage.clientWidth, stage.clientHeight), { bar: px('--ui-topbar-h'), nav: px('--ld-nav') });
+      if (planRef.current && Object.keys(box).every((k) => Math.abs(box[k] - planRef.current[k]) < 0.5)) return;
+      planRef.current = box;
+      for (const [k, v] of Object.entries(box)) stage.style.setProperty(`--ld-plan-${k}`, `${v.toFixed(1)}px`);
+      engineRef.current?.frame(box);
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(stage);
+    ro.observe(words);
+    return () => ro.disconnect();
+  }, [tour]);
   useEffect(() => {
     const engine = createWalk({
       stage: stageRef.current,
@@ -83,6 +107,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
       tour: tourRef.current,
       theme: themeRef.current,
       still,
+      plan: planRef.current,
       onPlace: setLayout,
       onReady: () => {
         setReady(true);
@@ -164,7 +189,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
       const s = of.standAt(down);
       at.current = s.at;
       onPlace?.(Math.max(0, down));
-      engineRef.current?.walkTo(s.at, jump === true);
+      engineRef.current?.walkTo(s.at, jump);
       fill(s.stop, s.part);
       const i = Math.round(s.at);
       // while it walks by itself, only the place it is bound for has anything to say
@@ -173,7 +198,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
       setStand((was) => (was.stop === now.stop && was.turn === now.turn ? was : { stop: now.stop, turn: now.turn }));
       setNear(to ? to.stop : down > of.length + 0.4 ? of.last + 1 : i);
       setHere(Math.abs(s.at - i) < 0.27 && (!to || to.stop === i) ? i : null);
-      // back at the door from inside: out into the hall
+      // back at the door from inside: out of the room
       if (s.at > 0.02) further.current = true;
       else if (s.at === 0 && further.current && !(to && to.stop > 0)) {
         further.current = false;
@@ -229,9 +254,10 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
       if (!stop && onBackRef.current) further.current = true; // asked for, a room's door leads out from anywhere
       const top = topOf();
       const y = stop > of.last ? top + (of.length + 1) * screen() : top + of.screensTo(stop, turn) * screen();
-      if (jump || still) {
+      const leap = !jump && !still && of === HALL && stop <= of.last && Math.abs(at.current - stop) > FAR;
+      if (jump || still || leap) {
         window.scrollTo({ top: y, behavior: 'instant' });
-        read(true);
+        read(leap ? 'leap' : true);
         return;
       }
       const from = { y: window.scrollY };
@@ -345,7 +371,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
     };
   }, [goTo, still]);
 
-  // a tour begins at its place: where a project was opened from, at a door of the hall, or at the door of a room
+  // a tour begins at its place: where a project was opened from, at a door of the home, or at the door of a room
   const came = useRef(false);
   useEffect(() => {
     if ((!ready && !failed) || !waits.current) return;
@@ -354,7 +380,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
     goToRef.current(1, 0, failed ? { jump: true } : { secs: WALK_IN });
     // only when this changes: entering another tour is not yet having its pictures
   }, [ready, failed]);
-  // whoever came straight into a room goes out into the hall next, most likely
+  // whoever came straight into a room goes out of it next, most likely
   useEffect(() => {
     if (!ready || tour === HALL) return undefined;
     const timer = setTimeout(() => warm(HALL, tour.door), HALL_MS);
@@ -384,7 +410,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tour]);
 
-  // stepping back shows the whole of it again, and then the hall
+  // stepping back shows the whole of it again, and then the way out
   useEffect(() => {
     const onKey = (e) => {
       const home = onBackRef.current ? 1 : 0;
@@ -404,16 +430,16 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
 
   // the doors in the picture lead on, as well as their labels
   const pointedAt = (e) => {
-    if (!onDoor || here == null || leaving || e.target.closest('button, a, input')) return -1;
+    if (!onDoor || here == null || leaving || e.target.closest('button, a, input, .ld-flat')) return null;
     const r = stageRef.current.getBoundingClientRect();
-    return engineRef.current?.doorAt(e.clientX - r.left, e.clientY - r.top) ?? -1;
+    return engineRef.current?.doorAt(e.clientX - r.left, e.clientY - r.top) ?? null;
   };
   const onMove = (e) => {
-    if (e.pointerType === 'mouse') stageRef.current.style.cursor = pointedAt(e) >= 0 ? 'pointer' : '';
+    if (e.pointerType === 'mouse') stageRef.current.style.cursor = pointedAt(e) ? 'pointer' : '';
   };
   const onClick = (e) => {
     const door = pointedAt(e);
-    if (door >= 0) onDoor(door, { ...room, at: here });
+    if (door) onDoor(door, { ...room, at: here });
   };
 
   // ---------------------------------------------------------------- out into the dark, and into a project
@@ -444,6 +470,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
       near: Math.abs(near - i) <= 1,
       onFocus: follow(i),
       pins: place?.pins[i],
+      rooms: i === 0 ? place?.rooms : undefined,
       width: place?.w,
       style: spot ? { '--ld-left': `${Math.round(spot.left)}px`, '--ld-right': `${Math.round(spot.right)}px`, '--ld-floor': `${Math.round(spot.floor)}px`, '--ld-wall': `${Math.round(spot.wall)}px` } : undefined
     };

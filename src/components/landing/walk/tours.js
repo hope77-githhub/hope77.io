@@ -1,7 +1,7 @@
-// The home page is a floor of an apartment house. Its hall has a door for every project, and behind each door
-// is that project's room. The hall and every room is a tour: places the visitor rests at, in order, and a film
-// that leads from one to the next (see walkEngine). The scrolling is the one control of all of them. `stay` is
-// the scrolling spent at a place and `go` that on the way to the next, in screens.
+// The home page is a flat. Every project has a room of its own in it, around the hall and the living room. The
+// flat and every room is a tour: places the visitor rests at, in order, and a film that leads from one to the
+// next (see walkEngine). The scrolling is the one control of all of them. `stay` is the scrolling spent at a
+// place and `go` that on the way to the next, in screens.
 import { PROJECT_ORDER } from '../../../data/projects';
 
 /** How many steps a place has that tells something, and how much scrolling one step takes. */
@@ -24,7 +24,7 @@ function tour(key, places) {
     length: stops.reduce((sum, s) => sum + s.stay + s.go, 0),
     indexOf: (id) => stops.findIndex((s) => s.id === id),
     film: (shape, light) => FILMS[`../../../assets/home/${nameOf(key, shape, light)}.bin`],
-    /** The picture that is there before the film: the hall from its entrance, or the whole room. */
+    /** The picture that is there before the film: the floor plan, or the whole room. */
     still: (shape, light) => STILLS[`../../../assets/images/landing/${nameOf(key, shape, light)}.webp`],
 
     /**
@@ -60,10 +60,12 @@ function tour(key, places) {
   };
 }
 
-/** From the entrance past the seven doors to the glass in front of the garage. */
+/** The way from each door to the next: beside it, across the hall, beside it, over into the living room, twice beside it, and to the glass. */
+const WAYS = [0.58, 0.95, 0.58, 1, 0.58, 0.58, 0.75];
+/** From the floor plan down into the flat, past the seven doors, to the glass in front of the garage. */
 export const HALL = tour('hall', [
-  { id: 'hero', kind: 'hero', stay: 0.2, go: 0.9 },
-  ...PROJECT_ORDER.map((project, i) => ({ id: `r${i}`, kind: 'door', project, stay: 0.32, go: i < PROJECT_ORDER.length - 1 ? 0.58 : 0.9 })),
+  { id: 'hero', kind: 'hero', stay: 0.2, go: 1.2 },
+  ...PROJECT_ORDER.map((project, i) => ({ id: `r${i}`, kind: 'door', project, stay: 0.32, go: WAYS[i] })),
   { id: 'window', kind: 'window', stay: 0.45, go: 0 }
 ]);
 
@@ -76,8 +78,7 @@ export const ROOMS = PROJECT_ORDER.map((project, i) => ({
     { id: 'wall', kind: 'wall', steps: true, go: 0 }
   ]),
   project,
-  /** The number on the sign above its door, and the hall's stop in front of it. */
-  number: 701 + i,
+  /** The home's stop in front of its door. */
   door: i + 1,
   next: (i + 1) % PROJECT_ORDER.length
 }));

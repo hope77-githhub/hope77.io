@@ -30,7 +30,7 @@ export default function WholeStop({ project, here, onFocus, style, pins, width, 
           {spots
             .filter((s) => pins[s.id])
             .map((s) => (
-              <div key={s.id} className={`ld-pin${sideOf(pins[s.id][0], width)}`} style={{ transform: `translate(${Math.round(pins[s.id][0])}px, ${Math.round(pins[s.id][1])}px)` }}>
+              <div key={s.id} className={`ld-pin${sideOf(pins[s.id][0], width)}`} style={{ transform: `translate(${Math.round(pins[s.id][0])}px, max(${Math.round(pins[s.id][1])}px, var(--ld-pin-top)))` }}>
                 <div className="ld-pin-tag">
                   <button type="button" onClick={() => onGo(s.stop)}>
                     {t(...s.name)}

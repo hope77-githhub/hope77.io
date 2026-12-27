@@ -11,8 +11,8 @@ import { markFirstRenderDone, setPageDirection } from './components/usePageEnter
 import { keepPlace, takePlace } from './utils/keepPlace';
 import './styles/style.css';
 
-// '#/' (or no hash) = the hall with a door for every project, '#/room?id=<project id>' = the room behind one of
-// them, '#/overview' = the 3D garage at the end of the hall, '#/list' = the list of projects with the career,
+// '#/' (or no hash) = the home, a flat with a room for every project, '#/room?id=<project id>' = one of its rooms,
+// '#/overview' = the 3D garage at the back of the flat, '#/list' = the list of projects with the career,
 // '#/projects?id=<project id>' = a project's own page
 const readHash = () => {
   const hash = typeof window !== 'undefined' ? window.location.hash : '';
@@ -27,7 +27,7 @@ const readHash = () => {
           ? 'room'
           : 'home';
   const id = query ? new URLSearchParams(query).get('id') : null;
-  // there is no such room: the hall has the doors of those there are
+  // there is no such room: the floor plan shows those there are
   if (page === 'room' && !PROJECT_ORDER.includes(id)) return { page: 'home', id: null };
   return { page, id };
 };
@@ -114,12 +114,12 @@ export default function App() {
     if (projectId) setSelectedProjectId(projectId);
     if (page === 'projects' || page === 'room') {
       window.location.hash = `#/${page}?id=${projectId || selectedProjectId}`;
-      // into a room straight from the hall: then the way out is the browser's way back
+      // into a room straight from the home: then the way out is the browser's way back
       if (page === 'room' && currentPage === 'home') window.history.replaceState({ fromHall: true }, '');
     } else {
       window.location.hash = HASH_OF[page] || '#/';
     }
-    // from the hall into a room and back the walk finds its own place
+    // from the home into a room and back the walk finds its own place
     if (isWalk(page) && isWalk(currentPage) && !(page === 'home' && currentPage === 'home')) return;
     // The new page is already rendered, so jump straight to its top instead of
     // smooth-scrolling through it ('instant' overrides html { scroll-behavior: smooth }).
@@ -135,7 +135,7 @@ export default function App() {
 
   return (
     <LanguageProvider>
-      {/* two places: the hall, with the rooms and the garage at its end, and the list, with the project pages */}
+      {/* two places: the home, with its rooms and the garage, and the list, with the project pages */}
       <TopAppBar currentPage={isHome || showGarage ? 'home' : 'list'} onNavigate={navigateTo} variant={showGarage || isHome ? 'world' : 'default'} />
 
       <main className="app-container">

@@ -348,7 +348,7 @@ function CaseStudy({ project, prevProject, nextProject, onOpenProject, onNavigat
 
 /** Where the reader came from, as the way back is labelled. */
 const BACK_TO = {
-  home: ['복도로 돌아가기', 'Back to the hallway'],
+  home: ['홈으로 돌아가기', 'Back home'],
   room: ['방으로 돌아가기', 'Back to the room'],
   overview: ['개러지로 돌아가기', 'Back to the garage'],
   list: ['목록으로 돌아가기', 'Back to the list']

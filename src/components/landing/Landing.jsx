@@ -6,7 +6,7 @@ import { isFirstRender } from '../usePageEnter';
 import { HALL, ROOMS, roomOf } from './walk/tours';
 import { show } from './walk/showTexts';
 import Walk from './walk/Walk';
-import HallStop, { DOORS } from './walk/HallStop';
+import PlanStop, { PLACES } from './walk/PlanStop';
 import DoorStop from './walk/DoorStop';
 import WindowStop from './walk/WindowStop';
 import WholeStop from './walk/WholeStop';
@@ -18,7 +18,7 @@ import LaptopStop from './walk/LaptopStop';
 import SkillsStop from './walk/SkillsStop';
 import LeadSection from './LeadSection';
 
-/** How far down the hall and each room the visitor was last, in screens, so that the way back ends where it began. */
+/** How far down the home and each room the visitor was last, in screens, so that the way back ends where it began. */
 const places = {};
 
 /** What works in each room. */
@@ -33,8 +33,8 @@ const MAIN = {
 };
 
 const HALL_MENU = [
-  { key: 'hero', stop: 0, name: ['현관', 'Entrance'] },
-  ...DOORS.map((d) => ({ key: d.id, stop: d.stop, name: d.name })),
+  { key: 'hero', stop: 0, name: ['평면도', 'Floor plan'] },
+  ...PLACES.map((p) => ({ key: p.id, stop: p.stop, name: p.name })),
   { key: 'lead', stop: HALL.last + 1, name: ['연락', 'Contact'] }
 ];
 const [WHOLE, STAGE, WALL] = [1, 2, 3];
@@ -45,16 +45,17 @@ const spotsOf = (project) => [
 ];
 
 /**
- * The home page: the hall of an apartment house with a door for every project, and the rooms behind the doors
- * (see walk/tours.js). A room is a page of its own, with an address, but the walk goes on through the door:
- * `room` is the project whose room the visitor is in. Below the hall is how to get in touch.
+ * The home page: a flat with a room for every project, first as a floor plan and then door by door (see
+ * walk/tours.js). A room is a page of its own, with an address, but the walk goes on through the door:
+ * `room` is the project whose room the visitor is in. Below the flat is how to get in touch.
  */
 export default function Landing({ room, canEnterGarage, resume, isHere, onEnterGarage, onCallCar, onOpenProject, onOpenList, onEnterRoom, onLeaveRoom }) {
   const { t } = useLanguage();
   const tour = room ? roomOf(room) : HALL;
 
   // Where a tour begins. Loaded again, the page shows the place the reader was at from its first picture on. In
-  // from the hall he is at the door, and walks in; out of a room he is in front of its door.
+  // from outside he is at the door, and walks in; out of a room he is in front of its door, but the browser's
+  // way back from the middle of a room leads to where he went in from, which may be the floor plan.
   const [begun, setBegun] = useState(() => {
     const kept = resume ? places[tour.key] : isFirstRender() ? keptPlace() / window.innerHeight : 0;
     // at a room's door there is nothing to read: straight in it begins with the whole of it
@@ -62,7 +63,8 @@ export default function Landing({ room, canEnterGarage, resume, isHere, onEnterG
   });
   let start = begun;
   if (begun.tour !== tour) {
-    start = room ? { tour, at: 0, walkIn: true } : { tour, at: HALL.screensTo(begun.tour.door), walkIn: false };
+    const walkedOut = !(places[begun.tour.key] > 0.1);
+    start = room ? { tour, at: 0, walkIn: true } : { tour, at: walkedOut ? HALL.screensTo(begun.tour.door) : (places.hall ?? HALL.screensTo(begun.tour.door)), walkIn: false };
     setBegun(start);
   }
 
@@ -92,13 +94,20 @@ export default function Landing({ room, canEnterGarage, resume, isHere, onEnterG
 
   const hall = {
     menu: HALL_MENU,
-    menuLabel: t('복도에서 이동', 'Move along the hall'),
+    menuLabel: t('집 안에서 이동', 'Move around the home'),
     heading: t(PROFILE.nameKo, PROFILE.nameEn),
-    alt: t('현관에서 본 긴 복도. 프로젝트마다 색이 다른 문이 있고, 끝에는 유리 너머로 개러지가 보입니다.', 'A long hall seen from its entrance: a door in its own colour for every project, and a garage behind glass at the end.'),
-    onDoor: (door, walk) => (walk.at === door + 1 ? onEnterRoom(ROOMS[door].project) : walk.goTo(door + 1)),
+    alt: t(
+      '위에서 내려다본 아파트. 프로젝트마다 방이 하나씩 있고, 거실과 주방, 욕실, 현관, 발코니가 있습니다. 위쪽에는 #77 차가 선 개러지가 붙어 있습니다.',
+      'A flat seen from above: a room for every project, a living room, a kitchen, a bathroom, an entrance and a balcony, and at the back a garage with car #77.'
+    ),
+    onDoor: (key, walk) => {
+      const door = ROOMS.find((r) => r.key === key);
+      if (walk.at === door.door) onEnterRoom(door.project);
+      else walk.goTo(door.door);
+    },
     children: (walk) => (
       <>
-        <HallStop {...walk.stop('hero')} shape={walk.shape} failed={walk.failed} onGo={walk.goTo} />
+        <PlanStop {...walk.stop('hero')} shape={walk.shape} failed={walk.failed} onGo={walk.goTo} onEnter={onEnterRoom} warm={walk.warm} />
         {ROOMS.map((r) => (
           <DoorStop key={r.key} {...walk.stop(r.key)} room={r} warm={walk.warm} onEnter={onEnterRoom} />
         ))}
@@ -122,10 +131,10 @@ export default function Landing({ room, canEnterGarage, resume, isHere, onEnterG
     const Main = MAIN[project];
     return {
       onBack: onLeaveRoom,
-      menu: [{ key: 'hall', stop: 0, name: ['복도', 'Hallway'] }, { key: 'whole', stop: WHOLE, name: ['방 전체', 'Room'] }, ...spots.map((s) => ({ key: s.id, stop: s.stop, name: s.name }))],
+      menu: [{ key: 'out', stop: 0, name: ['방 나가기', 'Leave'] }, { key: 'whole', stop: WHOLE, name: ['방 전체', 'Room'] }, ...spots.map((s) => ({ key: s.id, stop: s.stop, name: s.name }))],
       menuLabel: t('방 안에서 이동', 'Move around the room'),
       heading: t(...p.name),
-      alt: t(`${r.number}호, ${p.name[0]} 방`, `Room ${r.number}: ${p.name[1]}`),
+      alt: t(`${p.name[0]} 방`, `The room of ${p.name[1]}`),
       children: (walk) => {
         const open = () => walk.leave('in', () => onOpenProject(project));
         return (
@@ -151,7 +160,7 @@ export default function Landing({ room, canEnterGarage, resume, isHere, onEnterG
                     {t('프로젝트 자세히 보기', 'Open the project')}
                   </button>
                   <button type="button" className="ld-btn ld-btn--quiet" onPointerEnter={() => walk.warm(next)} onFocus={() => walk.warm(next)} onClick={() => onEnterRoom(next.project)}>
-                    {t(`${next.number}호로 가기`, `Go to ${next.number}`)}
+                    {t(`옆방: ${show(next.project).label[0]}`, `Next: ${show(next.project).label[1]}`)}
                   </button>
                 </>
               }
