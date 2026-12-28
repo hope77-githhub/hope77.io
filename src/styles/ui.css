@@ -344,6 +344,10 @@ figcaption {
 /* --------------------------------------------------------------------------
    Top bar
    -------------------------------------------------------------------------- */
+.ui-short {
+    display: none;
+}
+
 .ui-topbar {
     position: sticky;
     top: 0;
@@ -1041,7 +1045,8 @@ figcaption {
     .ui-topbar-inner { grid-template-columns: auto 1fr auto; }
     .ui-topbar-nav { justify-self: center; }
     .ui-brand { padding: 0; }
-    .ui-brand-name { display: none; } /* the bar has no room for it */
+    .ui-brand-name, .ui-long { display: none; } /* the bar has no room for them */
+    .ui-short { display: inline; }
 }
 
 /* a phone on its side */

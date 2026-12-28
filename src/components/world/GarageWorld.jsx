@@ -4,6 +4,7 @@ import { useTheme } from '../../context/ThemeContext';
 import { CERTIFICATIONS } from '../../data/profileData';
 import { HISTORY_DATA } from '../../data/historyData';
 import { PROJECT_CARDS } from '../../data/projects';
+import PlanButton from '../landing/walk/PlanButton';
 import PitStop from './PitStop';
 
 const PROJECT_IDS = new Set(PROJECT_CARDS.map((p) => p.id));
@@ -38,7 +39,7 @@ export function canUseWebGL() {
  * plays. It works as the room does: step back for the whole of it, come close to one thing, and go into a
  * screen to open its project. The car fires up when it is pressed.
  */
-export default function GarageWorld({ onOpenProject, onOpenList, onBackHome, focusProjectId, callCar = false }) {
+export default function GarageWorld({ onOpenProject, onOpenList, onPlan, focusProjectId, callCar = false }) {
   const { t, lang } = useLanguage();
   const { theme } = useTheme();
   const themeRef = useRef(theme);
@@ -70,7 +71,6 @@ export default function GarageWorld({ onOpenProject, onOpenList, onBackHome, foc
   const [diving, setDiving] = useState(false); // the camera is on its way into a screen
   // the computer draws the garage too slowly: suggest the list (once a visit)
   const [slow, setSlow] = useState(false);
-  const touch = useMemo(() => window.matchMedia('(pointer: coarse)').matches, []);
   const reducedMotion = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const atWall = view === 'projects';
 
@@ -257,11 +257,11 @@ export default function GarageWorld({ onOpenProject, onOpenList, onBackHome, foc
     return labelRefCache.current[id];
   };
 
-  // Escape steps back, as in the room: from the wall to the whole garage, from there to the room
+  // Escape steps back, as in a room: from the wall to the whole garage, from there to the floor plan
   useEffect(() => {
     const onKey = (e) => {
       if (e.key !== 'Escape' || pitStop || diving) return;
-      if (view === 'pitlane') onBackHome();
+      if (view === 'pitlane') onPlan();
       else look('pitlane');
     };
     window.addEventListener('keydown', onKey);
@@ -296,9 +296,7 @@ export default function GarageWorld({ onOpenProject, onOpenList, onBackHome, foc
       </div>
 
       <div className="cw-top" ref={topRef} inert={diving ? '' : undefined}>
-        <button type="button" className="cw-btn" onClick={onBackHome}>
-          {t('홈으로 돌아가기', 'Back home')}
-        </button>
+        <PlanButton room="window" onClick={onPlan} />
         <div className="cw-seg" role="group" aria-label={t('보는 자리', 'Where to look from')}>
           {VIEWS.map((v) => (
             <button key={v.id} type="button" className={view === v.id ? 'is-on' : ''} onClick={() => look(v.id)} aria-pressed={view === v.id}>
@@ -318,11 +316,6 @@ export default function GarageWorld({ onOpenProject, onOpenList, onBackHome, foc
         </nav>
       ) : (
         <div className="cw-foot">
-          <p>
-            {touch
-              ? t('한 손가락으로 돌리고, 두 손가락으로 다가갑니다.', 'One finger turns the view, two bring you closer.')
-              : t('끌어서 돌리고, 휠로 다가갑니다.', 'Drag to turn the view, scroll to come closer.')}
-          </p>
           <p>{t('Red Bull Racing 팬으로서 만든 비공식 작업이며, 팀과는 관계가 없습니다.', 'An unofficial fan tribute, not affiliated with Red Bull Racing.')}</p>
         </div>
       )}
@@ -341,7 +334,7 @@ export default function GarageWorld({ onOpenProject, onOpenList, onBackHome, foc
           still={reducedMotion}
           direct={returning}
           call={callCar}
-          onBack={onBackHome}
+          onBack={onPlan}
           onRolling={rolling.current.settle}
           onWarmUp={() => setDrawing(true)}
           onDone={() => setPitStop(false)}

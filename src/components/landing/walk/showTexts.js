@@ -1,27 +1,18 @@
 // What is said in each project's room. What it is and its story come from the project itself, in the same words
 // as in the list and on its own page. Here is only what belongs to the room: `label`, the project's short name
-// for its door, `colour`, that of the door, `thing`, the name of what works in there, and `here`, what each step shows on it or lets one do.
+// for its door, `colour`, that of the door, `thing`, the name of what works in there, and `here`, what is on it at each step, where that
+// has to be said.
 import { projectCard } from '../../../data/projects';
 import { briefSteps } from '../../../data/storySteps';
 
 const ROOM = {
   'log-entry-f1': {
     colour: '#e23a2c',
-    thing: ['텔레메트리 화면', 'Telemetry screens'],
-    here: [
-      null,
-      ['그래프를 문지르면 그 지점의 판단이 나옵니다.', 'Rub along the graph to see what is judged where.'],
-      null
-    ]
+    thing: ['텔레메트리 화면', 'Telemetry screens']
   },
   'log-entry-fco-trait': {
     colour: '#e6aa2e',
-    thing: ['특성 전술 보드', 'Trait board'],
-    here: [
-      null,
-      ['빨강 8, 9, 10번을 옮기면 판정이 바뀝니다.', 'Move red 8, 9 or 10 to test it.'],
-      ['보드에서는 힐패스 한 번이 슈팅으로 이어집니다.', 'The heel pass sets up the shot.']
-    ]
+    thing: ['특성 전술 보드', 'Trait board']
   },
   'log-entry-fco-liveboost': {
     colour: '#23935c',
@@ -55,21 +46,11 @@ const ROOM = {
   'log-entry-neis': {
     colour: '#df79a5',
     thing: ['바이트 계산 노트북', 'Byte counter'],
-    label: ['생기부 도구', 'School record tool'],
-    here: [
-      ['노트북의 문장은 바로 고쳐 볼 수 있습니다.', 'You can edit the sentence on the laptop.'],
-      null,
-      null
-    ]
+    label: ['생기부 도구', 'School record tool']
   },
   'log-entry-skill-collection': {
     colour: '#24a0ae',
-    thing: ['스킬 찾기 화면', 'Skill finder'],
-    here: [
-      null,
-      ['저장소 하나가 은하 하나입니다.', 'Each repository is a galaxy.'],
-      ['화면에 직접 적어 보세요.', 'Try it on the screen, in Korean.']
-    ]
+    thing: ['스킬 찾기 화면', 'Skill finder']
   }
 };
 
@@ -86,6 +67,6 @@ export const show = (id) => {
     label: label || title,
     name: name || title,
     text: [card.summaryKo, card.summaryEn],
-    steps: briefSteps(card.study).map((step, i) => ({ ...step, here: here[i] }))
+    steps: briefSteps(card.study).map((step, i) => ({ ...step, here: here?.[i] }))
   };
 };

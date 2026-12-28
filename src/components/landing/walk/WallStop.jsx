@@ -133,10 +133,10 @@ export default function WallStop({ project, surface, stop, turn, actions, ...wor
   const { story } = study;
   const shots = useMemo(() => study.sections.flatMap((s) => s.screenshots || []), [study]);
   const steps = [
-    { key: 'path', name: p.steps[1].name, text: [story.start.headlineKo, story.start.headlineEn], here: ['보드에서 하나씩 열어 볼 수 있습니다.', 'Open them one by one on the board.'] },
+    { key: 'path', name: p.steps[1].name, text: [story.start.headlineKo, story.start.headlineEn] },
     { key: 'made', name: ['만든 것', 'What I made'], text: [story.made.headlineKo, story.made.headlineEn] },
     shots.length
-      ? { key: 'shots', name: ['화면', 'Screens'], text: [story.result.headlineKo, story.result.headlineEn], here: ['사진을 누르면 다음 화면이 나옵니다.', 'Press the picture for the next one.'] }
+      ? { key: 'shots', name: ['화면', 'Screens'], text: [story.result.headlineKo, story.result.headlineEn] }
       : { key: 'result', name: ['결과', 'The result'], text: [story.result.headlineKo, story.result.headlineEn] }
   ];
   const face = (i, kind) => ({ className: `ld-face ld-face--${kind}${turn === i ? ' is-on' : ''}` });

@@ -3,6 +3,7 @@ import { LanguageProvider } from './context/LanguageContext';
 import TopAppBar from './components/TopAppBar';
 import OverviewPage from './components/overview/OverviewPage';
 import ProjectsPage from './components/ProjectsPage';
+import ContactPage from './components/ContactPage';
 import AppFooter from './components/AppFooter';
 import GarageWorld, { canUseWebGL } from './components/world/GarageWorld';
 import Landing from './components/landing/Landing';
@@ -11,9 +12,9 @@ import { markFirstRenderDone, setPageDirection } from './components/usePageEnter
 import { keepPlace, takePlace } from './utils/keepPlace';
 import './styles/style.css';
 
-// '#/' (or no hash) = the home, a flat with a room for every project, '#/room?id=<project id>' = one of its rooms,
-// '#/overview' = the 3D garage at the back of the flat, '#/list' = the list of projects with the career,
-// '#/projects?id=<project id>' = a project's own page
+// '#/' (or no hash) = the home, the floor plan of a flat with a room for every project, '#/room?id=<project id>' =
+// one of its rooms, '#/overview' = the 3D garage at the back of the flat, '#/list' = the list of projects with the
+// career, '#/contact' = getting in touch, '#/projects?id=<project id>' = a project's own page
 const readHash = () => {
   const hash = typeof window !== 'undefined' ? window.location.hash : '';
   const [path, query] = hash.split('?');
@@ -21,11 +22,13 @@ const readHash = () => {
     ? 'projects'
     : path.startsWith('#/list')
       ? 'list'
-      : path.startsWith('#/overview')
-        ? 'overview'
-        : path.startsWith('#/room')
-          ? 'room'
-          : 'home';
+      : path.startsWith('#/contact')
+        ? 'contact'
+        : path.startsWith('#/overview')
+          ? 'overview'
+          : path.startsWith('#/room')
+            ? 'room'
+            : 'home';
   const id = query ? new URLSearchParams(query).get('id') : null;
   // there is no such room: the floor plan shows those there are
   if (page === 'room' && !PROJECT_ORDER.includes(id)) return { page: 'home', id: null };
@@ -33,10 +36,10 @@ const readHash = () => {
 };
 
 // How deep a page lies: a deeper one slides in from the right, a shallower one from the left
-const DEPTH = { home: 0, room: 0, overview: 1, list: 1, projects: 2 };
+const DEPTH = { home: 0, room: 0, overview: 1, list: 1, contact: 1, projects: 2 };
 const orderOf = (id) => PROJECT_ORDER.indexOf(id);
 
-const HASH_OF = { home: '#/', overview: '#/overview', list: '#/list' };
+const HASH_OF = { home: '#/', overview: '#/overview', list: '#/list', contact: '#/contact' };
 /** The hall and the rooms are one walk: going from one to another is no change of page. */
 const isWalk = (page) => page === 'home' || page === 'room';
 /** Whether the address is still that of the walk: it is the first to change when another page is asked for. */
@@ -55,6 +58,10 @@ export default function App() {
 
   // Back on the home page from a project, the reader stands where the project was opened from
   const [resumeHome, setResumeHome] = useState(false);
+
+  // Asked for by name, the home shows its floor plan, wherever in it the reader is. The bar at the top lights up its name there
+  const [planAsked, setPlanAsked] = useState(0);
+  const [atPlan, setAtPlan] = useState(true);
 
   // The page a project was opened from, for the way back at its top
   const [openedFrom, setOpenedFrom] = useState(null);
@@ -107,6 +114,7 @@ export default function App() {
   const navigateTo = (page, projectId, resume = false) => {
     setPageDirection(DEPTH[page] - DEPTH[currentPage]);
     setResumeHome(resume);
+    if (page === 'home') setPlanAsked((n) => n + 1);
     setCallCar(false);
     if (page === 'projects') setOpenedFrom(currentPage === 'projects' ? openedFrom : currentPage);
     setBackFrom(currentPage === 'projects' ? selectedProjectId : null);
@@ -119,8 +127,8 @@ export default function App() {
     } else {
       window.location.hash = HASH_OF[page] || '#/';
     }
-    // from the home into a room and back the walk finds its own place
-    if (isWalk(page) && isWalk(currentPage) && !(page === 'home' && currentPage === 'home')) return;
+    // in the home the walk finds its own place
+    if (isWalk(page) && isWalk(currentPage)) return;
     // The new page is already rendered, so jump straight to its top instead of
     // smooth-scrolling through it ('instant' overrides html { scroll-behavior: smooth }).
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -132,11 +140,20 @@ export default function App() {
   const isHome = isWalk(currentPage);
   const openProject = (projectId) => navigateTo('projects', projectId);
   const enterRoom = (projectId) => navigateTo('room', projectId);
+  // out of a room by its door, the reader is in front of it: no other page, and not the floor plan
+  const leaveRoom = () => {
+    if (window.history.state?.fromHall) {
+      window.history.back();
+      return;
+    }
+    setCurrentPage('home');
+    window.location.hash = HASH_OF.home;
+  };
+  const lit = isHome ? (currentPage === 'home' && atPlan ? 'home' : null) : showGarage ? null : currentPage === 'contact' ? 'contact' : 'list';
 
   return (
     <LanguageProvider>
-      {/* two places: the home, with its rooms and the garage, and the list, with the project pages */}
-      <TopAppBar currentPage={isHome || showGarage ? 'home' : 'list'} onNavigate={navigateTo} variant={showGarage || isHome ? 'world' : 'default'} />
+      <TopAppBar currentPage={lit} onNavigate={navigateTo} variant={showGarage || isHome || currentPage === 'contact' ? 'world' : 'default'} />
 
       <main className="app-container">
         {isHome && (
@@ -152,8 +169,12 @@ export default function App() {
             onOpenProject={openProject}
             onOpenList={() => navigateTo('list')}
             onEnterRoom={enterRoom}
+            onContact={() => navigateTo('contact')}
             isHere={isOnWalk}
-            onLeaveRoom={() => (window.history.state?.fromHall ? window.history.back() : navigateTo('home'))}
+            planAsked={planAsked}
+            onPlan={() => navigateTo('home')}
+            onAtPlan={setAtPlan}
+            onLeaveRoom={leaveRoom}
           />
         )}
 
@@ -164,7 +185,7 @@ export default function App() {
             callCar={callCar}
             onOpenProject={openProject}
             onOpenList={() => navigateTo('list')}
-            onBackHome={() => navigateTo('home', undefined, true)}
+            onPlan={() => navigateTo('home')}
           />
         )}
 
@@ -174,6 +195,8 @@ export default function App() {
             <AppFooter />
           </>
         )}
+
+        {currentPage === 'contact' && <ContactPage onOpenList={() => navigateTo('list')} />}
 
         {currentPage === 'projects' && (
           <>

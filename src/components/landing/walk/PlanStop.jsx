@@ -1,55 +1,72 @@
 import React, { useLayoutEffect, useRef, useState } from 'react';
 import { useLanguage } from '../../../context/LanguageContext';
+import { useTheme } from '../../../context/ThemeContext';
 import { PROFILE } from '../../../data/profileData';
 import { HALL, ROOMS } from './tours';
 import { show } from './showTexts';
+import PlanPanel from './PlanPanel';
 
-/** Every project's room, and the garage at the back, by name and in the colour of its door. */
-export const PLACES = [
-  ...ROOMS.map((r) => ({ id: r.key, stop: r.door, project: r.project, room: r, name: show(r.project).label, colour: show(r.project).colour })),
-  { id: 'window', stop: HALL.last, name: ['개러지', 'Garage'], colour: '#8b97ab' }
+/** Every project's room, the garage at the back and the front door: by name, and in the colour of its door. */
+const PLACES = [
+  ...ROOMS.map((r) => ({ id: r.key, room: r, name: show(r.project).label, colour: show(r.project).colour })),
+  { id: 'window', stop: HALL.last, name: ['개러지', 'Garage'], colour: '#8b97ab' },
+  { id: 'entry', contact: true, name: ['연락', 'Contact'], colour: '#f2c230' }
 ];
-/** The rooms everyone uses, named on their floors as on any floor plan. */
+/** The rooms everyone uses, named on their floors as on any floor plan, each with what is found there. */
 const SHARED = [
-  { id: 'living', name: ['거실', 'Living room'] },
-  { id: 'kitchen', name: ['주방', 'Kitchen'] },
-  { id: 'entry', name: ['현관', 'Entrance'] },
-  { id: 'bath', name: ['욕실', 'Bath'] },
+  { id: 'living', name: ['거실', 'Living room'], holds: ['경력', 'Career'] },
+  { id: 'kitchen', name: ['주방', 'Kitchen'], holds: ['자격증', 'Certificates'] },
+  { id: 'bath', name: ['욕실', 'Bath'], holds: ['소개', 'About'] },
   { id: 'balcony', name: ['발코니', 'Balcony'] }
 ];
+const FLOOR = '#c3cde0';
 /** The names stand outside of the flat, on the side their rooms are on. */
-const ABOVE = ['r0', 'r1'];
+const ABOVE = ['r0', 'r1', 'entry'];
 const BELOW = ['r3', 'r2'];
 const BESIDE = ['window', 'r6', 'r5', 'r4'];
 /** Between two names, between a name and the wall, and how far its line stays from its ends, in pixels. */
 const GAP = 6;
-const OFF = 14;
+const OFF = { wide: 14, tall: 9 };
 const INSET = 12;
-/** On a flat drawn smaller than this, in pixels from wall to wall, the shared rooms have no space for their names. */
-const ROOMY = 520;
+/** On a flat drawn smaller than this, in pixels from wall to wall, the shared rooms have no space for their names, only for what they hold. */
+const ROOMY = 400;
 
-const middle = (q) => [(q[0] + q[2] + q[4] + q[6]) / 4, (q[1] + q[3] + q[5] + q[7]) / 4];
+/** The middle of a room's outline. */
+const middle = (q) => {
+  const [xs, ys] = [0, 1].map((k) => q.filter((_, n) => n % 2 === k));
+  return [xs, ys].map((v) => (Math.min(...v) + Math.max(...v)) / 2);
+};
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 /** Where every name goes: { left, top, x, y }, the last two being where the line from its room meets it. */
-function setOut(rooms, sizes) {
+function setOut(rooms, sizes, off) {
   const at = {};
   const deep = rooms.r0[1] - rooms.r0[5]; // a room from its door to its window, for the thickness of the walls
+  /**
+   * Names side by side over (`foot`) or under (`top`) their rooms, none past `limit`: each stands over its room, or as
+   * near to it as the next one lets it. One that has no place left beside the others goes into a row of its own, further out.
+   */
   const row = (ids, top, foot, limit) => {
-    const [a, b] = ids;
-    const [xa, xb] = ids.map((id) => middle(rooms[id])[0]);
-    const right = Math.min(xb - sizes[b].w / 2, limit - sizes[b].w);
-    const over = xa + sizes[a].w / 2 + GAP - right;
-    const push = over > 0 ? clamp(over / 2, 0, Math.max(0, Math.min(sizes[b].w / 2 - INSET, limit - sizes[b].w - right))) : 0;
-    const lefts = { [b]: right + push, [a]: Math.min(xa - sizes[a].w / 2, right + push - GAP - sizes[a].w) };
-    for (const id of ids) {
+    let free = limit;
+    let out = 0;
+    let deepest = 0;
+    for (const id of ids.filter((k) => sizes[k]).reverse()) {
       const { w, h } = sizes[id];
-      at[id] = { left: lefts[id], top: top ?? foot - h, x: clamp(middle(rooms[id])[0], lefts[id] + INSET, lefts[id] + w - INSET), y: top ?? foot };
+      const mid = middle(rooms[id])[0];
+      if (free - w < 4 && deepest) {
+        out += deepest + GAP;
+        deepest = 0;
+        free = limit;
+      }
+      deepest = Math.max(deepest, h);
+      const left = Math.max(4, Math.min(mid - w / 2, free - w));
+      at[id] = { left, top: top == null ? foot - out - h : top + out, x: clamp(mid, left + INSET, left + w - INSET), y: top == null ? foot - out : top + out };
+      free = left - GAP;
     }
   };
-  row(ABOVE, null, rooms.r0[5] - deep * 0.05 - OFF, rooms.window[6] - deep * 0.06 - GAP);
-  row(BELOW, rooms.r3[5] + deep * 0.32 + OFF, null, Infinity);
-  const x = Math.max(rooms.r4[4], rooms.window[4]) + deep * 0.05 + OFF;
+  row(ABOVE, null, rooms.r0[5] - deep * 0.05 - off, rooms.window[6] - deep * 0.06 - GAP);
+  row(BELOW, rooms.r3[5] + deep * 0.32 + off, null, Infinity);
+  const x = Math.max(rooms.r4[4], rooms.window[4]) + deep * 0.05 + off;
   let free = Infinity;
   for (const id of [...BESIDE].reverse()) {
     const y = middle(rooms[id])[1];
@@ -62,19 +79,23 @@ function setOut(rooms, sizes) {
 }
 
 /**
- * What lies on the floor plan: every room can be pressed, and in a wide window has its name beside the flat, at
- * the end of a line. The names are laid out by how wide they are, so that none runs into another.
+ * What lies on the floor plan: every room can be pressed. The projects have their names beside the flat, each at
+ * the end of a line, laid out by how wide they are, so that none runs into another.
  */
-function Plan({ rooms, pins, wide, on, onPoint, onOpen }) {
+function Plan({ floors, on, open, onPoint, onOpen }) {
   const { t, lang } = useLanguage();
+  const { theme } = useTheme();
   const ref = useRef(null);
   const [names, setNames] = useState(null);
+  const { rooms, free, shape } = floors;
+  const roomy = rooms.r4[4] - rooms.r3[6] > ROOMY;
+  // upright there is no space over the front door for its name: it is on the bar at the top
+  const named = PLACES.filter((p) => shape === 'wide' || p.id !== 'entry');
   useLayoutEffect(() => {
-    if (!wide) return undefined;
     const lay = () => {
       const sizes = {};
-      for (const el of ref.current.querySelectorAll('button')) sizes[el.dataset.id] = { w: el.offsetWidth, h: el.offsetHeight };
-      setNames(setOut(rooms, sizes));
+      for (const el of ref.current.querySelectorAll('.ld-name')) sizes[el.dataset.id] = { w: el.offsetWidth, h: el.offsetHeight };
+      setNames(setOut(rooms, sizes, OFF[shape]));
     };
     lay();
     let live = true;
@@ -82,87 +103,91 @@ function Plan({ rooms, pins, wide, on, onPoint, onOpen }) {
     return () => {
       live = false;
     };
-  }, [rooms, wide, lang]);
+  }, [rooms, shape, lang]);
+  const holds = (s) => s.holds ?? (theme === 'dark' ? ['낮으로', 'Day'] : ['밤으로', 'Night']);
   const point = (id) => ({ onPointerEnter: () => onPoint(id), onPointerLeave: () => onPoint(null) });
+  const focus = (id) => ({ onFocus: () => onPoint(id), onBlur: () => onPoint(null) });
   return (
     <div className="ld-flat" ref={ref}>
       <svg aria-hidden="true">
-        {PLACES.map((p) => {
+        {[...SHARED, ...PLACES].map((p) => {
           const q = rooms[p.id];
           const [x, y] = middle(q);
-          const n = wide && names?.[p.id];
+          const n = names?.[p.id];
           return (
-            <g key={p.id} className={on === p.id ? 'is-on' : ''} style={{ '--ld-door': p.colour }}>
+            <g key={p.id} className={on === p.id || open === p.id ? 'is-on' : ''} style={{ '--ld-door': p.colour || FLOOR }}>
               <polygon points={q.map((v) => Math.round(v)).join(' ')} onClick={() => onOpen(p)} {...point(p.id)} />
               {n && <path d={`M${x} ${y}L${n.x} ${n.y}`} />}
-              <circle cx={x} cy={y} r="4" />
+              {p.colour && (n || p.id !== 'entry') && <circle cx={x} cy={y} r="4" />}
             </g>
           );
         })}
-        {pins && rooms.r4[4] - rooms.r3[6] > ROOMY && SHARED.filter((s) => pins[s.id]).map((s) => <text key={s.id} x={pins[s.id][0]} y={pins[s.id][1]}>{t(...s.name)}</text>)}
       </svg>
-      {wide &&
-        PLACES.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            data-id={p.id}
-            className={on === p.id ? 'is-on' : ''}
-            style={{ '--ld-door': p.colour, transform: names ? `translate(${Math.round(names[p.id].left)}px, ${Math.round(names[p.id].top)}px)` : undefined, visibility: names ? undefined : 'hidden' }}
-            onClick={() => onOpen(p)}
-            onFocus={() => onPoint(p.id)}
-            onBlur={() => onPoint(null)}
-            {...point(p.id)}
-          >
-            {t(...p.name)}
-          </button>
-        ))}
+      {SHARED.map((s) => (
+        <button
+          key={s.id}
+          type="button"
+          className={`ld-floor${roomy ? '' : ' is-bare'}`}
+          style={{ transform: `translate(${Math.round(free[s.id][0])}px, ${Math.round(free[s.id][1])}px) translate(-50%, -50%)` }}
+          aria-expanded={s.holds ? open === s.id : undefined}
+          onClick={() => onOpen(s)}
+          {...point(s.id)}
+          {...focus(s.id)}
+        >
+          <small>{t(...s.name)}</small> <span>{t(...holds(s))}</span>
+        </button>
+      ))}
+      {named.map((p) => (
+        <button
+          key={p.id}
+          type="button"
+          data-id={p.id}
+          className={`ld-name${on === p.id ? ' is-on' : ''}`}
+          style={{ '--ld-door': p.colour, transform: names?.[p.id] ? `translate(${Math.round(names[p.id].left)}px, ${Math.round(names[p.id].top)}px)` : undefined, visibility: names?.[p.id] ? undefined : 'hidden' }}
+          onClick={() => onOpen(p)}
+          {...point(p.id)}
+          {...focus(p.id)}
+        >
+          {t(...p.name)}
+        </button>
+      ))}
     </div>
   );
 }
 
-/** The home from above: who lives here, and which project is in which room. */
-export default function PlanStop({ here, onFocus, style, pins, rooms, shape, failed, onGo, onEnter, warm }) {
+/**
+ * The home from above, where everything is reached from: a project behind every coloured door, the garage, the
+ * front door for getting in touch, and in the rooms everyone uses who lives here.
+ */
+export default function PlanStop({ here, onFocus, style, floors, onGo, onEnter, onContact, onOpenList, warm }) {
   const { t } = useLanguage();
+  const { chosen, choose } = useTheme();
   const [on, setOn] = useState(null); // the room that is pointed at, on the plan or by its name
-  const wide = shape === 'wide';
-  const listed = !wide || failed;
+  const [open, setOpen] = useState(null); // the shared room whose things are laid out beside the plan
   const point = (id) => {
     setOn(id);
     const place = PLACES.find((p) => p.id === id);
     if (place?.room) warm(place.room);
   };
-  const open = (p) => (p.project ? onEnter(p.project) : onGo(p.stop));
+  const press = (p) => {
+    if (p.room) onEnter(p.room);
+    else if (p.contact) onContact();
+    else if (p.stop) onGo(p.stop);
+    else if (p.id === 'balcony') choose(chosen === 'dark' ? 'light' : 'dark');
+    else setOpen(open === p.id ? null : p.id);
+  };
   return (
     <section className={`ld-stop ld-stop--hero${here ? ' is-here' : ''}`} style={style} onFocus={onFocus} aria-label={t('평면도', 'Floor plan')}>
-      <div className="ld-words">
+      <div className={`ld-words${open ? ' is-open' : ''}`}>
         <p className="ld-lede">
           {t('반복되는 수작업은 도구로 바꾸고, 결과는 데이터로 확인합니다.', 'I turn repetitive manual work into tools, and check the results with data.')}
         </p>
         <p className="ld-text">
           <strong>{t(PROFILE.currentKo, PROFILE.currentEn)}</strong> {t('2025.11 – 현재', 'Nov 2025 – present')}
         </p>
-        {listed && (
-          <ul className="ld-doors">
-            {PLACES.map((p) => (
-              <li key={p.id}>
-                <button type="button" style={{ '--ld-door': p.colour }} onClick={() => open(p)}>
-                  {t(...p.name)}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <div className="ld-enter">
-          <button type="button" className="ld-btn ld-btn--light" onClick={() => onGo(1)}>
-            {t('둘러보기', 'Look around')}
-          </button>
-          <p className="ld-note">
-            {t('방 하나가 프로젝트 하나입니다. 방을 고르면 바로 들어가고, 스크롤하면 방문 앞을 차례로 지나갑니다.', 'Every room is one project. Pick a room to go straight in, or scroll to walk past the doors.')}
-          </p>
-        </div>
+        {open && <PlanPanel room={open} onClose={() => setOpen(null)} onOpenList={onOpenList} />}
       </div>
-      {rooms && <Plan rooms={rooms} pins={pins} wide={wide} on={on} onPoint={point} onOpen={open} />}
+      {floors && <Plan floors={floors} on={on} open={open} onPoint={point} onOpen={press} />}
     </section>
   );
 }

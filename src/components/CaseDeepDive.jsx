@@ -135,9 +135,6 @@ export default function CaseDeepDive({ project, rows, open, onToggle, onSetAll }
           <h2 className="ui-title" id={`cx-${project.id}-deep`}>
             {t('기술 상세', 'Technical deep dive')}
           </h2>
-          <p className="cx-deep-sub">
-            {t('구조와 구현을 더 자세히 정리했습니다. 필요한 항목만 펼쳐 보세요.', 'How it was built, in more detail. Open only what you need.')}
-          </p>
         </div>
         <button type="button" className="ui-btn ui-btn--gray ui-btn--sm" onClick={() => onSetAll(!allOpen)}>
           <span>{allOpen ? t('모두 접기', 'Collapse all') : t('모두 펼치기', 'Expand all')}</span>

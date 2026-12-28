@@ -2,9 +2,10 @@ import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSta
 import gsap from 'gsap';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useTheme, useThemeGate } from '../../../context/ThemeContext';
-import { LOW, createWalk, shapeOf } from './walkEngine';
-import { planIn } from './plan';
+import { DIVE, LOW, createWalk, shapeOf } from './walkEngine';
+import { floorsAt, planIn } from './plan';
 import { HALL } from './tours';
+import PlanButton from './PlanButton';
 
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
 /** The scrolling has to rest this long before the walk carries on by itself, and this long once a finger lets go. */
@@ -30,11 +31,12 @@ const HALL_MS = 2500;
  *
  * `startAt` and `onPlace` are how far down the tour the visitor is, in screens. With `walkIn` he is at the
  * door, and goes in. `onBack` is called when he comes back to the first place of a tour that has one before it.
- * `menu` says where the buttons below lead: to a step of a stop, or out of here (`act`).
+ * `planAsked` changes when the floor plan is asked for from outside, and `onPlan` asks for it from a room.
+ * `onAtPlan` hears whether it is the floor plan that is on show.
  * `children` gets what a stop needs to know, and returns the stops.
  */
-export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlace, onBack, onDoor, menu, menuLabel, heading, alt, children }) {
-  const { t, lang } = useLanguage();
+export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlace, onBack, onPlan, planAsked = 0, onAtPlan, onDoor, heading, alt, children }) {
+  const { t } = useLanguage();
   const { theme } = useTheme();
   const rootRef = useRef(null);
   const stageRef = useRef(null);
@@ -47,12 +49,14 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
   let [stand, setStand] = useState(() => tour.standAt(startAt)); // the stop come to last, and the step it is at
   const at = useRef(stand.at);
   let [here, setHere] = useState(Math.round(stand.at)); // the stop the words belong to, or null on the way between two
-  let [near, setNear] = useState(Math.round(stand.at)); // the closest stop, for the menu
+  let [near, setNear] = useState(Math.round(stand.at)); // the closest stop, or the one he is bound for
   const [ready, setReady] = useState(false);
   let [failed, setFailed] = useState(false); // the pictures did not arrive
   let [layout, setLayout] = useState(null); // where each stop's words may stand
-  let [leaving, setLeaving] = useState(null); // 'out' into the dark, or 'in' to a project
-  const [moved, setMoved] = useState(null); // from one tour to another: 'door' where both show the same doorway, 'dark' elsewhere
+  const [floors, setFloors] = useState(null); // where every room of the floor plan lies on the stage
+  let [leaving, setLeaving] = useState(null); // 'out' into the dark, 'in' to a project, or 'down' from the floor plan into a room
+  const [moved, setMoved] = useState(null); // from one tour to another: 'door' where both show the same doorway, 'plan' down from the floor plan, 'dark' elsewhere
+  let [rising, setRising] = useState(false); // from a room back up to the floor plan, whose names wait for it to come to rest
   const shown = useRef([]); // the step each stop shows
   const themeRef = useRef(theme);
   themeRef.current = theme;
@@ -68,7 +72,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
     const first = Math.round(begin.at);
     // the home in front of a door and the room behind it begin with the same picture, so nothing has to go dark in between
     const door = (inside.key === 'hall' && here === tour.door) || (tour.key === 'hall' && first === inside.door && near === 0);
-    setMoved(door ? 'door' : 'dark');
+    setMoved(door ? 'door' : leaving === 'down' ? 'plan' : 'dark');
     setInside(tour);
     setStand((stand = begin));
     setHere((here = walkIn ? null : first));
@@ -76,6 +80,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
     setLayout((layout = null));
     setLeaving((leaving = null));
     setFailed((failed = false));
+    setRising((rising = !still && tour === HALL && first === 0));
     shown.current = [];
   }
 
@@ -88,11 +93,13 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
     const fit = () => {
       const css = getComputedStyle(stage);
       const px = (name) => parseFloat(css.getPropertyValue(name)) || 0;
-      const box = planIn(stage, words, shapeOf(stage.clientWidth, stage.clientHeight), { bar: px('--ui-topbar-h'), nav: px('--ld-nav') });
+      const form = shapeOf(stage.clientWidth, stage.clientHeight);
+      const box = planIn(stage, words, form, { bar: px('--ui-topbar-h'), nav: px('--ld-nav') });
       if (planRef.current && Object.keys(box).every((k) => Math.abs(box[k] - planRef.current[k]) < 0.5)) return;
       planRef.current = box;
       for (const [k, v] of Object.entries(box)) stage.style.setProperty(`--ld-plan-${k}`, `${v.toFixed(1)}px`);
       engineRef.current?.frame(box);
+      setFloors({ ...floorsAt(box, form), shape: form });
     };
     fit();
     const ro = new ResizeObserver(fit);
@@ -113,10 +120,14 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
         setReady(true);
         setFailed(false);
       },
-      onFail: () => setFailed(true)
+      onRisen: () => setRising(false),
+      onFail: () => {
+        setFailed(true);
+        setRising(false);
+      }
     });
     engineRef.current = engine;
-    if (import.meta.env.DEV) window.__walk = engine;
+    if (import.meta.env.DEV) window.__walk = Object.assign(engine, { goTo: (...to) => goToRef.current(...to) });
     hung.current.forEach(({ el, how }, name) => engine.hang(name, el, how));
     engine.walkTo(at.current, true);
     return () => {
@@ -194,9 +205,9 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
       const i = Math.round(s.at);
       // while it walks by itself, only the place it is bound for has anything to say
       const to = travel.current?.to;
-      const now = to && to.stop <= of.last ? to : s;
+      const now = to || s;
       setStand((was) => (was.stop === now.stop && was.turn === now.turn ? was : { stop: now.stop, turn: now.turn }));
-      setNear(to ? to.stop : down > of.length + 0.4 ? of.last + 1 : i);
+      setNear(to ? to.stop : i);
       setHere(Math.abs(s.at - i) < 0.27 && (!to || to.stop === i) ? i : null);
       // back at the door from inside: out of the room
       if (s.at > 0.02) further.current = true;
@@ -229,17 +240,6 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
     shown.current[i] = tour.turnOf(stand, i);
     return shown.current[i];
   };
-  const turnHere = near <= tour.last ? turnAt(near) : 0;
-  const menuAt = menu.findLastIndex((m) => m.stop === near && (m.turn || 0) <= turnHere);
-
-  // where the menu is wider than the window, the place the visitor is at stays in sight
-  const menuRef = useRef(null);
-  useEffect(() => {
-    const nav = menuRef.current;
-    const on = nav.children[menuAt];
-    if (!on || nav.scrollWidth <= nav.clientWidth) return;
-    nav.scrollTo({ left: on.offsetLeft + on.offsetWidth / 2 - nav.clientWidth / 2, behavior: still ? 'instant' : 'smooth' });
-  }, [menuAt, lang, still]);
 
   const halt = useCallback(() => {
     // let go of as well: a killed tween still calls itself active until its time is up
@@ -252,9 +252,8 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
       halt();
       const of = tourRef.current;
       if (!stop && onBackRef.current) further.current = true; // asked for, a room's door leads out from anywhere
-      const top = topOf();
-      const y = stop > of.last ? top + (of.length + 1) * screen() : top + of.screensTo(stop, turn) * screen();
-      const leap = !jump && !still && of === HALL && stop <= of.last && Math.abs(at.current - stop) > FAR;
+      const y = topOf() + of.screensTo(stop, turn) * screen();
+      const leap = !jump && !still && of === HALL && Math.abs(at.current - stop) > FAR;
       if (jump || still || leap) {
         window.scrollTo({ top: y, behavior: 'instant' });
         read(leap ? 'leap' : true);
@@ -383,12 +382,15 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
   // whoever came straight into a room goes out of it next, most likely
   useEffect(() => {
     if (!ready || tour === HALL) return undefined;
-    const timer = setTimeout(() => warm(HALL, tour.door), HALL_MS);
+    const timer = setTimeout(() => warm(HALL), HALL_MS);
     return () => clearTimeout(timer);
   }, [ready, tour, theme, warm]);
+  const before = useRef(tour.key); // the tour the visitor was on until now
   useLayoutEffect(() => {
     const first = !came.current;
     came.current = true;
+    const from = before.current;
+    before.current = tour.key;
     further.current = false;
     gone.current = false;
     if (first && !startAt) return;
@@ -397,7 +399,8 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
     const y = topOf() + startAt * screen();
     window.scrollTo({ top: y, behavior: 'instant' });
     pin.current = !first && !walkIn ? { y, last: performance.now(), until: performance.now() + 1200 } : null;
-    const seen = !first && engineRef.current?.enter(tour, tour.standAt(startAt).at) === true;
+    const place = tour.standAt(startAt).at;
+    const seen = !first && engineRef.current?.enter(tour, place, !still && tour === HALL && Math.round(place) === 0 ? from : null) === true;
     if (!first) {
       setReady(seen);
       // what was pressed is gone with the place it was in: the keyboard goes on from here
@@ -410,17 +413,32 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tour]);
 
-  // stepping back shows the whole of it again, and then the way out
+  // back to the floor plan: up from the hall, or out of the room
+  const toPlan = () => {
+    if (tour === HALL) goTo(0);
+    else onPlan();
+  };
+  const asked = useRef(planAsked);
+  useEffect(() => {
+    if (asked.current === planAsked) return;
+    asked.current = planAsked;
+    // out of a room the home is entered at its plan already
+    if (tour === HALL && at.current > 0) goTo(0);
+  }, [planAsked, tour, goTo]);
+  const atPlan = tour === HALL && near === 0;
+  useEffect(() => onAtPlan?.(atPlan), [atPlan, onAtPlan]);
+
+  // stepping back shows the whole of a room again, and then the floor plan
   useEffect(() => {
     const onKey = (e) => {
-      const home = onBackRef.current ? 1 : 0;
-      if (e.key !== 'Escape' || leaving || e.defaultPrevented || near > tour.last || (near <= home && !onBackRef.current)) return;
+      if (e.key !== 'Escape' || leaving || e.defaultPrevented || atPlan) return;
       if (e.target.matches?.('input:not([type="range"]), textarea')) e.target.blur();
-      else goTo(near <= home ? 0 : home);
+      else if (tour !== HALL && near > 1) goTo(1);
+      else toPlan();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [goTo, leaving, near, tour]);
+  });
 
   /** The keyboard moves on to something at another stop: walk there first. */
   const follow = (i) => (e) => {
@@ -428,18 +446,24 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
     goTo(i, i < at.current ? tour.stops[i].turns - 1 : 0, { jump: true });
   };
 
-  // the doors in the picture lead on, as well as their labels
+  // the doors in the picture lead on, and in the whole of a room the things in it, as well as their labels
+  const [over, setOver] = useState(null); // the stop of the thing that is pointed at
   const pointedAt = (e) => {
-    if (!onDoor || here == null || leaving || e.target.closest('button, a, input, .ld-flat')) return null;
+    if (here == null || leaving || e.target.closest('button, a, input, .ld-flat')) return null;
     const r = stageRef.current.getBoundingClientRect();
-    return engineRef.current?.doorAt(e.clientX - r.left, e.clientY - r.top) ?? null;
+    const thing = engineRef.current?.thingAt(e.clientX - r.left, e.clientY - r.top);
+    return thing?.door || (thing && here === 1 && tour !== HALL) ? thing : null;
   };
   const onMove = (e) => {
-    if (e.pointerType === 'mouse') stageRef.current.style.cursor = pointedAt(e) ? 'pointer' : '';
+    if (e.pointerType !== 'mouse') return;
+    const thing = pointedAt(e);
+    stageRef.current.style.cursor = thing ? 'pointer' : '';
+    setOver(thing?.stop ?? null);
   };
   const onClick = (e) => {
-    const door = pointedAt(e);
-    if (door) onDoor(door, { ...room, at: here });
+    const thing = pointedAt(e);
+    if (thing?.door) onDoor?.(thing.door, { ...room, at: here });
+    else if (thing) goTo(thing.stop);
   };
 
   // ---------------------------------------------------------------- out into the dark, and into a project
@@ -457,6 +481,23 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
     },
     [halt, still]
   );
+  /** From the floor plan down to the door of a room, and in. */
+  const dive = useCallback(
+    (into, then) => {
+      halt();
+      warm(into);
+      if (still) {
+        then();
+        return;
+      }
+      setLeaving('down');
+      engineRef.current?.dive(into.key);
+      clearTimeout(leaveTimer.current);
+      leaveTimer.current = setTimeout(then, DIVE);
+    },
+    [halt, still, warm]
+  );
+
   // ---------------------------------------------------------------- what is on the stage
   const place = layout?.tour === tour.key ? layout : null;
   const shape = place?.shape || shapeOf(window.innerWidth, window.innerHeight);
@@ -470,7 +511,6 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
       near: Math.abs(near - i) <= 1,
       onFocus: follow(i),
       pins: place?.pins[i],
-      rooms: i === 0 ? place?.rooms : undefined,
       width: place?.w,
       style: spot ? { '--ld-left': `${Math.round(spot.left)}px`, '--ld-right': `${Math.round(spot.right)}px`, '--ld-floor': `${Math.round(spot.floor)}px`, '--ld-wall': `${Math.round(spot.wall)}px` } : undefined
     };
@@ -480,14 +520,14 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
     const i = tour.indexOf(id);
     return { ...stop(id), id, stop: i, surface, still, ahead: near < i, turn: turnAt(i), onTurn: (turn) => goTo(i, turn) };
   };
-  const room = { stop, telling, goTo, leave, warm, still, shape, failed };
+  const room = { stop, telling, goTo, leave, dive, warm, still, floors, over };
   const spot = place?.spots[stand.stop];
   const into = spot && { '--ld-into': `${Math.round((spot.left + Math.min(spot.right, place.w)) / 2)}px ${Math.round(spot.floor * 0.56)}px` };
   const kind = here == null ? 'none' : tour.stops[here].kind;
 
   return (
     <section
-      className={`ld-walk is-${shape} is-in-${tour.key}${low ? ' is-low' : ''}${ready ? ' is-live' : ''}${moved && !ready && !failed ? ` is-waiting is-${moved}` : ''}${leaving ? ` is-leaving is-${leaving}` : ''}`}
+      className={`ld-walk is-${shape} is-in-${tour.key}${low ? ' is-low' : ''}${ready ? ' is-live' : ''}${moved && !ready && !failed ? ` is-waiting is-${moved}` : ''}${leaving ? ` is-leaving is-${leaving}` : ''}${rising ? ' is-rising' : ''}`}
       ref={rootRef}
       style={{ '--ld-length': tour.length }}
       aria-labelledby="ld-name"
@@ -508,15 +548,8 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
         </h1>
 
         <div className="ld-stops" key={tour.key} {...(leaving ? { inert: '' } : {})}>
+          <PlanButton className={`ld-back is-at-${tour.stops[near].kind}${atPlan ? ' is-gone' : ''}`} room={tour === HALL ? tour.stops[near].id : tour.key} {...(atPlan ? { inert: '' } : {})} onPointerEnter={() => warm(HALL)} onFocus={() => warm(HALL)} onClick={toPlan} />
           {children(room)}
-
-          <nav className="ld-menu" ref={menuRef} aria-label={menuLabel}>
-            {menu.map((m, i) => (
-              <button key={m.key} type="button" className={menuAt === i ? 'is-on' : ''} aria-current={menuAt === i ? 'location' : undefined} onClick={() => goTo(m.stop, m.turn)}>
-                {t(...m.name)}
-              </button>
-            ))}
-          </nav>
         </div>
 
         <div className="ld-veil" aria-hidden="true" />

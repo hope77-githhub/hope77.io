@@ -6,7 +6,7 @@ import { isFirstRender } from '../usePageEnter';
 import { HALL, ROOMS, roomOf } from './walk/tours';
 import { show } from './walk/showTexts';
 import Walk from './walk/Walk';
-import PlanStop, { PLACES } from './walk/PlanStop';
+import PlanStop from './walk/PlanStop';
 import DoorStop from './walk/DoorStop';
 import WindowStop from './walk/WindowStop';
 import WholeStop from './walk/WholeStop';
@@ -16,7 +16,6 @@ import BoardStop from './walk/BoardStop';
 import VoiceStop from './walk/VoiceStop';
 import LaptopStop from './walk/LaptopStop';
 import SkillsStop from './walk/SkillsStop';
-import LeadSection from './LeadSection';
 
 /** How far down the home and each room the visitor was last, in screens, so that the way back ends where it began. */
 const places = {};
@@ -32,11 +31,6 @@ const MAIN = {
   'log-entry-skill-collection': SkillsStop
 };
 
-const HALL_MENU = [
-  { key: 'hero', stop: 0, name: ['평면도', 'Floor plan'] },
-  ...PLACES.map((p) => ({ key: p.id, stop: p.stop, name: p.name })),
-  { key: 'lead', stop: HALL.last + 1, name: ['연락', 'Contact'] }
-];
 const [WHOLE, STAGE, WALL] = [1, 2, 3];
 /** The two things in a room to walk up to: the one that works, and the board on the wall. */
 const spotsOf = (project) => [
@@ -45,26 +39,29 @@ const spotsOf = (project) => [
 ];
 
 /**
- * The home page: a flat with a room for every project, first as a floor plan and then door by door (see
- * walk/tours.js). A room is a page of its own, with an address, but the walk goes on through the door:
- * `room` is the project whose room the visitor is in. Below the flat is how to get in touch.
+ * The home page: a flat with a room for every project. Its floor plan leads to everything there is, and scrolling
+ * on leads down into it, from door to door (see walk/tours.js). A room is a page of its own, with an address, but
+ * the walk goes on through the door: `room` is the project whose room the visitor is in. `planAsked` changes
+ * whenever the floor plan is asked for, which is answered from wherever he is.
  */
-export default function Landing({ room, canEnterGarage, resume, isHere, onEnterGarage, onCallCar, onOpenProject, onOpenList, onEnterRoom, onLeaveRoom }) {
+export default function Landing({ room, canEnterGarage, resume, isHere, planAsked, onPlan, onAtPlan, onEnterGarage, onCallCar, onOpenProject, onOpenList, onContact, onEnterRoom, onLeaveRoom }) {
   const { t } = useLanguage();
   const tour = room ? roomOf(room) : HALL;
 
   // Where a tour begins. Loaded again, the page shows the place the reader was at from its first picture on. In
   // from outside he is at the door, and walks in; out of a room he is in front of its door, but the browser's
-  // way back from the middle of a room leads to where he went in from, which may be the floor plan.
+  // way back from the middle of a room leads to where he went in from, which is mostly the floor plan.
   const [begun, setBegun] = useState(() => {
     const kept = resume ? places[tour.key] : isFirstRender() ? keptPlace() / window.innerHeight : 0;
     // at a room's door there is nothing to read: straight in it begins with the whole of it
-    return { tour, at: Math.max(kept || 0, room ? tour.screensTo(WHOLE) : 0), walkIn: false };
+    return { tour, at: Math.max(kept || 0, room ? tour.screensTo(WHOLE) : 0), walkIn: false, planAsked };
   });
   let start = begun;
   if (begun.tour !== tour) {
     const walkedOut = !(places[begun.tour.key] > 0.1);
-    start = room ? { tour, at: 0, walkIn: true } : { tour, at: walkedOut ? HALL.screensTo(begun.tour.door) : (places.hall ?? HALL.screensTo(begun.tour.door)), walkIn: false };
+    const atDoor = room ? 0 : HALL.screensTo(begun.tour.door);
+    const at = room ? 0 : planAsked !== begun.planAsked ? 0 : walkedOut ? atDoor : (places.hall ?? atDoor);
+    start = { tour, at, walkIn: Boolean(room), planAsked };
     setBegun(start);
   }
 
@@ -93,8 +90,6 @@ export default function Landing({ room, canEnterGarage, resume, isHere, onEnterG
   );
 
   const hall = {
-    menu: HALL_MENU,
-    menuLabel: t('집 안에서 이동', 'Move around the home'),
     heading: t(PROFILE.nameKo, PROFILE.nameEn),
     alt: t(
       '위에서 내려다본 아파트. 프로젝트마다 방이 하나씩 있고, 거실과 주방, 욕실, 현관, 발코니가 있습니다. 위쪽에는 #77 차가 선 개러지가 붙어 있습니다.',
@@ -107,7 +102,15 @@ export default function Landing({ room, canEnterGarage, resume, isHere, onEnterG
     },
     children: (walk) => (
       <>
-        <PlanStop {...walk.stop('hero')} shape={walk.shape} failed={walk.failed} onGo={walk.goTo} onEnter={onEnterRoom} warm={walk.warm} />
+        <PlanStop
+          {...walk.stop('hero')}
+          floors={walk.floors}
+          onGo={walk.goTo}
+          onEnter={(r) => walk.dive(r, () => onEnterRoom(r.project))}
+          onContact={onContact}
+          onOpenList={onOpenList}
+          warm={walk.warm}
+        />
         {ROOMS.map((r) => (
           <DoorStop key={r.key} {...walk.stop(r.key)} room={r} warm={walk.warm} onEnter={onEnterRoom} />
         ))}
@@ -131,15 +134,13 @@ export default function Landing({ room, canEnterGarage, resume, isHere, onEnterG
     const Main = MAIN[project];
     return {
       onBack: onLeaveRoom,
-      menu: [{ key: 'out', stop: 0, name: ['방 나가기', 'Leave'] }, { key: 'whole', stop: WHOLE, name: ['방 전체', 'Room'] }, ...spots.map((s) => ({ key: s.id, stop: s.stop, name: s.name }))],
-      menuLabel: t('방 안에서 이동', 'Move around the room'),
       heading: t(...p.name),
       alt: t(`${p.name[0]} 방`, `The room of ${p.name[1]}`),
       children: (walk) => {
         const open = () => walk.leave('in', () => onOpenProject(project));
         return (
           <>
-            <WholeStop {...walk.stop('whole')} project={project} spots={spots} onGo={walk.goTo} onOpen={open} />
+            <WholeStop {...walk.stop('whole')} project={project} spots={spots} over={walk.over} onGo={walk.goTo} onOpen={open} />
             <Main
               {...walk.telling('main')}
               project={project}
@@ -173,8 +174,7 @@ export default function Landing({ room, canEnterGarage, resume, isHere, onEnterG
 
   return (
     <div className="ld">
-      <Walk tour={tour} startAt={start.at} walkIn={start.walkIn} isHere={isHere} onPlace={onPlace} {...(room ? inside(tour) : hall)} />
-      {!room && <LeadSection onOpenList={onOpenList} />}
+      <Walk tour={tour} startAt={start.at} walkIn={start.walkIn} isHere={isHere} onPlace={onPlace} planAsked={planAsked} onPlan={onPlan} onAtPlan={onAtPlan} {...(room ? inside(tour) : hall)} />
     </div>
   );
 }

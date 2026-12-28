@@ -19,12 +19,15 @@ const signed = (n) => (n > 0 ? `+${n}` : `${n}`);
 /** To a place on the board, which is laid out in container units. */
 const place = (x, y) => ({ transform: `translate(${((x / BOARD.w) * 100).toFixed(3)}cqw, ${((y / BOARD.h) * 100).toFixed(3)}cqh)` });
 
-const Magnet = memo(function Magnet({ id, x, y, up, label, tab, onKey, onPick }) {
+/** The three the trait depends on. They call for a hand until one has been moved. */
+const PLAYED = new Set(['r8', 'r9', 'r10']);
+
+const Magnet = memo(function Magnet({ id, x, y, up, free, label, tab, onKey, onPick }) {
   const [col, row] = cellOf(id);
   return (
     <button
       type="button"
-      className={`ld-mag ld-mag--${id === 'ball' ? 'ball' : id[0]}${up ? ' is-up' : ''}`}
+      className={`ld-mag ld-mag--${id === 'ball' ? 'ball' : id[0]}${up ? ' is-up' : ''}${free ? ' is-free' : ''}`}
       data-id={id}
       style={place(x, y)}
       tabIndex={tab ? 0 : -1}
@@ -128,6 +131,7 @@ export default function BoardStop({ project, surface, stop, still, near, turn, a
   const { tab, at } = scene;
   const [up, setUp] = useState(null); // the magnet in the hand
   const [focus, setFocus] = useState('r9'); // the magnet the keyboard is on
+  const [tried, setTried] = useState(false); // the visitor has moved one
   const boardRef = useRef(null);
   const hand = useRef(null);
 
@@ -172,6 +176,7 @@ export default function BoardStop({ project, surface, stop, still, near, turn, a
       // a press alone leaves the board as it is
       if (Math.hypot(p.x - h.from.x, p.y - h.from.y) < 4 * p.unit) return;
       h.moved = true;
+      setTried(true);
       director.grab(h.magnet);
     }
     director.move(h.magnet, p.x + h.dx, p.y + h.dy);
@@ -191,6 +196,7 @@ export default function BoardStop({ project, surface, stop, still, near, turn, a
         e.preventDefault();
         const step = e.shiftKey ? 60 : 15;
         const { x, y } = director.scene.at[id];
+        setTried(true);
         director.grab(id);
         director.move(id, x + way[0] * step, y + way[1] * step);
         director.drop();
@@ -237,10 +243,10 @@ export default function BoardStop({ project, surface, stop, still, near, turn, a
   const linkerSide = plan.nine.x < 370 ? 'right' : plan.nine.x > 590 || plan.to.x > plan.nine.x ? 'left' : 'right';
 
   const said = [];
-  if (linker && scene.play === 'no') said[2] = t('조건이 맞지 않아 특성이 발동하지 않았습니다. 빨강 8, 9, 10번을 옮기면 다시 시도합니다.', 'The conditions were not met, so the trait did not fire. Move red 8, 9 or 10 to try again.');
+  if (linker && scene.play === 'no') said[2] = t('조건이 맞지 않아 특성이 발동하지 않았습니다.', 'The conditions were not met, so the trait did not fire.');
   if (own === 'record') {
     said[2] = wrong
-      ? t(`이 골 기록에 오류가 ${wrong}건 있습니다. 자석을 옮겨 바로잡으면 통과로 바뀝니다.`, `This record has ${wrong} error${wrong > 1 ? 's' : ''}. Move the magnets to put it right, and it passes.`)
+      ? t(`이 골 기록에 오류가 ${wrong}건 있습니다.`, `This record has ${wrong} error${wrong > 1 ? 's' : ''}.`)
       : t('오류가 없습니다. 분석에 써도 되는 기록입니다.', 'No errors. This record is fit for analysis.');
   }
 
@@ -308,7 +314,7 @@ export default function BoardStop({ project, surface, stop, still, near, turn, a
             </Note>
           </div>
           {IDS.map((id) => (
-            <Magnet key={id} id={id} x={at[id].x} y={at[id].y} up={up === id || scene.pop === id} label={nameOf(id, t)} tab={focus === id} onKey={onKey} onPick={onPick} />
+            <Magnet key={id} id={id} x={at[id].x} y={at[id].y} up={up === id || scene.pop === id} free={linker && here && turn === 1 && scene.judged && !tried && PLAYED.has(id)} label={nameOf(id, t)} tab={focus === id} onKey={onKey} onPick={onPick} />
           ))}
           <div className={`ld-laser${checking && record.lit ? ' is-on' : ''}`} style={place(0, record.laser)} aria-hidden="true" />
         </div>

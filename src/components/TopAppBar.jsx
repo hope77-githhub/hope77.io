@@ -5,10 +5,12 @@ import Seg from './ui/Seg';
 import avatar from '../assets/images/profile/jahoon-jang-avatar.jpeg';
 
 const PAGES = [
-  { key: 'home', ko: '홈', en: 'Home' },
-  { key: 'list', ko: '프로젝트 목록', en: 'Project list' }
+  { key: 'home', ko: '평면도', en: 'Floor plan' },
+  { key: 'list', ko: '프로젝트 목록', en: 'Project list', short: ['목록', 'List'] },
+  { key: 'contact', ko: '연락', en: 'Contact' }
 ];
 
+/** `currentPage` is the page whose name is lit, or null where none of them is: in a room and in the garage. */
 export default function TopAppBar({ currentPage = 'home', onNavigate, variant = 'default' }) {
   const { lang, setLang, t } = useLanguage();
   const { chosen, choose } = useTheme();
@@ -20,7 +22,7 @@ export default function TopAppBar({ currentPage = 'home', onNavigate, variant = 
           type="button"
           className="ui-brand"
           onClick={() => onNavigate('home')}
-          aria-label={t('장자훈, 처음으로', 'Jahoon Jang, to the start')}
+          aria-label={t('장자훈, 평면도로', 'Jahoon Jang, to the floor plan')}
         >
           <img className="ui-brand-avatar" src={avatar} alt="" width="36" height="36" />
           <span className="ui-brand-name">{t('장자훈', 'Jahoon Jang')}</span>
@@ -35,7 +37,14 @@ export default function TopAppBar({ currentPage = 'home', onNavigate, variant = 
               aria-current={currentPage === page.key ? 'page' : undefined}
               onClick={() => onNavigate(page.key)}
             >
-              {t(page.ko, page.en)}
+              {page.short ? (
+                <>
+                  <span className="ui-long">{t(page.ko, page.en)}</span>
+                  <span className="ui-short">{t(...page.short)}</span>
+                </>
+              ) : (
+                t(page.ko, page.en)
+              )}
             </button>
           ))}
         </Seg>

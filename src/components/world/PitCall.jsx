@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
+import PlanButton from '../landing/walk/PlanButton';
 import { STANDS_AT, bestCall, keepCall } from './pitFilms';
 
 /** The words stand this long before the car comes in, so they can be read. */
@@ -31,7 +32,7 @@ const secs = (ms) => (Math.abs(ms) / 1000).toFixed(3);
  * @param {Function} onStands  the car has come to rest
  * @param {Function} onCalled  the crew is at work: the rest of the pit stop goes on by itself
  * @param {Function} onSkip    no game: straight on to the garage
- * @param {Function} onBack    back to where the visitor came from
+ * @param {Function} onBack    back to the floor plan
  */
 export default function PitCall({ film, start, speedRef, onStands, onCalled, onSkip, onBack }) {
   const { t } = useLanguage();
@@ -210,9 +211,7 @@ export default function PitCall({ film, start, speedRef, onStands, onCalled, onS
     <div className={`cw-call is-${phase}`}>
       {playing && (
         <div className="cw-call-bar">
-          <button type="button" className="cw-btn" data-exit onClick={onBack}>
-            {t('돌아가기', 'Back')}
-          </button>
+          <PlanButton room="window" data-exit onClick={onBack} />
           <button type="button" className="cw-btn" data-exit onClick={skip}>
             {t('바로 들어가기', 'Go straight in')}
           </button>

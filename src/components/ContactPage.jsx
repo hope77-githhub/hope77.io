@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { useLanguage } from '../../context/LanguageContext';
-import { PROFILE } from '../../data/profileData';
-import { PROJECT_CARDS } from '../../data/projects';
-import { WORK } from '../../data/work';
+import { useLanguage } from '../context/LanguageContext';
+import { PROFILE } from '../data/profileData';
+import { PROJECT_CARDS } from '../data/projects';
+import { WORK } from '../data/work';
+import usePageEnter from './usePageEnter';
 
 /** In the site's own order of the projects, so that none is left out. */
 const NEEDS = PROJECT_CARDS.filter((p) => WORK[p.id]).map((p) => ({ ...WORK[p.id], id: p.id, project: p }));
@@ -11,14 +12,21 @@ const NEEDS = PROJECT_CARDS.filter((p) => WORK[p.id]).map((p) => ({ ...WORK[p.id
  * Getting in touch: the visitor picks what they need, one choice for every project, and the mail is started
  * with that. Then the address itself, and the way to the career.
  */
-export default function LeadSection({ onOpenList }) {
+export default function ContactPage({ onOpenList }) {
   const { t } = useLanguage();
+  const enter = usePageEnter();
   const [need, setNeed] = useState(NEEDS[0]);
   const [copied, setCopied] = useState(null); // null, 'ok' or 'select'
   const addressRef = useRef(null);
   const timer = useRef(0);
 
   useEffect(() => () => clearTimeout(timer.current), []);
+  // the ground behind it is the home's
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add('ld-page');
+    return () => root.classList.remove('ld-page');
+  }, []);
 
   const copy = async () => {
     clearTimeout(timer.current);
@@ -45,12 +53,11 @@ export default function LeadSection({ onOpenList }) {
   const mail = `mailto:${PROFILE.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
   return (
-    <section className="ld-lead" id="contact" aria-labelledby="ld-lead-title">
-      <div className="ld-wrap">
-        <h2 className="ld-h2" id="ld-lead-title">
+    <section className="ld ld-lead" aria-labelledby="ld-lead-title">
+      <div className={`ld-wrap${enter}`}>
+        <h1 className="ld-h2" id="ld-lead-title">
           {t('77번을 투입하세요', 'Bring on number 77')}
-        </h2>
-        <p className="ld-text">{t('필요한 일을 고르면 그 내용으로 메일을 시작합니다.', 'Pick what you need, and the email starts with it.')}</p>
+        </h1>
 
         <div className="ld-needs" role="radiogroup" aria-label={t('필요한 일', 'What you need')}>
           {NEEDS.map((n) => (
