@@ -1,4 +1,4 @@
-import{T as ou}from"./index-lz6TVWgj.js";/**
+import{T as ou}from"./index-2g_i9ewR.js";/**
  * @license
  * Copyright 2010-2026 Three.js Authors
  * SPDX-License-Identifier: MIT
