@@ -21,8 +21,8 @@ export function placeIn([left, top, right, foot], shape) {
   };
 }
 
-/** Before React runs: draws the plan where it is going to be. `urls` are its pictures: upright, wide, and both by day. */
-export function showFirst(urls, place) {
+/** Before React runs: draws the plan where it is going to be. `urls` are its pictures: upright, wide, and both by day; `more` is the height of what stands under the words. */
+export function showFirst(urls, place, more) {
   const at = window.location.hash;
   if (at && at !== '#' && at !== '#/') return;
   const root = document.documentElement;
@@ -35,7 +35,7 @@ export function showFirst(urls, place) {
   const low = H < 480;
   const bar = parseFloat(getComputedStyle(root).getPropertyValue('--ui-topbar-h')) || 62;
   // the words are not there yet: this is the place they take, in Korean, in which the page begins
-  const words = tall ? H - (W >= 600 ? 84 : W < 340 ? 91 : W < 380 ? 109.4 : 110.9) : low ? 260 : Math.min(window.innerWidth * 0.32, 490);
+  const words = tall ? H - (W >= 600 ? 84 : W < 340 ? 91 : W < 380 ? 109.4 : 110.9) - more : low ? 260 : Math.min(window.innerWidth * 0.32, 490);
   const { x, y, w, h } = place(tall ? [10, bar + 6, W - 92, words - 10] : [words + 30, bar + 8, W - 174, H - (low ? 14 : 40)], tall ? 'tall' : 'wide');
   // the garden goes on past the picture's frame
   const [l, t, wide, high] = tall ? [-0.1, -0.34, 1.3, 1.46] : [-0.16021, -0.42, 1.36042, 1.84];

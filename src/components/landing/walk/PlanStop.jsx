@@ -5,7 +5,9 @@ import { PROFILE } from '../../../data/profileData';
 import { ROOMS } from './tours';
 import { show } from './showTexts';
 import { warmBuild } from '../../world/buildFilms';
+import { COUNTS } from '../../../utils/tally';
 import PlanPanel from './PlanPanel';
+import Tally from './Tally';
 
 /** Every project's room, the garage at the back and the front door: by name, and in the colour of its door. */
 const PLACES = [
@@ -184,6 +186,7 @@ export default function PlanStop({ here, onFocus, style, floors, onEnter, onGara
         <p className="ld-text">
           <strong>{t(PROFILE.currentKo, PROFILE.currentEn)}</strong> {t('2025.11 – 현재', 'Nov 2025 – present')}
         </p>
+        {COUNTS && <Tally open={open === 'tally'} onOpen={() => setOpen('tally')} />}
         {open && <PlanPanel room={open} onClose={() => setOpen(null)} onOpenList={onOpenList} />}
       </div>
       {floors && <Plan floors={floors} on={on} open={open} onPoint={point} onOpen={press} />}

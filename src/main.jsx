@@ -3,8 +3,10 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import { ThemeProvider } from './context/ThemeContext';
 import freshen from './utils/freshen';
+import { visit } from './utils/tally';
 
 if (import.meta.env.PROD) freshen();
+visit();
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
