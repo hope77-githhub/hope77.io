@@ -16,6 +16,7 @@
     --ui-mark: #56627c;                         /* bullets, small arrows, the handle of a sheet */
     --ui-glass: rgba(7, 10, 18, 0.6);           /* quiet buttons and switches; what lies behind shows through a little */
     --ui-veil: rgba(3, 4, 8, 0.72);             /* over the page, behind an open sheet */
+    --build-paper: #d9d9da;                     /* the studio #77 is built in, in front of the garage: the same by night and by day */
 
     /* Text */
     --ui-text: #f8fafc;

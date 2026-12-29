@@ -1,16 +1,13 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { useLanguage } from '../../../context/LanguageContext';
-import { bestCall, warmPitStop } from '../../world/pitFilms';
+import { useTheme } from '../../../context/ThemeContext';
+import { warmBuild } from '../../world/buildFilms';
 
-/** The glass in front of the garage: car #77's pit stop leads inside, or the door does at once. */
-export default function WindowStop({ here, onFocus, style, canEnterGarage, still, onCallCar, onEnter, onOpenList }) {
+/** The glass in front of the garage, and the way in. */
+export default function WindowStop({ here, onFocus, style, canEnterGarage, onEnter, onOpenList }) {
   const { t } = useLanguage();
-  const [best, setBest] = useState(null);
-  // back at the glass after a pit stop: the time may be new
-  useEffect(() => {
-    if (here) setBest(bestCall());
-  }, [here]);
-  const calls = canEnterGarage && !still;
+  const { theme } = useTheme();
+  const warm = () => warmBuild(theme);
 
   return (
     <section className={`ld-stop ld-stop--window${here ? ' is-here' : ''}`} style={style} onFocus={onFocus} aria-labelledby="ld-window-title">
@@ -19,16 +16,10 @@ export default function WindowStop({ here, onFocus, style, canEnterGarage, still
           {t('#77 개러지', 'Garage #77')}
         </h2>
         {!canEnterGarage && <p className="ld-text">{t('이 브라우저에서는 3D 개러지를 열 수 없습니다.', 'This browser cannot open the 3D garage.')}</p>}
-        {best != null && calls && <p className="ld-text">{t(`내 최고 기록은 ${(best / 1000).toFixed(3)}초 차이입니다.`, `Your best is ${(best / 1000).toFixed(3)} s off.`)}</p>}
         <div className="ld-actions">
-          {calls && (
-            <button type="button" className="ld-btn ld-btn--light" onPointerEnter={warmPitStop} onFocus={warmPitStop} onClick={onCallCar}>
-              {t('#77 피트로 부르기', 'Call #77 in')}
-            </button>
-          )}
           {canEnterGarage ? (
-            <button type="button" className={`ld-btn ${calls ? 'ld-btn--quiet' : 'ld-btn--light'}`} onClick={onEnter}>
-              {t('바로 들어가기', 'Go straight in')}
+            <button type="button" className="ld-btn ld-btn--light" onPointerEnter={warm} onFocus={warm} onClick={onEnter}>
+              {t('들어가기', 'Go in')}
             </button>
           ) : (
             <button type="button" className="ld-btn ld-btn--light" onClick={onOpenList}>

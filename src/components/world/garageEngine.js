@@ -906,8 +906,8 @@ export async function createGarageEngine({
   // ------------------------------------------------------------------ outside: pit lane, pit wall, main straight, grandstand
   {
     // The pit lane: scanned asphalt with years of rubber on it, the box's outline and the line along the
-    // garages, wet in places. The floor of the pit stop films, seen from above, so the film's last picture
-    // and this garage stand on the same ground. 32 m of it, mirrored along the lane.
+    // garages, wet in places. The floor of the film in front of the garage as well, so its last picture and
+    // this garage stand on the same ground. 32 m of it, mirrored along the lane.
     const laneLoader = new THREE.TextureLoader();
     const lanePicture = (name, srgb) => {
       const tex = laneLoader.load(ASSET(name));
@@ -2751,7 +2751,7 @@ export async function createGarageEngine({
   let savedPose = null;
   let sway = null;
 
-  // the garage is found lit: the pit stop in front of it ends on this very view
+  // the garage is found lit: the film in front of it ends on this very view
   ledRows.forEach((m) => (m.emissiveIntensity = LED_ON));
   boxLed.emissiveIntensity = LED_ON;
   rectLights.forEach((l) => (l.intensity = RECT_FULL));

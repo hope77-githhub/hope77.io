@@ -1,10 +1,9 @@
 /* ==========================================================================
-   The 3D garage, and the pit stop that leads into it
+   The 3D garage, and the film that leads into it
    ========================================================================== */
 
-/* the garage at night; the pit stop in front of it is a night scene in both versions of the site */
-:root,
-.cw-pit {
+/* the garage at night */
+:root {
     --cw-bg: #060912;
     --cw-strong: #fff;
     --cw-ink: #e8edf7;
@@ -18,14 +17,6 @@
     --cw-stem: rgba(220, 230, 255, 0.75);
     --cw-top: rgba(6, 9, 18, 0.7);
     --cw-shade: 8, 12, 22;
-}
-
-.cw-pit {
-    --ui-text-2: #c9d2e0;
-    --ui-signal: #f8fafc;
-    --ui-signal-hover: #cfdcf2;
-    --ui-on-signal: #0f172a;
-    --focus-ring-color: #8dbbff;
 }
 
 /* and by day */
@@ -283,7 +274,7 @@ html.is-world body {
     transition: opacity 200ms ease-out;
 }
 
-.cw-root:not(.is-ready) :is(.cw-top, .cw-names, .cw-foot),
+.cw-root:not(.is-ready) :is(.cw-top:not(.is-film), .cw-names, .cw-foot),
 .cw-root.is-diving :is(.cw-top, .cw-names, .cw-foot, .cw-labels, .cw-vignette) {
     opacity: 0;
 }
@@ -422,10 +413,10 @@ html.is-world body {
 }
 
 /* --------------------------------------------------------------------------
-   The pit stop
+   The film: car #77 is put together, and the lens draws back into the garage
    -------------------------------------------------------------------------- */
-/* The pit stop: three films in one frame, one on the screen at a time */
-.cw-pit {
+/* three films in one frame, one on the screen at a time */
+.cw-build {
     position: absolute;
     inset: 0;
     z-index: 30;
@@ -433,14 +424,18 @@ html.is-world body {
     background: #07080b;
 }
 
-.cw-pit.is-leaving {
+.cw-build.is-studio {
+    background: var(--build-paper);
+}
+
+.cw-build.is-leaving {
     opacity: 0;
     pointer-events: none;
     transition: opacity 440ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.cw-pit-picture,
-.cw-pit-picture img,
+.cw-build-picture,
+.cw-build-picture img,
 .cw-film {
     position: absolute;
     inset: 0;
@@ -448,7 +443,12 @@ html.is-world body {
     height: 100%;
 }
 
-.cw-pit-picture img,
+/* out of the dark the page before it has gone into */
+.cw-build-picture {
+    animation: cw-fade 320ms ease-out;
+}
+
+.cw-build-picture img,
 .cw-film {
     object-fit: cover;
 }
@@ -461,291 +461,49 @@ html.is-world body {
     opacity: 1;
 }
 
-/* the words sit on the wet asphalt at the bottom of every shot */
-.cw-pit-bar {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 18px;
-    padding: 72px var(--ui-edge) max(20px, env(safe-area-inset-bottom));
-    background: linear-gradient(rgba(5, 6, 9, 0), rgba(5, 6, 9, 0.78));
-    color: #fff;
-}
-
-.cw-pit.is-leaving .cw-pit-bar {
-    opacity: 0;
-    transition: opacity 140ms ease;
-}
-
-.cw-pit-bar p {
-    margin: 0;
-}
-
-.cw-pit-clock {
-    display: flex;
-    align-items: baseline;
-    gap: 7px;
-    font-size: var(--fs-note);
-    color: #dfe5f0;
-}
-
-.cw-pit-clock b {
-    align-self: stretch;
-    display: inline-flex;
-    align-items: center;
-    margin-right: 5px;
-    padding: 0 9px;
-    border-radius: 6px;
-    background: #f2b71f;
-    color: #0b1656;
-    font: italic 800 var(--fs-text)/1 var(--font-sans);
-}
-
-.cw-pit-clock strong {
-    display: inline-flex;
-    height: 1em;
-    overflow: hidden;
-    font: 800 var(--fs-title)/1 var(--font-sans);
-    font-variant-numeric: tabular-nums;
-    color: #fff;
-}
-
-/* a wheel of ten digits, one of them in the window */
-.cw-pit-clock i {
-    height: 10em;
-    font-style: normal;
-    will-change: transform;
-}
-
-.cw-pit-clock i span {
-    display: block;
-    height: 1em;
-}
-
-/* the tens, for a garage that takes longer than ten seconds */
-.cw-pit-clock i:first-child {
-    display: none;
-}
-
-.cw-pit-clock .is-long i:first-child {
-    display: block;
-}
-
-.cw-pit-say {
-    font-size: var(--fs-note);
-}
-
-.cw-pit-ways {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    min-height: 40px; /* the button that comes when the garage is ready must not push the words up */
-    margin-left: auto;
-}
-
-.cw-pit-ways .cw-btn {
-    background: rgba(8, 11, 18, 0.72);
-    border-color: rgba(255, 255, 255, 0.22);
-}
-
-@media (max-width: 760px) {
-    .cw-pit-bar {
-        gap: 6px 14px;
-    }
-
-    .cw-pit-ways {
-        width: 100%;
-        margin-left: 0;
-    }
-
-    .cw-pit-list {
-        padding-left: 0;
-    }
-}
-
-/* the car's speed until it stands, then the clock */
-.cw-pit-speed {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 6px;
-}
-
-.cw-pit-speed strong {
-    justify-content: flex-end;
-    min-width: 2ch;
-}
-
-.cw-pit-clock.is-moving > strong,
-.cw-pit-clock.is-moving > span:not(.cw-pit-speed) {
-    display: none;
-}
-
-/* Calling the car in: the timing game over the first film */
-.cw-pit.is-call .cw-pit-picture {
-    animation: cw-fade var(--duration-slow) ease-out;
-}
-
-/* their place is kept, so the clock does not move when they come */
-.cw-pit.is-calling .cw-pit-ways {
-    visibility: hidden;
-}
-
-.cw-call {
-    position: absolute;
-    inset: 0;
-    padding: calc(var(--ui-topbar-h) + 14px) var(--ui-edge) 0;
-    cursor: pointer;
-    touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
-}
-
-.cw-call.is-called {
-    pointer-events: none;
-}
-
-.cw-call-bar {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-}
-
-.cw-call-bar .cw-btn {
-    min-height: 44px;
-    border-radius: 22px;
-    background: rgba(8, 11, 18, 0.72);
-    border-color: rgba(255, 255, 255, 0.22);
-}
-
-.cw-call-say {
+/* only while the finished car waits for the garage */
+.cw-build-say {
     position: absolute;
     left: 50%;
-    top: calc(var(--ui-topbar-h) + 14px);
-    display: grid;
-    justify-items: center;
-    width: min(calc(100% - 32px), 34rem);
-    transform: translateX(-50%);
-    text-align: center;
-    pointer-events: none;
-}
-
-.cw-call-line {
+    bottom: max(28px, env(safe-area-inset-bottom));
     margin: 0;
-    padding: 11px 18px;
-    border-radius: 14px;
-    background: rgba(8, 11, 18, 0.72);
-    color: #fff;
-    font-size: var(--fs-text);
-    font-weight: 600;
-    line-height: 1.45;
-    letter-spacing: -0.01em;
-    text-wrap: balance;
-    word-break: keep-all;
-}
-
-.cw-call.is-late .cw-call-line {
-    background: #11803d;
-}
-
-.cw-call-result {
-    display: grid;
-    justify-items: center;
-    gap: 4px;
-    margin: 0;
-    padding: 18px 26px 20px;
+    padding: 9px 16px;
     border-radius: 20px;
-    background: rgba(8, 11, 18, 0.72);
+    background: rgba(7, 10, 18, 0.82);
     color: #fff;
-    font-size: var(--fs-text);
+    font-size: var(--fs-note);
     font-weight: 600;
-    line-height: 1.45;
-    word-break: keep-all;
-    animation: cw-call-in var(--duration-fast) var(--cw-ease);
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateX(-50%);
+    transition: opacity 200ms ease;
 }
 
-.cw-call-result b {
-    margin-bottom: 6px;
-    font-size: var(--fs-page);
-    font-weight: 800;
-    line-height: 1;
-    letter-spacing: -0.045em;
-    font-variant-numeric: tabular-nums;
+.cw-build-say.is-on {
+    opacity: 1;
+    transition-delay: 600ms;
 }
 
-.cw-call-result span + span {
-    color: var(--ui-text-2);
-    font-weight: 400;
+.cw-build.is-leaving .cw-build-say {
+    opacity: 0;
+    transition-delay: 0s;
 }
 
-@keyframes cw-call-in {
-    from {
-        opacity: 0;
-        transform: scale(var(--scale-large));
-    }
+/* the way back is over the film as well, in its place */
+.cw-top.is-film {
+    z-index: 31;
 }
 
-/* clear of the car, which comes to rest left of it and above */
-.cw-call-go {
+/* across from it, while there is a rest of the film to skip */
+.cw-skip {
     position: absolute;
-    right: clamp(20px, 5vw, 80px);
-    bottom: max(24px, env(safe-area-inset-bottom));
-    z-index: 1;
-    width: 124px;
-    height: 124px;
-    border: 0;
-    border-radius: 50%;
-    background: #e1251b;
-    box-shadow:
-        0 0 0 8px rgba(5, 8, 15, 0.7),
-        0 0 0 10px rgba(255, 255, 255, 0.2);
-    color: #fff;
-    font: 800 var(--fs-lede)/1 var(--font-sans);
-    letter-spacing: -0.02em;
-    cursor: pointer;
-    transition: transform var(--press-dur) var(--press-ease);
+    top: calc(var(--ui-topbar-h) + 14px);
+    right: var(--cw-gap);
+    transition: opacity 200ms ease-out, background-color 160ms ease-out, transform var(--press-dur) var(--press-ease);
 }
 
-.cw-call.is-late .cw-call-go {
-    background: #11803d;
-}
-
-.cw-call-go:active {
-    transform: scale(var(--press-scale));
-}
-
-@media (orientation: portrait) {
-    .cw-call-say {
-        top: calc(var(--ui-topbar-h) + 72px);
-    }
-
-    .cw-call-go {
-        width: 108px;
-        height: 108px;
-    }
-}
-
-.cw-pit-list {
-    min-height: 44px;
-    padding: 0 8px;
-    border: 0;
-    background: none;
-    color: #dfe5f0;
-    font: 400 var(--fs-note)/1 var(--font-sans);
-    text-decoration: underline;
-    text-underline-offset: 4px;
-    text-decoration-color: rgba(255, 255, 255, 0.4);
-    cursor: pointer;
-}
-
-@media (hover: hover) and (pointer: fine) {
-    .cw-pit-list:hover { color: #fff; }
+@starting-style {
+    .cw-skip { opacity: 0; }
 }
 
 @keyframes cw-fade {
@@ -760,6 +518,12 @@ html.is-world body {
     left: 0;
     right: 0;
     background: linear-gradient(var(--cw-top), transparent);
+    transition: background-color 260ms ease;
+}
+
+/* the studio the car is built in is white: the black version's white name needs the whole bar behind it there */
+[data-theme='dark'] body:has(.cw-build.is-studio:not(.is-leaving)) .ui-topbar--world {
+    background-color: color-mix(in srgb, var(--ui-bg) 78%, transparent);
 }
 
 /* the same left edge as the words below it */
@@ -768,7 +532,7 @@ html.is-world body {
     padding: 0 var(--ui-edge);
 }
 
-/* the name is dark here, and the pit stop's film behind it is a night scene */
+/* the name is dark here, and the film behind it is dark as well */
 [data-theme='light'] .ui-topbar--world {
     background: linear-gradient(var(--cw-top) 62%, transparent);
 }
@@ -783,6 +547,10 @@ html.is-world body {
         align-items: flex-start;
         top: calc(var(--ui-topbar-h) + 8px);
         gap: 8px;
+    }
+
+    .cw-skip {
+        top: calc(var(--ui-topbar-h) + 8px);
     }
 
     .cw-seg {

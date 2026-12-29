@@ -2,14 +2,15 @@ import React, { useLayoutEffect, useRef, useState } from 'react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useTheme } from '../../../context/ThemeContext';
 import { PROFILE } from '../../../data/profileData';
-import { HALL, ROOMS } from './tours';
+import { ROOMS } from './tours';
 import { show } from './showTexts';
+import { warmBuild } from '../../world/buildFilms';
 import PlanPanel from './PlanPanel';
 
 /** Every project's room, the garage at the back and the front door: by name, and in the colour of its door. */
 const PLACES = [
   ...ROOMS.map((r) => ({ id: r.key, room: r, name: show(r.project).label, colour: show(r.project).colour })),
-  { id: 'window', stop: HALL.last, name: ['개러지', 'Garage'], colour: '#8b97ab' },
+  { id: 'window', garage: true, name: ['개러지', 'Garage'], colour: '#8b97ab' },
   { id: 'entry', contact: true, name: ['연락', 'Contact'], colour: '#f2c230' }
 ];
 /** The rooms everyone uses, named on their floors as on any floor plan, each with what is found there. */
@@ -159,20 +160,21 @@ function Plan({ floors, on, open, onPoint, onOpen }) {
  * The home from above, where everything is reached from: a project behind every coloured door, the garage, the
  * front door for getting in touch, and in the rooms everyone uses who lives here.
  */
-export default function PlanStop({ here, onFocus, style, floors, onGo, onEnter, onContact, onOpenList, warm }) {
+export default function PlanStop({ here, onFocus, style, floors, onEnter, onGarage, onContact, onOpenList, warm }) {
   const { t } = useLanguage();
-  const { chosen, choose } = useTheme();
+  const { theme, chosen, choose } = useTheme();
   const [on, setOn] = useState(null); // the room that is pointed at, on the plan or by its name
   const [open, setOpen] = useState(null); // the shared room whose things are laid out beside the plan
   const point = (id) => {
     setOn(id);
     const place = PLACES.find((p) => p.id === id);
     if (place?.room) warm(place.room);
+    else if (place?.garage) warmBuild(theme);
   };
   const press = (p) => {
     if (p.room) onEnter(p.room);
     else if (p.contact) onContact();
-    else if (p.stop) onGo(p.stop);
+    else if (p.garage) onGarage();
     else if (p.id === 'balcony') choose(chosen === 'dark' ? 'light' : 'dark');
     else setOpen(open === p.id ? null : p.id);
   };

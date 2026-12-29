@@ -3142,7 +3142,7 @@ html.ld-page .app-container {
     }
 }
 
-/* ---------- out to the pit lane: the room goes dark, and the pit stop comes up out of it ---------- */
+/* ---------- into the garage: the page goes dark, and the film of the car comes up out of it ---------- */
 
 .ld-veil {
     position: absolute;
@@ -3156,6 +3156,16 @@ html.ld-page .app-container {
 
 .ld-walk.is-leaving:not(.is-down) .ld-veil {
     opacity: 1;
+}
+
+/* from the floor plan it comes close to the garage first */
+.ld-walk.is-leaving.is-garage .ld-veil {
+    transition: opacity 220ms ease-in 190ms;
+}
+
+/* the car is built in a white studio, so the way there goes through its white and not through the dark */
+.ld-walk.is-leaving.is-studio .ld-veil {
+    background: var(--build-paper);
 }
 
 /* from one room to the next there is nothing to show until its pictures are here; at a door the doorway stays */

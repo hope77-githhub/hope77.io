@@ -44,7 +44,7 @@ const spotsOf = (project) => [
  * the walk goes on through the door: `room` is the project whose room the visitor is in. `planAsked` changes
  * whenever the floor plan is asked for, which is answered from wherever he is.
  */
-export default function Landing({ room, canEnterGarage, resume, isHere, planAsked, onPlan, onAtPlan, onEnterGarage, onCallCar, onOpenProject, onOpenList, onContact, onEnterRoom, onLeaveRoom }) {
+export default function Landing({ room, canEnterGarage, resume, isHere, planAsked, onPlan, onAtPlan, onEnterGarage, onOpenProject, onOpenList, onContact, onEnterRoom, onLeaveRoom }) {
   const { t } = useLanguage();
   const tour = room ? roomOf(room) : HALL;
 
@@ -105,8 +105,8 @@ export default function Landing({ room, canEnterGarage, resume, isHere, planAske
         <PlanStop
           {...walk.stop('hero')}
           floors={walk.floors}
-          onGo={walk.goTo}
           onEnter={(r) => walk.dive(r, () => onEnterRoom(r.project))}
+          onGarage={canEnterGarage ? () => walk.dive(null, onEnterGarage) : () => walk.goTo(HALL.last)}
           onContact={onContact}
           onOpenList={onOpenList}
           warm={walk.warm}
@@ -117,8 +117,6 @@ export default function Landing({ room, canEnterGarage, resume, isHere, planAske
         <WindowStop
           {...walk.stop('window')}
           canEnterGarage={canEnterGarage}
-          still={walk.still}
-          onCallCar={() => walk.leave('out', onCallCar)}
           onEnter={() => walk.leave('out', onEnterGarage)}
           onOpenList={onOpenList}
         />

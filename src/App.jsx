@@ -53,9 +53,6 @@ export default function App() {
   // The project the reader has just come back from: its screen in the garage, or its row in the list, is open
   const [backFrom, setBackFrom] = useState(null);
 
-  // The garage is entered from the home page by calling car #77 in for its pit stop
-  const [callCar, setCallCar] = useState(false);
-
   // Back on the home page from a project, the reader stands where the project was opened from
   const [resumeHome, setResumeHome] = useState(false);
 
@@ -90,7 +87,6 @@ export default function App() {
         return;
       }
       setPageDirection(DEPTH[page] - DEPTH[was]);
-      setCallCar(false);
       setBackFrom(latest.current.page === 'projects' ? latest.current.projectId : null);
       setResumeHome(isWalk(page));
       setCurrentPage(page);
@@ -115,7 +111,6 @@ export default function App() {
     setPageDirection(DEPTH[page] - DEPTH[currentPage]);
     setResumeHome(resume);
     if (page === 'home') setPlanAsked((n) => n + 1);
-    setCallCar(false);
     if (page === 'projects') setOpenedFrom(currentPage === 'projects' ? openedFrom : currentPage);
     setBackFrom(currentPage === 'projects' ? selectedProjectId : null);
     setCurrentPage(page);
@@ -162,10 +157,6 @@ export default function App() {
             canEnterGarage={hasWebGL}
             resume={resumeHome}
             onEnterGarage={() => navigateTo('overview')}
-            onCallCar={() => {
-              navigateTo('overview');
-              setCallCar(true);
-            }}
             onOpenProject={openProject}
             onOpenList={() => navigateTo('list')}
             onEnterRoom={enterRoom}
@@ -182,7 +173,6 @@ export default function App() {
           <GarageWorld
             key={backFrom || 'garage'}
             focusProjectId={backFrom}
-            callCar={callCar}
             onOpenProject={openProject}
             onOpenList={() => navigateTo('list')}
             onPlan={() => navigateTo('home')}

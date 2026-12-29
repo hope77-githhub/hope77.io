@@ -6,6 +6,7 @@ import { DIVE, LOW, createWalk, shapeOf } from './walkEngine';
 import { floorsAt, planIn } from './plan';
 import { HALL } from './tours';
 import PlanButton from './PlanButton';
+import { startsInStudio } from '../../world/buildFilms';
 
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
 /** The scrolling has to rest this long before the walk carries on by itself, and this long once a finger lets go. */
@@ -481,17 +482,17 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
     },
     [halt, still]
   );
-  /** From the floor plan down to the door of a room, and in. */
+  /** From the floor plan down to the door of a room, and in; without a room, into the garage. */
   const dive = useCallback(
     (into, then) => {
       halt();
-      warm(into);
+      if (into) warm(into);
       if (still) {
         then();
         return;
       }
-      setLeaving('down');
-      engineRef.current?.dive(into.key);
+      setLeaving(into ? 'down' : 'garage');
+      engineRef.current?.dive(into ? into.key : 'window');
       clearTimeout(leaveTimer.current);
       leaveTimer.current = setTimeout(then, DIVE);
     },
@@ -527,7 +528,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
 
   return (
     <section
-      className={`ld-walk is-${shape} is-in-${tour.key}${low ? ' is-low' : ''}${ready ? ' is-live' : ''}${moved && !ready && !failed ? ` is-waiting is-${moved}` : ''}${leaving ? ` is-leaving is-${leaving}` : ''}${rising ? ' is-rising' : ''}`}
+      className={`ld-walk is-${shape} is-in-${tour.key}${low ? ' is-low' : ''}${ready ? ' is-live' : ''}${moved && !ready && !failed ? ` is-waiting is-${moved}` : ''}${leaving ? ` is-leaving is-${leaving}` : ''}${(leaving === 'garage' || leaving === 'out') && startsInStudio() ? ' is-studio' : ''}${rising ? ' is-rising' : ''}`}
       ref={rootRef}
       style={{ '--ld-length': tour.length }}
       aria-labelledby="ld-name"

@@ -5,7 +5,7 @@ import { CERTIFICATIONS } from '../../data/profileData';
 import { HISTORY_DATA } from '../../data/historyData';
 import { PROJECT_CARDS } from '../../data/projects';
 import PlanButton from '../landing/walk/PlanButton';
-import PitStop from './PitStop';
+import BuildFilm from './BuildFilm';
 
 const PROJECT_IDS = new Set(PROJECT_CARDS.map((p) => p.id));
 const CAREER = HISTORY_DATA.career.map(({ orgKo, orgEn, period }) => ({ orgKo, orgEn, period }));
@@ -39,7 +39,7 @@ export function canUseWebGL() {
  * plays. It works as the room does: step back for the whole of it, come close to one thing, and go into a
  * screen to open its project. The car fires up when it is pressed.
  */
-export default function GarageWorld({ onOpenProject, onOpenList, onPlan, focusProjectId, callCar = false }) {
+export default function GarageWorld({ onOpenProject, onOpenList, onPlan, focusProjectId }) {
   const { t, lang } = useLanguage();
   const { theme } = useTheme();
   const themeRef = useRef(theme);
@@ -54,10 +54,10 @@ export default function GarageWorld({ onOpenProject, onOpenList, onPlan, focusPr
   // back from a project's page: the garage opens on the wall of screens
   const returning = Boolean(focusProjectId && PROJECT_IDS.has(focusProjectId));
   const [status, setStatus] = useState('loading');
-  // the pit stop in front of the garage while it is built, and whether the garage draws behind it yet
-  const [pitStop, setPitStop] = useState(true);
+  // the film in front of the garage while it is built, and whether the garage draws behind it yet
+  const [film, setFilm] = useState(true);
   const [drawing, setDrawing] = useState(false);
-  // settled once the pit stop is moving on the screen: only then is the garage built
+  // settled once the film is moving on the screen: only then is the garage built
   const rolling = useRef(null);
   if (!rolling.current) {
     let settle;
@@ -165,7 +165,7 @@ export default function GarageWorld({ onOpenProject, onOpenList, onPlan, focusPr
   // A few seconds after the garage is up, count how fast the browser can draw it. If most frames are slow,
   // the list is offered. Hidden tabs draw nothing, so the count stops when the tab is hidden.
   useEffect(() => {
-    if (status !== 'ready' || pitStop || slow) return undefined;
+    if (status !== 'ready' || film || slow) return undefined;
     try {
       if (window.sessionStorage.getItem(SLOW_KEY)) return undefined;
     } catch {
@@ -202,7 +202,7 @@ export default function GarageWorld({ onOpenProject, onOpenList, onPlan, focusPr
       stopCount();
       document.removeEventListener('visibilitychange', onHide);
     };
-  }, [status, pitStop, slow]);
+  }, [status, film, slow]);
 
   const dismissSlow = () => {
     setSlow(false);
@@ -244,7 +244,7 @@ export default function GarageWorld({ onOpenProject, onOpenList, onPlan, focusPr
     const ro = new ResizeObserver(update);
     [root, ...bars].forEach((el) => ro.observe(el));
     return () => ro.disconnect();
-  }, [status]);
+  }, [status, film]);
 
   const labelRef = (id) => {
     if (!labelRefCache.current[id]) {
@@ -260,8 +260,8 @@ export default function GarageWorld({ onOpenProject, onOpenList, onPlan, focusPr
   // Escape steps back, as in a room: from the wall to the whole garage, from there to the floor plan
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key !== 'Escape' || pitStop || diving) return;
-      if (view === 'pitlane') onPlan();
+      if (e.key !== 'Escape' || diving) return;
+      if (film || view === 'pitlane') onPlan();
       else look('pitlane');
     };
     window.addEventListener('keydown', onKey);
@@ -295,15 +295,17 @@ export default function GarageWorld({ onOpenProject, onOpenList, onPlan, focusPr
         {pin('projects', t('프로젝트 화면', 'Project screens'))}
       </div>
 
-      <div className="cw-top" ref={topRef} inert={diving ? '' : undefined}>
+      <div className={`cw-top${film ? ' is-film' : ''}`} ref={topRef} inert={diving ? '' : undefined}>
         <PlanButton room="window" onClick={onPlan} />
-        <div className="cw-seg" role="group" aria-label={t('보는 자리', 'Where to look from')}>
-          {VIEWS.map((v) => (
-            <button key={v.id} type="button" className={view === v.id ? 'is-on' : ''} onClick={() => look(v.id)} aria-pressed={view === v.id}>
-              {t(v.ko, v.en)}
-            </button>
-          ))}
-        </div>
+        {!film && (
+          <div className="cw-seg" role="group" aria-label={t('보는 자리', 'Where to look from')}>
+            {VIEWS.map((v) => (
+              <button key={v.id} type="button" className={view === v.id ? 'is-on' : ''} onClick={() => look(v.id)} aria-pressed={view === v.id}>
+                {t(v.ko, v.en)}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {atWall ? (
@@ -328,17 +330,14 @@ export default function GarageWorld({ onOpenProject, onOpenList, onPlan, focusPr
           </button>
         </div>
       )}
-      {pitStop && status !== 'error' && (
-        <PitStop
+      {film && status !== 'error' && (
+        <BuildFilm
           ready={status === 'ready'}
           still={reducedMotion}
           direct={returning}
-          call={callCar}
-          onBack={onPlan}
           onRolling={rolling.current.settle}
           onWarmUp={() => setDrawing(true)}
-          onDone={() => setPitStop(false)}
-          onOpenList={onOpenList}
+          onDone={() => setFilm(false)}
         />
       )}
 
