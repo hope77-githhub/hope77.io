@@ -41,12 +41,18 @@ export const rememberBuild = () => {
 /** Whether the way in begins in the white studio the car is built in, or at the finished car in its garage. */
 export const startsInStudio = () => !buildSeen() && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-let warmed = false;
+let warming = null;
 /** Fetches the films ahead, when the visitor is about to go in. */
 export const warmBuild = (theme) => {
-  if (warmed || navigator.connection?.saveData) return;
-  warmed = true;
+  if (warming || navigator.connection?.saveData) return;
+  warming = new AbortController();
+  const { signal } = warming;
   const films = buildFilms();
   const next = [...(buildSeen() ? [] : [films.build]), films.hold, films.out[theme]];
-  next.reduce((before, url) => before.then(() => fetch(url)).then((r) => r.blob()).catch(() => {}), Promise.resolve());
+  next.reduce(
+    (before, url) => before.then(() => (signal.aborted ? null : fetch(url, { signal }).then((r) => r.blob()))).catch(() => {}),
+    Promise.resolve()
+  );
 };
+/** From here on the films load by themselves. A file still being fetched ahead would keep its own film waiting. */
+export const stopWarming = () => warming?.abort();
