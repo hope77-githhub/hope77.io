@@ -152,6 +152,7 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
         .finally(() => {
           r.over = true;
           r.onPicture?.();
+          r.onOver?.();
         });
     });
     return r;
@@ -728,6 +729,8 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
   };
 
   return {
+    /** Answers when the pictures of the tour on show have all come. */
+    arrived: () => (!reel || reel.over ? Promise.resolve() : new Promise((r) => (reel.onOver = r))),
     prepare,
     show,
     moves,

@@ -2,38 +2,20 @@
 // whole flat has to be in sight, with room beside it (in an upright window below it) for the words and the
 // names. Around the flat lie its terrace, the water and the garden: they go on past the picture's own frame, far
 // enough for every shape of window (see `more` in film.js).
+import { placeIn } from './planPlace';
 
-/** The pictures' own shape, and the box around the flat in them: left, top, right, bottom, in shares of the picture. */
-const FLAT = {
-  wide: { shape: 2560 / 1191, box: [0.348, 0.066, 0.853, 0.972] },
-  tall: { shape: 1200 / 2000, box: [0.1, 0.108, 0.897, 0.54] }
-};
 /** How far the picture goes on past its frame: to the left, top, right and bottom, in shares of it. */
 const REACH = { wide: [-0.156, -0.42, 1.196, 1.42], tall: [-0.0915, -0.34, 1.1915, 1.12] };
 /** Room for the names at the right of the plan, and for the margin at the left of an upright one, in pixels. */
 const NAMES = { wide: 174, tall: 92 };
 const EDGE = 10;
-/** Under the flat's own rooms stand two of the names, and so much of the picture's height is above their wall's foot. */
-const FOOT = { wide: 0.905, tall: 0.508, name: 44 };
-/** The least height the flat is shown at, however little room there is. */
-const LEAST = 130;
 
 /** Where the first picture lies when the flat fills the free part of the stage: `bar` pixels are taken at the top and `nav` at the bottom. */
 export function planIn(stage, words, shape, { bar, nav }) {
   const s = stage.getBoundingClientRect();
   const w = words.getBoundingClientRect();
   const [left, top, right, foot] = shape === 'tall' ? [EDGE, bar + 6, s.width - NAMES.tall, w.top - s.top - EDGE] : [w.right - s.left + 30, bar + 8, s.width - NAMES.wide, s.height - nav];
-  const { shape: ratio, box } = FLAT[shape];
-  const free = Math.max(foot - top, LEAST);
-  const h = Math.min(free / (box[3] - box[1]), (free - FOOT.name) / (FOOT[shape] - box[1]), Math.max(right - left, LEAST) / ((box[2] - box[0]) * ratio));
-  // the flat and the names under it stand in the middle of what is free
-  const deep = Math.max((box[3] - box[1]) * h, (FOOT[shape] - box[1]) * h + FOOT.name);
-  return {
-    x: (left + right) / 2 - ((box[0] + box[2]) / 2) * h * ratio,
-    y: top + (free - deep) / 2 - box[1] * h,
-    w: h * ratio,
-    h
-  };
+  return placeIn([left, top, right, foot], shape);
 }
 
 /** Whether the garden reaches all the edges of a stage this large. Only on a phone on its side it may not. */

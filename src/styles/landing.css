@@ -2913,8 +2913,8 @@ html.ld-page .app-container {
     --ld-top: calc(var(--ui-topbar-h) + 50px);
 }
 
-/* out from behind the top bar, as walkEngine's DROP does with the film */
-.is-low .ld-room-still {
+/* out from behind the top bar, as walkEngine's DROP does with the film; the floor plan has its own place */
+.is-low:not(.is-in-hall) .ld-room-still {
     transform: translateY(16px);
 }
 

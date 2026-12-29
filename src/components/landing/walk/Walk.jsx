@@ -467,8 +467,16 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
   // on the plan, the film of the evening or the morning is fetched before it is asked for
   useEffect(() => {
     if (!ready || !atPlan || still || !floors || navigator.connection?.saveData) return undefined;
-    const timer = setTimeout(() => hours.current?.warm(floors.shape, theme === 'dark' ? 'light' : 'dark'), SKY_MS);
-    return () => clearTimeout(timer);
+    let gone = false;
+    // after the walk's own pictures: on a slow line they would hold each other up
+    const timer = setTimeout(async () => {
+      await engineRef.current?.arrived();
+      if (!gone) hours.current?.warm(floors.shape, theme === 'dark' ? 'light' : 'dark');
+    }, SKY_MS);
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+    };
   }, [ready, atPlan, still, floors, theme]);
 
   // stepping back shows the whole of a room again, and then the floor plan
@@ -581,7 +589,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
         {(!moved || failed) && (
           <picture>
             <source media="(max-aspect-ratio: 13/10)" srcSet={tour.still('tall', theme)} />
-            <img className="ld-room-still" src={tour.still('wide', theme)} alt="" fetchpriority="high" />
+            <img className="ld-room-still" src={tour.still('wide', theme)} alt="" fetchpriority="high" decoding="sync" />
           </picture>
         )}
         <canvas className="ld-room-film" ref={canvasRef} role="img" aria-label={alt} />
