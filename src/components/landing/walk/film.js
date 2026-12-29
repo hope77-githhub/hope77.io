@@ -6,6 +6,16 @@
 // it and one fades into the other. What one of them does not show, because something stood in front of it, is
 // torn open in its net, and there the other one is taken.
 
+/** A picture may go on past its own frame: `more` are the edges it goes to, left, top, right and bottom, in shares of the frame. */
+const FRAME = [0, 0, 1, 1];
+/** Where the whole of a picture lies when its frame lies at `box`. */
+export const grown = ({ x, y, w, h }, [l, t, r, b] = FRAME) => ({ x: x + l * w, y: y + t * h, w: (r - l) * w, h: (b - t) * h });
+/** The view of a camera (see `between`) that sees the whole of it. */
+const widened = (view, [l, t, r, b] = FRAME) => {
+  const [L, R, D, U] = view.slice(12);
+  return [...view.slice(0, 12), L + l * (R - L), L + r * (R - L), U - b * (U - D), U - t * (U - D)];
+};
+
 /** Textures that stay on the graphics card: the two in use, and a few for turning round. */
 const KEPT = 6;
 
@@ -110,7 +120,7 @@ function between(a, b) {
  * @param {HTMLCanvasElement} canvas
  * @param {() => void} onLost   the pictures have to be drawn again
  * @returns {{ blends: boolean, resize: Function, clear: Function, put: Function, forget: Function, close: Function }}
- *   put(earlier, later, part, box, how) draws one picture ({ key, picture, depth, nearest, view }), or two seen from `how.from`
+ *   put(earlier, later, part, box, how) draws one picture ({ key, picture, depth, nearest, view, more }), or two seen from `how.from`
  */
 export function createFilm(canvas, onLost) {
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, depth: true, stencil: false });
@@ -120,7 +130,7 @@ export function createFilm(canvas, onLost) {
 function withWebgl(gl, canvas, onLost) {
   const textures = new Map(); // key -> { picture, depth }
   let programs = {};
-  let nets = null; // the triangles between the knots: { w, h, count }
+  const nets = new Map(); // the triangles between the knots, for every size of net: { buffer, count }
   let kept = null; // where the first picture waits for the second: { frame, texture, depth, w, h }
   let W = 1;
   let H = 1;
@@ -155,7 +165,7 @@ function withWebgl(gl, canvas, onLost) {
   const UNITS = { picture: 0, depth: 1, under: 2 };
   const start = () => {
     textures.clear();
-    nets = null;
+    nets.clear();
     kept = null;
     programs = { flat: build(FLAT, PICTURE, UNITS), net: build(NET, MOVED, UNITS), copy: build(FLAT, COPY, UNITS) };
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
@@ -166,14 +176,14 @@ function withWebgl(gl, canvas, onLost) {
     gl.depthFunc(gl.LEQUAL);
   };
 
-  const texture = (fill, small, large = small) => {
+  const texture = (fill, small, large = small, edge = gl.CLAMP_TO_EDGE) => {
     const t = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, t);
     fill();
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, small);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, large);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, edge);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, edge);
     return t;
   };
   const drop = (key) => {
@@ -182,7 +192,7 @@ function withWebgl(gl, canvas, onLost) {
     if (t.depth) gl.deleteTexture(t.depth);
     textures.delete(key);
   };
-  const loaded = ({ key, picture, depth }) => {
+  const loaded = ({ key, picture, depth, more }) => {
     let t = textures.get(key);
     if (t) {
       // last in the list is the one used last
@@ -198,7 +208,8 @@ function withWebgl(gl, canvas, onLost) {
           gl.generateMipmap(gl.TEXTURE_2D);
         },
         gl.LINEAR_MIPMAP_LINEAR,
-        gl.LINEAR
+        gl.LINEAR,
+        more ? gl.MIRRORED_REPEAT : gl.CLAMP_TO_EDGE // the water and the garden go on where such a picture ends
       ),
       depth: depth && texture(() => gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, gl.RED, gl.UNSIGNED_BYTE, depth), gl.NEAREST)
     };
@@ -210,8 +221,12 @@ function withWebgl(gl, canvas, onLost) {
     gl.bindTexture(gl.TEXTURE_2D, t);
   };
   const net = (w, h) => {
-    if (nets?.w === w && nets.h === h) return;
-    if (nets) gl.deleteBuffer(nets.buffer);
+    const size = `${w} ${h}`;
+    const made = nets.get(size);
+    if (made) {
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, made.buffer);
+      return made.count;
+    }
     const at = new Uint32Array((w - 1) * (h - 1) * 6);
     let n = 0;
     for (let y = 0; y < h - 1; y++) {
@@ -221,9 +236,11 @@ function withWebgl(gl, canvas, onLost) {
         n += 6;
       }
     }
-    nets = { w, h, count: n, buffer: gl.createBuffer() };
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, nets.buffer);
+    const buffer = gl.createBuffer();
+    nets.set(size, { buffer, count: n });
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buffer);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, at, gl.STATIC_DRAW);
+    return n;
   };
   const forgetKept = () => {
     if (!kept) return;
@@ -248,7 +265,7 @@ function withWebgl(gl, canvas, onLost) {
   };
   const setBox = (at, box) => gl.uniform4f(at.box, box.x / W, box.y / H, box.w / W, box.h / H);
 
-  /** One picture as it is. With `spread` it covers the canvas: what lies outside of it is the colour of its edge. */
+  /** One picture as it is. With `spread` it covers the canvas: what lies outside of it is the colour of its edge, or the garden once more. */
   const flat = (t, box, alpha, dim, tone = 0, spread = false) => {
     const { program, at } = programs.flat;
     gl.useProgram(program);
@@ -263,8 +280,9 @@ function withWebgl(gl, canvas, onLost) {
   /** One picture on its net, seen from another place. */
   const moved = (shot, t, from, box, part, dim, tone = 0) => {
     const { program, at } = programs.net;
-    const { turn, move } = between(shot.view, from);
-    net(shot.depth.width, shot.depth.height);
+    const { turn, move } = between(widened(shot.view, shot.more), from);
+    const whole = grown(box, shot.more);
+    const count = net(shot.depth.width, shot.depth.height);
     gl.useProgram(program);
     bind(0, t.picture);
     bind(1, t.depth);
@@ -272,13 +290,13 @@ function withWebgl(gl, canvas, onLost) {
     gl.uniform1f(at.nearest, shot.nearest);
     gl.uniformMatrix3fv(at.turn, false, turn);
     gl.uniform3fv(at.move, move);
-    gl.uniform2f(at.size, box.w * px, box.h * px);
+    gl.uniform2f(at.size, whole.w * px, whole.h * px);
     gl.uniform1f(at.part, part);
     gl.uniform1f(at.dim, dim);
     gl.uniform1f(at.tone, tone);
     gl.enable(gl.DEPTH_TEST);
     gl.clear(gl.DEPTH_BUFFER_BIT);
-    gl.drawElements(gl.TRIANGLES, nets.count, gl.UNSIGNED_INT, 0);
+    gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, 0);
     gl.disable(gl.DEPTH_TEST);
   };
 
@@ -317,19 +335,19 @@ function withWebgl(gl, canvas, onLost) {
         keep();
         bind(2, a.picture); // not the one that is drawn on
         gl.bindFramebuffer(gl.FRAMEBUFFER, kept.frame);
-        flat(a, box, 0.004, 1 / 0.004); // hardly to be trusted, but better than nothing at the edges
+        flat(a, grown(box, earlier.more), 0.004, 1 / 0.004); // hardly to be trusted, but better than nothing at the edges
         moved(earlier, a, from, box, -1, 1);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         bind(2, kept.texture);
         gl.useProgram(programs.copy.program);
-        setBox(programs.copy.at, box);
+        setBox(programs.copy.at, grown(box, earlier.more));
         gl.uniform1f(programs.copy.at.dim, dim);
         gl.uniform1f(programs.copy.at.tone, tone);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         if (b?.depth) moved(later, b, from, box, part, dim, tone);
       } else {
         gl.enable(gl.BLEND);
-        flat(a, box, alpha, dim, tone, spread);
+        flat(a, grown(box, earlier.more), alpha, dim, tone, spread);
         gl.disable(gl.BLEND);
       }
       while (textures.size > KEPT) drop(textures.keys().next().value);
@@ -355,7 +373,8 @@ function withCanvas(g, canvas) {
       g.imageSmoothingQuality = 'high';
     },
     clear: () => g.clearRect(0, 0, canvas.width, canvas.height),
-    put: ({ picture }, _later, _part, box, { alpha = 1, dim = 1, tone = 0, clip = null, spread = false } = {}) => {
+    put: ({ picture, more }, _later, _part, frame, { alpha = 1, dim = 1, tone = 0, clip = null, spread = false } = {}) => {
+      const box = grown(frame, more);
       g.save();
       g.globalAlpha = alpha;
       if (clip) {

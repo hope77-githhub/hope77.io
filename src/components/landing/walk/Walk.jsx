@@ -3,7 +3,8 @@ import gsap from 'gsap';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useTheme, useThemeGate } from '../../../context/ThemeContext';
 import { DIVE, LOW, createWalk, shapeOf } from './walkEngine';
-import { floorsAt, planIn } from './plan';
+import { fills, floorsAt, planIn } from './plan';
+import { createHours } from './hours';
 import { HALL } from './tours';
 import PlanButton from './PlanButton';
 import { startsInStudio } from '../../world/buildFilms';
@@ -21,6 +22,8 @@ const WALK_IN = 1.9;
 const FAR = 1.6;
 /** The home is fetched this long after a room that was entered straight from outside is there. */
 const HALL_MS = 2500;
+/** And the film of the evening this long after the floor plan is there. */
+const SKY_MS = 600;
 
 /**
  * A walk through the home or through one of its rooms (see tours.js). There is one control for all of it, the
@@ -43,6 +46,8 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
   const stageRef = useRef(null);
   const canvasRef = useRef(null);
   const engineRef = useRef(null);
+  const skyRef = useRef(null);
+  const hours = useRef(null); // the film of the evening, and of the morning, over the floor plan
   const hung = useRef(new Map());
   const planRef = useRef(null); // where the floor plan lies on the stage
   const still = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
@@ -138,8 +143,35 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
   }, [still]);
 
   // the page changes its colours once the place can be seen in them, and then both change together
-  useThemeGate((next) => engineRef.current?.prepare(next));
-  useLayoutEffect(() => engineRef.current?.show(theme), [theme]);
+  useThemeGate(async (next) => {
+    const there = engineRef.current?.prepare(next);
+    // over the floor plan the sun goes down, or comes up
+    const { clientWidth: w, clientHeight: h } = stageRef.current;
+    const plan = planRef.current;
+    const seen = !still && ready && !leaving && tour === HALL && at.current < 0.02 && !document.hidden && plan && fills(plan, shapeOf(w, h), w, h);
+    if (seen && (await hours.current.play(shapeOf(w, h), next))) return undefined;
+    return there;
+  });
+  useLayoutEffect(() => {
+    if (!hours.current?.covers()) engineRef.current?.show(theme);
+  }, [theme]);
+  useEffect(() => {
+    const films = createHours(skyRef.current, async () => {
+      await engineRef.current?.prepare(themeRef.current);
+      engineRef.current?.show(themeRef.current);
+    });
+    hours.current = films;
+    return () => {
+      hours.current = null;
+      films.dispose();
+    };
+  }, []);
+  /** Whoever moves on does not wait for the evening. */
+  const cutHours = useCallback(() => {
+    if (!hours.current?.covers()) return;
+    hours.current.stop();
+    engineRef.current?.show(themeRef.current);
+  }, []);
 
   /** Fetches another tour ahead of the visitor, to be entered at one of its stops. */
   const warm = useCallback((of, stop = 0) => {
@@ -200,6 +232,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
       const down = -rootRef.current.getBoundingClientRect().top / screen();
       const s = of.standAt(down);
       at.current = s.at;
+      if (s.at > 0.02) cutHours();
       onPlace?.(Math.max(0, down));
       engineRef.current?.walkTo(s.at, jump);
       fill(s.stop, s.part);
@@ -218,7 +251,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
         onBackRef.current?.();
       }
     },
-    [onPlace, isHere]
+    [onPlace, isHere, cutHours]
   );
   useEffect(() => {
     bars.current = tour.stops.map((s) => ({ part: null, els: s.steps ? [...rootRef.current.querySelectorAll(`.ld-stop--${s.id} [data-bar]`)] : [] }));
@@ -396,6 +429,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
     gone.current = false;
     if (first && !startAt) return;
     halt();
+    cutHours();
     clearTimeout(leaveTimer.current);
     const y = topOf() + startAt * screen();
     window.scrollTo({ top: y, behavior: 'instant' });
@@ -428,6 +462,12 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
   }, [planAsked, tour, goTo]);
   const atPlan = tour === HALL && near === 0;
   useEffect(() => onAtPlan?.(atPlan), [atPlan, onAtPlan]);
+  // on the plan, the film of the evening or the morning is fetched before it is asked for
+  useEffect(() => {
+    if (!ready || !atPlan || still || !floors || navigator.connection?.saveData) return undefined;
+    const timer = setTimeout(() => hours.current?.warm(floors.shape, theme === 'dark' ? 'light' : 'dark'), SKY_MS);
+    return () => clearTimeout(timer);
+  }, [ready, atPlan, still, floors, theme]);
 
   // stepping back shows the whole of a room again, and then the floor plan
   useEffect(() => {
@@ -472,6 +512,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
   const leave = useCallback(
     (how, then) => {
       halt();
+      cutHours();
       if (still) {
         then();
         return;
@@ -480,12 +521,13 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
       clearTimeout(leaveTimer.current);
       leaveTimer.current = setTimeout(then, how === 'in' ? ENTER_MS : LEAVE_MS);
     },
-    [halt, still]
+    [halt, still, cutHours]
   );
   /** From the floor plan down to the door of a room, and in; without a room, into the garage. */
   const dive = useCallback(
     (into, then) => {
       halt();
+      cutHours();
       if (into) warm(into);
       if (still) {
         then();
@@ -496,7 +538,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
       clearTimeout(leaveTimer.current);
       leaveTimer.current = setTimeout(then, DIVE);
     },
-    [halt, still, warm]
+    [halt, still, warm, cutHours]
   );
 
   // ---------------------------------------------------------------- what is on the stage
@@ -536,11 +578,12 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
       <div className="ld-room" ref={stageRef} style={into} tabIndex={-1} onPointerMove={onMove} onClick={onClick}>
         {(!moved || failed) && (
           <picture>
-            <source media="(max-aspect-ratio: 13/10)" srcSet={tour.still('tall', theme)} width="900" height="1500" />
-            <img className="ld-room-still" src={tour.still('wide', theme)} width="1920" height="893" alt="" fetchpriority="high" />
+            <source media="(max-aspect-ratio: 13/10)" srcSet={tour.still('tall', theme)} />
+            <img className="ld-room-still" src={tour.still('wide', theme)} alt="" fetchpriority="high" />
           </picture>
         )}
         <canvas className="ld-room-film" ref={canvasRef} role="img" aria-label={alt} />
+        <div className="ld-room-sky" ref={skyRef} aria-hidden="true" />
         <div className={`ld-room-shade is-at-${kind}`} style={here == null ? undefined : stop(tour.stops[here].id).style} aria-hidden="true" />
 
         {/* the name is in the top bar, so the page's heading is for screen readers only */}

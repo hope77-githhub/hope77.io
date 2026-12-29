@@ -6,7 +6,7 @@
 // tours.js). A room's first picture is what is seen in front of its door, so the one can go over into the other;
 // between the floor plan and a room the plan comes close, or draws back.
 import { Strip, readPack } from './plates';
-import { createFilm } from './film';
+import { createFilm, grown } from './film';
 import { FLOORS } from './plan';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -258,7 +258,7 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
   let lain = null; // where the picture on show lies
   let drawn = -1; // the picture on show, or the nearer one of two
   let spot = 0; // the exact place on show
-  const picture = (i) => ({ key: `${reel.tour.key}${reel.shape}${reel.light}${i}`, ...reel.strip.bitmaps.get(i), nearest: reel.list[i].near, view: reel.list[i].view });
+  const picture = (i) => ({ key: `${reel.tour.key}${reel.shape}${reel.light}${i}`, ...reel.strip.bitmaps.get(i), nearest: reel.list[i].near, view: reel.list[i].view, more: reel.list[i].more });
   /** The same place, seen k times as close round a point of the stage. */
   const closer = (l, k, [x, y]) => ({ ...l, x: x + (l.x - x) * k, y: y + (l.y - y) * k, w: l.w * k, h: l.h * k });
   const zoomed = (l, now) => {
@@ -325,7 +325,8 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
       film.put(one, two, found.part, back, { dim: reel.light === 'light' ? 0.24 : 0.14, tone: reel.light === 'light' ? 0.93 : 0, from });
       film.put(one, two, found.part, l, { clip: [l.left, l.boxW], from });
     } else {
-      if (l.x > 0.5 || l.y > 0.5 || l.x + l.w < W - 0.5 || l.y + l.h < H - 0.5) film.put(one, null, 0, l, { spread: true });
+      const all = grown(l, one.more);
+      if (all.x > 0.5 || all.y > 0.5 || all.x + all.w < W - 0.5 || all.y + all.h < H - 0.5) film.put(one, null, 0, l, { spread: true });
       film.put(one, two, found.part, l, { from });
     }
     const i = Math.round(found.f);

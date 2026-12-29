@@ -1,12 +1,15 @@
 // The home's first picture is its floor plan, seen from above. It is not cut to the window as the others are: the
 // whole flat has to be in sight, with room beside it (in an upright window below it) for the words and the
-// names. Around the flat there is nothing but ground, which goes on to the window's edges (see film.js).
+// names. Around the flat lie its terrace, the water and the garden: they go on past the picture's own frame, far
+// enough for every shape of window (see `more` in film.js).
 
 /** The pictures' own shape, and the box around the flat in them: left, top, right, bottom, in shares of the picture. */
 const FLAT = {
   wide: { shape: 2560 / 1191, box: [0.348, 0.066, 0.853, 0.972] },
   tall: { shape: 1200 / 2000, box: [0.1, 0.108, 0.897, 0.54] }
 };
+/** How far the picture goes on past its frame: to the left, top, right and bottom, in shares of it. */
+const REACH = { wide: [-0.156, -0.42, 1.196, 1.42], tall: [-0.0915, -0.34, 1.1915, 1.12] };
 /** Room for the names at the right of the plan, and for the margin at the left of an upright one, in pixels. */
 const NAMES = { wide: 174, tall: 92 };
 const EDGE = 10;
@@ -32,6 +35,12 @@ export function planIn(stage, words, shape, { bar, nav }) {
     h
   };
 }
+
+/** Whether the garden reaches all the edges of a stage this large. Only on a phone on its side it may not. */
+export const fills = (box, shape, W, H) => {
+  const [l, t, r, b] = REACH[shape];
+  return box.x + l * box.w < 1 && box.y + t * box.h < 1 && box.x + r * box.w > W - 1 && box.y + b * box.h > H - 1;
+};
 
 /** The corners of every room, in shares of the first picture (r0 to r6 are the projects', the window looks into the garage). */
 export const FLOORS = {

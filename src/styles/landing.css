@@ -31,7 +31,7 @@
     --ld-field: rgba(214, 224, 255, 0.05);
     --ld-yellow: #f2c230;
     --ld-chosen: #f2c230;
-    --ld-ground: #02040c;
+    --ld-ground: #060d14;
     --ld-scheme: dark;
 }
 
@@ -56,7 +56,7 @@
     --ld-tag-drop: rgba(20, 32, 60, 0.2);
     --ld-field: rgba(255, 255, 255, 0.82);
     --ld-chosen: #855808;
-    --ld-ground: #d0d1d3;
+    --ld-ground: #a9bcc0;
     --ld-scheme: light;
 }
 
@@ -248,19 +248,62 @@ html.ld-page .app-container {
     background: var(--ld-ground);
 }
 
-.is-in-hall .ld-room-still {
+/* the pictures of the plan go on past its frame, by these shares of it: to the left, to the top, and all the way across and down */
+.is-in-hall .ld-room-still,
+.ld-room-sky {
     inset: auto;
-    left: var(--ld-plan-x, 0);
-    top: var(--ld-plan-y, 0);
-    width: var(--ld-plan-w, 100%);
-    height: var(--ld-plan-h, 100%);
+    left: calc(var(--ld-plan-x, 0px) + var(--ld-plan-w, 100%) * var(--ld-from-x));
+    top: calc(var(--ld-plan-y, 0px) + var(--ld-plan-h, 100%) * var(--ld-from-y));
+    width: calc(var(--ld-plan-w, 100%) * var(--ld-wide));
+    height: calc(var(--ld-plan-h, 100%) * var(--ld-high));
     margin: 0;
     object-fit: fill;
     transform: none;
-    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 95%, transparent), linear-gradient(180deg, transparent 0, #000 4%, #000 97%, transparent);
-    -webkit-mask-composite: source-in;
-    mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 95%, transparent), linear-gradient(180deg, transparent 0, #000 4%, #000 97%, transparent);
-    mask-composite: intersect;
+}
+
+.is-in-hall .ld-room-still {
+    --ld-from-x: -0.16021;
+    --ld-from-y: -0.42;
+    --ld-wide: 1.36042;
+    --ld-high: 1.84;
+}
+
+.is-in-hall.is-tall .ld-room-still {
+    --ld-from-x: -0.1;
+    --ld-from-y: -0.34;
+    --ld-wide: 1.3;
+    --ld-high: 1.46;
+}
+
+/* by day the water is no darker than the walls, but no lighter either */
+[data-theme='light'] .ld-stop--hero .ld-text {
+    color: var(--ld-on-wall);
+}
+
+/* the sun going down over it, or coming up (see walk/hours.js) */
+.ld-room-sky {
+    --ld-from-x: -0.15614;
+    --ld-from-y: -0.42;
+    --ld-wide: 1.35229;
+    --ld-high: 1.84;
+    position: absolute;
+    pointer-events: none;
+}
+
+.is-tall .ld-room-sky {
+    --ld-from-x: -0.09152;
+    --ld-from-y: -0.34;
+    --ld-wide: 1.28304;
+    --ld-high: 1.46;
+}
+
+.ld-room-sky video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    opacity: 0;
 }
 
 /* the film takes over from its own first picture */
@@ -315,7 +358,13 @@ html.ld-page .app-container {
     background: radial-gradient(105% 110% at 0 100%, rgba(var(--ld-shade), 0.9) 0, rgba(var(--ld-shade), 0.7) 32%, rgba(var(--ld-shade), 0) 58%);
 }
 
-/* in front of a door the words are on the bare wall, and beside the floor plan on the bare ground, and need none */
+/* at night the words beside the floor plan reach over the lamps along the water */
+[data-theme='dark'] .is-wide .ld-room-shade.is-at-hero::before {
+    opacity: 1;
+    background: radial-gradient(42rem 20rem at var(--ld-pad) 100%, rgba(var(--ld-shade), 0.7) 0, rgba(var(--ld-shade), 0.62) 62%, rgba(var(--ld-shade), 0) 100%);
+}
+
+/* in front of a door the words are on the bare wall, and by day beside the floor plan on the water, and need none */
 .ld-room-shade.is-at-whole::after,
 .is-wide .ld-room-shade:is(.is-at-whole, .is-at-main, .is-at-wall, .is-at-window)::before,
 .is-low .ld-room-shade.is-at-door::before,
@@ -834,6 +883,14 @@ html.ld-page .app-container {
     display: grid;
     gap: 14px;
     justify-items: start;
+}
+
+/* beside the plan it lies on water and trees, so it brings its own ground, as the names do */
+.is-wide .ld-panel {
+    inset: auto -22px -20px;
+    padding: 12px 22px 20px;
+    border-radius: 12px;
+    background: var(--ld-tag);
 }
 
 .ld-panel header {
@@ -2879,6 +2936,24 @@ html.ld-page .app-container {
 
 .is-low .ld-words .ld-btn {
     min-height: 40px;
+}
+
+/* on a phone on its side the plan's names begin right beside it, and the bar at the top is close */
+.is-low .ld-words.is-open {
+    z-index: 5;
+}
+
+.is-low .ld-panel {
+    bottom: -10px;
+    gap: 4px;
+    max-height: calc(var(--ld-h) - var(--ui-topbar-h) - 12px);
+    padding: 2px 22px 14px;
+    overflow-y: auto;
+    background: var(--ld-night);
+}
+
+.is-low .ld-panel li {
+    padding: 7px 0;
 }
 
 .is-low .ld-stop--hero .ld-words {
