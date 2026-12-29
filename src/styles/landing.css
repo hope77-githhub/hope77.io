@@ -357,6 +357,14 @@ html.ld-page .app-container {
     background: radial-gradient(42rem 20rem at var(--ld-pad) 100%, rgba(var(--ld-shade), 0.7) 0, rgba(var(--ld-shade), 0.62) 62%, rgba(var(--ld-shade), 0) 100%);
 }
 
+/* on a tablet they lie across the lamps under the terrace */
+@media (min-width: 600px) and (min-aspect-ratio: 2 / 3) {
+    [data-theme='dark'] .is-tall .ld-room-shade.is-at-hero::after {
+        opacity: 1;
+        background: radial-gradient(36rem 7.5rem at calc(var(--ld-pad) + 11rem) 100%, rgba(var(--ld-shade), 0.8) 0, rgba(var(--ld-shade), 0.76) 66%, rgba(var(--ld-shade), 0) 100%);
+    }
+}
+
 /* in front of a door the words are on the bare wall, and by day beside the floor plan on the water, and need none */
 .ld-room-shade.is-at-whole::after,
 .is-wide .ld-room-shade:is(.is-at-whole, .is-at-main, .is-at-wall, .is-at-window)::before,

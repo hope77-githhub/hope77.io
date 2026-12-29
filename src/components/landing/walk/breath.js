@@ -131,12 +131,12 @@ vec3 alive(vec2 seat) {
     if (over > 0.0 && map(to, 0.0) > 0.6) hour = mix(filmed(to), hour, leaf.a);
     vec3 dark = map(to, 0.0) > 0.6 ? textureLod(shade, to - off, max(low - 1.0, 0.0)).rgb : now;
     now = mix(now, dark, wet);
-    // the light on the bed
+    // the light on the bed: at night it comes from the lamps that lie there
     vec2 q = p + slope * 0.55 + (soft(p * 1.1 + time * 0.12).xy - 0.5) * 0.9;
     float lines = pool ? 0.55 * net(q * 1.9, 1.5) + 0.45 * net(q * 3.1 + 5.0, 1.8) : 0.55 * net(q * 0.95, 0.9) + 0.45 * net(q * 1.55 + 5.0, 1.15);
     float bright = dot(bed, vec3(0.3, 0.6, 0.1));
     hour += (lines * lines - 0.14) * 0.16 * dot(hour, vec3(0.3, 0.6, 0.1)) * wet * (1.0 - leaf.a);
-    bed += (lines * lines - 0.14) * (pool ? 0.34 : 0.20) * bright * mix(vec3(0.85, 1.0, 1.0), vec3(1.0, 1.02, 0.98), lit) * wet;
+    bed += (lines * lines - 0.14) * (pool ? 0.34 : mix(0.48, 0.20, lit)) * bright * mix(vec3(0.85, 1.0, 1.0), vec3(1.0, 1.02, 0.98), lit) * wet;
     bed *= 1.0 + dot(slope, vec2(0.5, -0.8)) * 0.10 * wet;
     // the sun, or the moon, where a ripple throws it into the eye
     vec3 to_sun = mix(vec3(-0.5436, -0.2890, 0.7880), vec3(-0.6021, 0.3201, 0.7314), lit);
