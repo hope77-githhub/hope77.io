@@ -1,4 +1,4 @@
-import{T as iu}from"./index-LMJS-T4R.js";/**
+import{T as iu}from"./index-Df721MEo.js";/**
  * @license
  * Copyright 2010-2026 Three.js Authors
  * SPDX-License-Identifier: MIT
