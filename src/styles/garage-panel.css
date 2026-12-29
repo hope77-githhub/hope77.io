@@ -1,0 +1,517 @@
+/* ==========================================================================
+   The garage: what one thing in it holds, the pit stop and the mini game
+   ========================================================================== */
+
+/* beside the thing in a wide window, a sheet under it on a phone */
+.cw-panel {
+    position: absolute;
+    z-index: 3;
+    top: calc(var(--ui-topbar-h) + 70px);
+    right: var(--cw-gap);
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    width: min(440px, 42vw);
+    max-height: calc(100% - var(--ui-topbar-h) - 70px - 20px);
+    border: 1px solid var(--ui-line);
+    border-radius: var(--ui-r-xl);
+    background: var(--ui-bg);
+    color: var(--ui-text);
+    transition: transform 320ms var(--ease-smooth-out), opacity 200ms ease-out;
+}
+
+.cw-panel.is-wide {
+    width: min(660px, 50vw, 95dvh);
+}
+
+.cw-panel:focus {
+    outline: none;
+}
+
+@starting-style {
+    .cw-panel {
+        opacity: 0;
+        transform: translateX(28px);
+    }
+}
+
+.cw-panel.is-leaving {
+    opacity: 0;
+    transform: translateX(16px);
+    pointer-events: none;
+    transition: transform 200ms ease-out, opacity 160ms ease-out;
+}
+
+.cw-panel > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 12px 8px 24px;
+}
+
+.cw-panel h2 {
+    margin: 0;
+    font-size: var(--fs-lede);
+    font-weight: 800;
+    line-height: 1.3;
+    letter-spacing: -0.025em;
+}
+
+.cw-panel-body {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 24px 20px;
+}
+
+.cw-panel-part {
+    margin: 20px 0 12px;
+    font-size: var(--fs-text);
+    font-weight: 800;
+}
+
+/* the list page's rows, in a narrow column */
+.cw-panel .ls-head {
+    grid-template-columns: minmax(0, 1fr) 112px;
+    align-items: start;
+    gap: 20px;
+    padding-bottom: 8px;
+}
+
+.cw-panel .ls-lead {
+    font-size: var(--fs-text);
+}
+
+.cw-panel .ls-who {
+    margin-bottom: 8px;
+    font-size: var(--fs-lede);
+}
+
+.cw-panel .ls-row {
+    padding: 14px 0 18px;
+}
+
+/* --------------------------------------------------------------------------
+   The pit stop
+   -------------------------------------------------------------------------- */
+.ps-stage {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--ui-r-md);
+    background: #1c1c1c;
+}
+
+.ps-floor {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* 6 m by 2.4 m of the 9.6 m by 5.4 m the floor shows, over the marks of the box */
+.ps-frame {
+    position: absolute;
+    left: 20.25%;
+    top: 29.6%;
+    width: 62.5%;
+    height: 44.4%;
+}
+
+.ps-part {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    visibility: hidden;
+}
+
+.ps-car {
+    filter: drop-shadow(0 5px 7px rgba(0, 0, 0, 0.6));
+}
+
+/* the line the driver stops at turns into the release light */
+.ps-lamp {
+    position: absolute;
+    left: 85%;
+    top: 31.6%;
+    width: 1.2%;
+    height: 33.4%;
+    border-radius: 2px;
+    background: currentColor;
+    box-shadow: 0 0 22px 5px currentColor;
+    opacity: 0;
+    transition: opacity 120ms ease-out;
+}
+
+[data-light='red'] .ps-lamp { color: #ff2b24; opacity: 0.9; }
+[data-light='green'] .ps-lamp { color: #27e06c; opacity: 0.95; }
+
+.ps-foot {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding-top: 14px;
+}
+
+.ps-time {
+    margin: 0;
+    font-size: var(--fs-text);
+    font-weight: 600;
+    color: var(--ui-text-2);
+}
+
+.ps-time b {
+    margin-right: 4px;
+    font-size: var(--fs-title);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.03em;
+    color: var(--ui-text);
+    font-variant-numeric: tabular-nums;
+}
+
+.ps-best {
+    margin: 0;
+    font-size: var(--fs-note);
+    color: var(--ui-text-3);
+}
+
+.ps-foot .cw-btn {
+    margin-left: auto;
+}
+
+.cw-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+/* --------------------------------------------------------------------------
+   The mini game: 24 m by 15 m of the pit lane from above
+   -------------------------------------------------------------------------- */
+.mg-field {
+    position: relative;
+    overflow: hidden;
+    container-type: inline-size;
+    aspect-ratio: 24 / 15;
+    border-radius: var(--ui-r-md);
+    background: #1c1c1e;
+    touch-action: none;
+    user-select: none;
+    cursor: pointer;
+}
+
+.mg-floor {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.mg-zone {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    padding: 3px 9px;
+    border-radius: 11px;
+    background: rgba(10, 12, 18, 0.72);
+    color: #f2f5fa;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+    transition: background-color 160ms ease-out, color 160ms ease-out;
+}
+
+.mg-zone.is-on {
+    background: #fff;
+    color: #0c111b;
+}
+
+.mg-car {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 25%;
+    aspect-ratio: 5 / 2;
+    pointer-events: none;
+    will-change: transform;
+}
+
+.mg-car img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5));
+}
+
+.mg-wheel {
+    transition: transform 420ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+[data-tyres='off'] .mg-wheel {
+    transform: translateY(var(--out));
+}
+
+/* another tab's car glides from one message to the next */
+.mg-car.is-other {
+    transform: translate(90%, 402%);
+    transition: transform 110ms linear;
+    opacity: 0.8;
+}
+
+.mg-flame {
+    position: absolute;
+    right: 94%;
+    top: 40%;
+    width: 26%;
+    height: 20%;
+    border-radius: 60% 20% 20% 60%;
+    background: linear-gradient(to left, #dff1ff 6%, #5aa8ff 32%, rgba(64, 92, 255, 0.5) 60%, transparent);
+    filter: blur(1.5px);
+    transform: scaleX(0.2);
+    transform-origin: right;
+    opacity: 0;
+    transition: transform 160ms ease-out, opacity 120ms ease-out;
+}
+
+[data-boost='1'] .mg-flame { transform: scaleX(1); opacity: 0.95; }
+[data-boost='2'] .mg-flame { transform: scaleX(0.42); opacity: 0.9; }
+
+.mg-say {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+}
+
+.mg-say > span {
+    position: absolute;
+    bottom: 6.5cqw;
+    left: 0;
+    transform: translateX(-50%);
+    padding: 6px 11px;
+    border-radius: 14px;
+    background: #fff;
+    color: #0c111b;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+.mg-say.is-below > span {
+    top: 5.8cqw;
+    bottom: auto;
+}
+
+.mg-say--me {
+    transition: opacity 140ms ease-out;
+}
+
+.mg-say--me[data-on='0'] {
+    opacity: 0;
+}
+
+/* photographers at the podium */
+.mg-flashes i {
+    position: absolute;
+    width: 26px;
+    height: 26px;
+    margin: -13px;
+    border-radius: 50%;
+    background: radial-gradient(#fff 12%, rgba(255, 255, 255, 0.5) 30%, transparent 68%);
+    opacity: 0;
+    animation: mg-flash 420ms ease-out;
+}
+
+@keyframes mg-flash {
+    12% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+.mg-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 14px;
+}
+
+.mg kbd {
+    display: inline-grid;
+    place-items: center;
+    min-width: 26px;
+    height: 24px;
+    padding: 0 6px;
+    border: 1px solid var(--ui-line);
+    border-radius: 6px;
+    font: 600 12px/1 var(--font-sans);
+    color: var(--ui-text-3);
+}
+
+.mg .cw-btn kbd {
+    margin-left: 10px;
+    margin-right: -8px;
+    border-color: currentColor;
+    color: inherit;
+    opacity: 0.75;
+}
+
+.mg-keys {
+    display: flex;
+    gap: 4px;
+}
+
+.mg-talk {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--ui-line);
+}
+
+.mg-talk ul {
+    height: 63px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.mg-talk li {
+    font-size: var(--fs-note);
+    line-height: 1.6;
+    color: var(--ui-text-2);
+    overflow-wrap: anywhere;
+}
+
+.mg-talk li b {
+    margin-right: 6px;
+    font-weight: 600;
+    color: var(--ui-text-3);
+}
+
+.mg-shouts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.mg-talk .cw-btn:not(:disabled) {
+    border-color: var(--ui-line);
+}
+
+.mg-shouts .cw-btn {
+    min-height: 40px;
+    padding: 0 14px;
+}
+
+.mg-talk form {
+    display: flex;
+    gap: 8px;
+}
+
+.mg-talk input {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--ui-line);
+    border-radius: 22px;
+    background: var(--ui-card);
+    color: var(--ui-text);
+    font: 400 16px/1 var(--font-sans);
+}
+
+.mg-talk input::placeholder {
+    color: var(--ui-text-3);
+}
+
+/* --------------------------------------------------------------------------
+   Low windows and phones
+   -------------------------------------------------------------------------- */
+@media (max-height: 560px) {
+    .cw-panel {
+        top: calc(var(--ui-topbar-h) + 8px);
+        max-height: calc(100% - var(--ui-topbar-h) - 16px);
+    }
+
+    /* the picture and what works it stand side by side */
+    .cw-panel.is-wide {
+        width: min(600px, 70vw);
+    }
+
+    .ps,
+    .mg {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 168px;
+        grid-template-rows: auto 1fr;
+        column-gap: 20px;
+    }
+
+    .ps-stage,
+    .mg-field {
+        grid-row: 1 / span 2;
+        align-self: start;
+    }
+
+    .ps-foot {
+        flex-wrap: wrap;
+        padding-top: 0;
+    }
+
+    .ps-foot .cw-btn {
+        margin-left: 0;
+    }
+
+    .mg-row { padding-top: 0; }
+    .mg-keys { display: none; }
+    .mg-talk form { flex-wrap: wrap; }
+    .mg-talk input { flex-basis: 100%; }
+
+    /* the places to look from and the note would lie under it */
+    .cw-root:has(.cw-panel) .cw-foot,
+    .cw-root:has(.cw-panel) .cw-seg {
+        visibility: hidden;
+    }
+}
+
+@media (max-width: 760px) and (orientation: portrait) {
+    .cw-panel,
+    .cw-panel.is-wide {
+        top: auto;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        width: auto;
+        max-height: 56dvh;
+        border-width: 1px 0 0;
+        border-radius: 20px 20px 0 0;
+    }
+
+    .cw-panel > header { padding: 8px 8px 4px 18px; }
+    .cw-panel-body { padding: 0 18px max(18px, env(safe-area-inset-bottom)); }
+
+    @starting-style {
+        .cw-panel { opacity: 1; transform: translateY(100%); }
+    }
+
+    .cw-panel.is-leaving { opacity: 1; transform: translateY(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cw-panel,
+    .cw-panel.is-leaving,
+    .mg-wheel,
+    .mg-flame { transition-property: opacity; }
+
+    .mg-flashes { display: none; }
+
+    @starting-style {
+        .cw-panel { transform: none; }
+    }
+}

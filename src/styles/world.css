@@ -16,6 +16,7 @@
     --cw-tag-line: rgba(120, 160, 255, 0.3);
     --cw-stem: rgba(220, 230, 255, 0.75);
     --cw-top: rgba(6, 9, 18, 0.7);
+    --cw-rev: #a3152c;
     --cw-shade: 8, 12, 22;
 }
 
@@ -33,6 +34,7 @@
     --cw-tag-line: rgba(22, 38, 78, 0.2);
     --cw-stem: rgba(28, 40, 70, 0.7);
     --cw-top: rgba(250, 251, 253, 0.82);
+    --cw-rev: #ffc2c8;
     --cw-shade: 236, 240, 246;
 }
 
@@ -354,9 +356,51 @@ html.is-world body {
     background: var(--cw-tag-hover);
 }
 
-/* in front of the wall the labels in the room step aside */
-.cw-root.is-wall .cw-labels {
+/* the car's label: its rev counter while the engine runs */
+.cw-pin--car .cw-tag {
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+}
+
+.cw-pin--car .cw-tag > span {
+    grid-area: 1 / 1;
+    position: relative;
+    transition: opacity 160ms ease-out;
+}
+
+.cw-rev {
+    font-variant-numeric: tabular-nums;
+}
+
+.cw-pin--car .cw-tag::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--cw-rev);
+    transform: scaleX(var(--rev, 0));
+    transform-origin: left;
     opacity: 0;
+    transition: opacity 160ms ease-out;
+}
+
+.cw-tag:not([data-on='1']) .cw-rev,
+.cw-tag[data-on='1'] > span:first-child {
+    opacity: 0;
+}
+
+.cw-pin--car .cw-tag[data-on='1']::before {
+    opacity: 1;
+}
+
+/* close to one thing the labels in the room step aside */
+.cw-root.is-close .cw-labels {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.cw-root.is-close .cw-tag {
+    pointer-events: none;
 }
 
 /* --------------------------------------------------------------------------
@@ -554,14 +598,21 @@ html.is-world body {
     }
 
     .cw-seg {
+        position: relative;
         align-self: stretch;
-        justify-content: space-between;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+        scrollbar-width: none;
+    }
+
+    .cw-seg::-webkit-scrollbar {
+        display: none;
     }
 
     .cw-seg button {
-        flex: 1 1 auto;
+        flex: 1 0 auto;
         min-height: 40px;
-        padding: 0 6px;
+        padding: 0 12px;
     }
 
     .cw-slow {

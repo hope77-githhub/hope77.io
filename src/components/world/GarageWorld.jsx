@@ -5,21 +5,30 @@ import { CERTIFICATIONS } from '../../data/profileData';
 import { HISTORY_DATA } from '../../data/historyData';
 import { PROJECT_CARDS } from '../../data/projects';
 import PlanButton from '../landing/walk/PlanButton';
+import useMedia from '../useMedia';
 import BuildFilm from './BuildFilm';
+import GaragePanel, { STATIONS } from './GaragePanel';
 
 const PROJECT_IDS = new Set(PROJECT_CARDS.map((p) => p.id));
+const STATION_IDS = new Set(STATIONS.map((s) => s.id));
+// how long the thing that was pressed moves before its panel opens, and how long the panel takes to go
+const REACT_MS = 720;
+const PANEL_EXIT_MS = 200;
 const CAREER = HISTORY_DATA.career.map(({ orgKo, orgEn, period }) => ({ orgKo, orgEn, period }));
 // how long the frame rate is watched, and where a dismissed suggestion is remembered for the visit
 const SLOW_SAMPLE_MS = 4000;
 const SLOW_KEY = 'hope77.slowHint';
 
-/** The set places to look from. The last one is the wall of project screens. */
+/** The set places to look from. The last two are things in the garage: the pit wall across the lane, which opens the pit stop, and the wall of project screens. */
 const VIEWS = [
   { id: 'pitlane', ko: '피트레인', en: 'Pit lane' },
   { id: 'inside', ko: '개러지 안', en: 'Inside' },
   { id: 'top', ko: '위에서', en: 'Above' },
-  { id: 'projects', ko: '프로젝트 화면', en: 'Project screens' }
+  { id: 'pitwall', ko: '피트스톱', en: 'Pit stop' },
+  { id: 'projects', ko: '프로젝트', en: 'Projects' }
 ];
+// a phone held upright shows only the middle of the garage: there the row names every thing in it instead
+const PLACES = [{ id: 'pitlane', ko: '전체', en: 'All' }, VIEWS[4], ...STATIONS];
 
 /**
  * True when the browser can draw the 3D garage (checked once, before the 3D page is chosen): with WebGPU,
@@ -35,9 +44,10 @@ export function canUseWebGL() {
 }
 
 /**
- * The garage behind the glass at the back of the home, in 3D: car #77, and the wall of screens where every project
- * plays. It works as the room does: step back for the whole of it, come close to one thing, and go into a
- * screen to open its project. The car fires up when it is pressed.
+ * The garage behind the glass at the back of the home, in 3D: car #77, the wall of screens where every project
+ * plays, and the things that hold the rest (GaragePanel.jsx). It works as the room does: step back for the whole
+ * of it, and come close to one thing. A screen opens its project, the helmet, the board, the cabinet, the radio,
+ * the sim rig and the pit wall move and then open their panel, and the car fires up.
  */
 export default function GarageWorld({ onOpenProject, onOpenList, onPlan, focusProjectId }) {
   const { t, lang } = useLanguage();
@@ -69,10 +79,18 @@ export default function GarageWorld({ onOpenProject, onOpenList, onPlan, focusPr
   const [hoverId, setHoverId] = useState(null);
   const [view, setView] = useState(returning ? 'projects' : 'pitlane'); // null once the reader has turned the camera
   const [diving, setDiving] = useState(false); // the camera is on its way into a screen
+  const [station, setStation] = useState(null); // the thing the camera has come close to
+  const [panel, setPanel] = useState(null); // { id, leaving }: what it holds, once it has moved
+  const panelTimer = useRef(0);
+  const revRef = useRef(null);
+  const rowRef = useRef(null);
+  const openerRef = useRef(null); // what had the focus when a panel was opened
   // the computer draws the garage too slowly: suggest the list (once a visit)
   const [slow, setSlow] = useState(false);
   const reducedMotion = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const atWall = view === 'projects';
+  const upright = useMedia('(max-width: 760px) and (orientation: portrait)');
+  const places = upright ? PLACES : VIEWS;
 
   // The world fills the window and does not scroll
   useEffect(() => {
@@ -81,26 +99,69 @@ export default function GarageWorld({ onOpenProject, onOpenList, onPlan, focusPr
   }, []);
 
   // ---------------------------------------------------------------- moving around
-  const look = useCallback((next) => {
-    if (next === 'projects') engineRef.current?.focus('projects');
-    else engineRef.current?.setView(next);
-    setHoverId(null);
-    setView(next);
+  /** Puts the panel away; the camera stays where it is. */
+  const shut = useCallback(() => {
+    clearTimeout(panelTimer.current);
+    setStation(null);
+    setPanel((p) => p && { ...p, leaving: true });
+    panelTimer.current = setTimeout(() => setPanel(null), PANEL_EXIT_MS);
   }, []);
+  useEffect(() => () => clearTimeout(panelTimer.current), []);
+
+  const look = useCallback(
+    (next) => {
+      shut();
+      if (next === 'projects') engineRef.current?.focus(next);
+      else engineRef.current?.setView(next);
+      setHoverId(null);
+      setView(next);
+    },
+    [shut]
+  );
+
+  /** The camera comes close to a thing in the garage, the thing moves, and then its panel opens. */
+  const open = useCallback(
+    (id) => {
+      if (id === station) return;
+      if (!station) openerRef.current = document.activeElement;
+      engineRef.current.focus(id);
+      clearTimeout(panelTimer.current);
+      setHoverId(null);
+      setStation(id);
+      setPanel(null);
+      panelTimer.current = setTimeout(() => setPanel({ id, leaving: false }), reducedMotion ? 0 : REACT_MS);
+    },
+    [station, reducedMotion]
+  );
+
+  /** Away from it again, to where the camera was. */
+  const close = useCallback(() => {
+    if (!station) return;
+    shut();
+    engineRef.current?.focus(view === 'projects' ? view : null);
+    // the focus goes back to where it was, or to the row of places when that has gone from the picture
+    const from = openerRef.current;
+    setTimeout(() => {
+      if (rootRef.current?.contains(from) && from.checkVisibility?.({ visibilityProperty: true })) from.focus({ preventScroll: true });
+      else rowRef.current?.querySelector('.is-on')?.focus({ preventScroll: true });
+    }, PANEL_EXIT_MS + 20);
+  }, [station, view, shut]);
 
   /** The camera flies into the project's screen; when the screen fills the window, the project's page opens. */
   const activate = useCallback(
     (id) => {
       const engine = engineRef.current;
       if (!engine || diving) return;
-      if (id === 'car') engine.fireUp();
+      if (!id) close();
+      else if (id === 'car') engine.fireUp();
+      else if (STATION_IDS.has(id)) open(id);
       else if (id === 'projects') look('projects');
       else if (PROJECT_IDS.has(id)) {
         setDiving(true);
         engine.enterScreen(id, { onArrive: () => onOpenProject(id) });
       }
     },
-    [diving, look, onOpenProject]
+    [diving, look, open, close, onOpenProject]
   );
 
   // The engine is created once; it calls back through this ref so it always sees fresh state
@@ -142,6 +203,7 @@ export default function GarageWorld({ onOpenProject, onOpenList, onPlan, focusPr
         engine.setTheme(themeRef.current); // it may have been changed while the garage was being built
         if (import.meta.env.DEV) window.__garage = engine;
         labelEls.current.forEach((el, id) => engine.bindLabel(id, el));
+        engine.bindRev(revRef.current);
         if (returning) engine.focus('projects', { instant: true });
         setStatus('ready');
       })
@@ -222,8 +284,16 @@ export default function GarageWorld({ onOpenProject, onOpenList, onPlan, focusPr
   }, [theme]);
 
   useEffect(() => {
-    engineRef.current?.setHighlight({ hover: hoverId });
-  }, [hoverId, status]);
+    engineRef.current?.setHighlight({ hover: hoverId, selected: station });
+  }, [hoverId, station, status]);
+  // on a phone the row is longer than the screen: what is chosen comes into it
+  useEffect(() => {
+    const row = rowRef.current;
+    const on = row?.querySelector('.is-on');
+    if (on) row.scrollTo({ left: on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2, behavior: 'smooth' });
+  }, [station, view, upright]);
+  // the picture moves out from under the panel
+  const onCover = useCallback((sides) => engineRef.current?.setCover(sides), []);
 
   // the labels in the room keep out from behind the top bar and the buttons under it
   useEffect(() => {
@@ -257,11 +327,12 @@ export default function GarageWorld({ onOpenProject, onOpenList, onPlan, focusPr
     return labelRefCache.current[id];
   };
 
-  // Escape steps back, as in a room: from the wall to the whole garage, from there to the floor plan
+  // Escape steps back, as in a room: from a thing or the wall to the whole garage, from there to the floor plan
   useEffect(() => {
     const onKey = (e) => {
       if (e.key !== 'Escape' || diving) return;
-      if (film || view === 'pitlane') onPlan();
+      if (station) close();
+      else if (film || view === 'pitlane') onPlan();
       else look('pitlane');
     };
     window.addEventListener('keydown', onKey);
@@ -275,35 +346,49 @@ export default function GarageWorld({ onOpenProject, onOpenList, onPlan, focusPr
     onFocus: () => setHoverId(id),
     onBlur: () => setHoverId(null)
   });
-  const pin = (id, words) => (
-    <div className={`cw-pin cw-pin--${id}`} ref={labelRef(id)}>
-      <button type="button" className={`cw-tag${hoverId === id ? ' is-hover' : ''}`} onClick={() => activate(id)} {...hoverProps(id)}>
+  const pin = (id, words, more) => (
+    <div key={id} className={`cw-pin cw-pin--${id}`} ref={labelRef(id)}>
+      <button type="button" className={`cw-tag${hoverId === id ? ' is-hover' : ''}`} onClick={() => activate(id)} {...hoverProps(id)} {...more}>
         {words}
       </button>
     </div>
   );
 
   return (
-    <div ref={rootRef} className={`cw-root${status === 'ready' ? ' is-ready' : ''}${atWall ? ' is-wall' : ''}${diving ? ' is-diving' : ''}`}>
+    <div ref={rootRef} className={`cw-root${status === 'ready' ? ' is-ready' : ''}${atWall || station ? ' is-close' : ''}${diving ? ' is-diving' : ''}`}>
       <h1 className="cw-sr">{t('#77 개러지', 'Garage #77')}</h1>
       <div className="cw-canvas" ref={hostRef} aria-hidden="true" />
       <div className="cw-vignette" aria-hidden="true" />
 
-      {/* The two things to press, named where they stand */}
-      <div className="cw-labels" inert={atWall || diving ? '' : undefined}>
-        {pin('car', t('#77 시동 걸기', 'Fire up #77'))}
-        {pin('projects', t('프로젝트 화면', 'Project screens'))}
+      {/* Everything that can be pressed, named where it stands */}
+      <div className="cw-labels" inert={atWall || station || diving ? '' : undefined}>
+        {pin(
+          'car',
+          <>
+            <span>{t('#77 시동 걸기', 'Fire up #77')}</span>
+            {/* the engine writes its revs here while it runs */}
+            <span className="cw-rev" aria-hidden="true">
+              <b data-rpm="">0</b> rpm
+            </span>
+          </>,
+          { ref: revRef }
+        )}
+        {pin('projects', t('프로젝트', 'Projects'))}
+        {STATIONS.map((s) => pin(s.id, t(s.ko, s.en)))}
       </div>
 
       <div className={`cw-top${film ? ' is-film' : ''}`} ref={topRef} inert={diving ? '' : undefined}>
         <PlanButton room="window" onClick={onPlan} />
         {!film && (
-          <div className="cw-seg" role="group" aria-label={t('보는 자리', 'Where to look from')}>
-            {VIEWS.map((v) => (
-              <button key={v.id} type="button" className={view === v.id ? 'is-on' : ''} onClick={() => look(v.id)} aria-pressed={view === v.id}>
-                {t(v.ko, v.en)}
-              </button>
-            ))}
+          <div className="cw-seg" ref={rowRef} role="group" aria-label={t('보는 자리', 'Where to look from')}>
+            {places.map((v) => {
+              const on = station ? station === v.id : view === v.id;
+              return (
+                <button key={v.id} type="button" className={on ? 'is-on' : ''} onClick={() => (STATION_IDS.has(v.id) ? open(v.id) : look(v.id))} aria-pressed={on}>
+                  {t(v.ko, v.en)}
+                </button>
+              );
+            })}
           </div>
         )}
       </div>
@@ -320,6 +405,10 @@ export default function GarageWorld({ onOpenProject, onOpenList, onPlan, focusPr
         <div className="cw-foot">
           <p>{t('Red Bull Racing 팬으로서 만든 비공식 작업이며, 팀과는 관계가 없습니다.', 'An unofficial fan tribute, not affiliated with Red Bull Racing.')}</p>
         </div>
+      )}
+
+      {panel && !diving && (
+        <GaragePanel key={panel.id} id={panel.id} leaving={panel.leaving} onClose={close} onOpenProject={onOpenProject} onCover={onCover} />
       )}
 
       {status === 'error' && (

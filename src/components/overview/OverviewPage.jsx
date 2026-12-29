@@ -1,11 +1,11 @@
 import React from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import { HISTORY_DATA } from '../../data/historyData';
-import { CERTIFICATIONS } from '../../data/profileData';
 import usePageEnter from '../usePageEnter';
 import ProfileHead from './ProfileHead';
 import ProjectRows from './ProjectRows';
 import HistoryRows from './HistoryRows';
+import CertRows from './CertRows';
 
 /** One part of the page: its name at the left, its rows at the right, all of them along the same two edges. */
 function Part({ id, title, children }) {
@@ -39,20 +39,7 @@ export default function OverviewPage({ openId, onOpenProject }) {
         <HistoryRows items={HISTORY_DATA.research} onOpenProject={onOpenProject} />
       </Part>
       <Part id="ls-certs" title={t('자격증', 'Certifications')}>
-        {CERTIFICATIONS.map((cert) => (
-          <article className="ls-row" key={cert.nameEn}>
-            <header className="ls-row-head">
-              <h3 className="ls-name">{t(cert.nameKo, cert.nameEn)}</h3>
-              <time className="ls-when" dateTime={cert.date.replace('.', '-')}>
-                {cert.date}
-              </time>
-            </header>
-            <p className="ls-line">
-              {cert.subKo && `${t(cert.subKo, cert.subEn)}, `}
-              {t(cert.issuerKo, cert.issuerEn)}, {t(cert.categoryKo, cert.categoryEn)}
-            </p>
-          </article>
-        ))}
+        <CertRows />
       </Part>
     </div>
   );

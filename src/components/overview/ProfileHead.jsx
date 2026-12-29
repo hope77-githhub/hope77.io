@@ -4,13 +4,13 @@ import { PROFILE } from '../../data/profileData';
 import CopyEmail from '../ui/CopyEmail';
 import portrait from '../../assets/images/profile/jahoon-jang-portrait.jpeg';
 
-/** Who he is: the name, what he does and where, and how to reach him. */
-export default function ProfileHead() {
+/** Who he is: the name, what he does and where, and how to reach him. `as` is the name's heading level. */
+export default function ProfileHead({ as: Name = 'h1' }) {
   const { t } = useLanguage();
   return (
     <header className="ls-head">
       <div>
-        <h1 className="ls-who">{t(PROFILE.nameKo, PROFILE.nameEn)}</h1>
+        <Name className="ls-who">{t(PROFILE.nameKo, PROFILE.nameEn)}</Name>
         <p className="ls-lead">{t(PROFILE.introKo, PROFILE.introEn)}</p>
         <p className="ls-line">
           {t(PROFILE.currentKo, PROFILE.currentEn)}, {PROFILE.currentSince} {t('현재', 'present')}

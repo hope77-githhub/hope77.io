@@ -1,4 +1,4 @@
-// Who he is, and his certifications.
+// Who he is, how he works, and his certifications.
 
 export const PROFILE = {
   nameKo: '장자훈',
@@ -15,6 +15,33 @@ export const PROFILE = {
   github: 'https://github.com/hope77-githhub',
   githubLabel: 'github.com/hope77-githhub'
 };
+
+export const PRINCIPLES = [
+  {
+    titleKo: '본질적 질문에서 시작',
+    titleEn: 'Start from "why?"',
+    descKo: "당연한 것도 '왜?'라고 물으며 문제 해결을 시작합니다.",
+    descEn: "I don't take things for granted; every solution starts with asking why."
+  },
+  {
+    titleKo: '수작업 병목은 도구로',
+    titleEn: 'Turn bottlenecks into tools',
+    descKo: '반복 수작업이 보이면 원클릭 도구를 직접 기획하고 만듭니다.',
+    descEn: 'When I spot repetitive manual work, I design and build a one-click tool for it.'
+  },
+  {
+    titleKo: '데이터로 검증',
+    titleEn: 'Prove it with data',
+    descKo: '직감 대신 수치와 통계 검증으로 결과를 확인합니다.',
+    descEn: 'I check results with numbers and statistical tests, not gut feeling.'
+  },
+  {
+    titleKo: '오래가는 시스템',
+    titleEn: 'Build systems that last',
+    descKo: '임시방편 대신 자동 검증과 모듈 구조로 팀이 계속 쓰게 합니다.',
+    descEn: 'Instead of one-off fixes, I build automated, modular tools a team can keep using.'
+  }
+];
 
 export const CERTIFICATIONS = [
   {

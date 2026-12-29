@@ -9,7 +9,7 @@
 // itself, taken once its lights are in (in the site's white version it is the same garage by day: see setAir); the epoxy floor mirrors the room and uses CC0 roughness and normal
 // maps (Poly Haven "smooth_concrete_floor"). It is drawn with three.js's WebGPU renderer, which falls back
 // to WebGL 2 where a browser has no WebGPU; its own shading is in garageGpu.js. React owns the overlay;
-// this module owns the scene and writes label positions and the HUD straight into the DOM nodes it is given.
+// this module owns the scene and writes label positions and the engine's revs straight into the DOM nodes it is given.
 
 import * as THREE from 'three/webgpu';
 import { reflector as reflectorNode, uniform } from 'three/tsl';
@@ -1188,10 +1188,10 @@ export async function createGarageEngine({
     box(0.34, 0.015, 0.24, mats.darkSteel, -GW + 0.45, 1.04, -3.4);
     box(0.34, 0.22, 0.01, mats.darkSteel, -GW + 0.33, 1.05, -3.4, { ry: Math.PI / 2 - 0.3 });
     // a small toolbox, a torque wrench, a radio, a roll of tape and someone's coffee on the worktops
-    box(0.25, 0.18, 0.45, mats.red, -GW + 0.4, 1.04, -6.75);
-    box(0.04, 0.1, 0.14, mats.black, -GW + 0.4, 1.22, -6.75);
-    box(0.05, 0.03, 0.55, mats.darkSteel, -GW + 0.62, 1.04, -6.2, { ry: 0.25 });
-    box(0.05, 0.05, 0.12, mats.red, -GW + 0.64, 1.04, -5.95, { ry: 0.25 });
+    box(0.25, 0.18, 0.45, mats.red, -GW + 0.4, 1.04, -5.15);
+    box(0.04, 0.1, 0.14, mats.black, -GW + 0.4, 1.22, -5.15);
+    box(0.05, 0.03, 0.55, mats.darkSteel, -GW + 0.62, 1.04, -5.75, { ry: 0.25 });
+    box(0.05, 0.05, 0.12, mats.red, -GW + 0.64, 1.04, -5.5, { ry: 0.25 });
     box(0.07, 0.16, 0.05, mats.black, -GW + 0.55, 1.04, -4.15, { ry: 0.4 });
     S(C(0.006, 0.006, 0.12, 5), mats.black, -GW + 0.56, 1.26, -4.16);
     S(new THREE.TorusGeometry(0.05, 0.022, 8, 20), std('#d9d4c6', 0.8), -GW + 0.6, 1.062, -2.25, { rx: Math.PI / 2 });
@@ -1865,12 +1865,13 @@ export async function createGarageEngine({
     });
   }
 
-  // --- the driver's helmet, on the cabinets (opens the profile)
+  // --- the driver's helmet, on the cabinets (opens the profile), far enough in that the board does not hide it from the lane
+  const HELMET_Z = -6.75;
   let helmetGroup;
   let visor;
   {
     helmetGroup = new THREE.Group();
-    helmetGroup.position.set(-GW + 0.45, 1.02, -5.0);
+    helmetGroup.position.set(-GW + 0.45, 1.02, HELMET_Z);
     helmetGroup.rotation.y = Math.PI / 2 - 0.35;
     scene.add(helmetGroup);
     const [cv, g] = makeCanvas(1024, 512);
@@ -1917,8 +1918,8 @@ export async function createGarageEngine({
     addHit(helmetGroup, 'profile', 0.5, 0.5, 0.5, 0, 0.18, 0);
     let baseYaw = helmetGroup.rotation.y;
     addStation('profile', helmetGroup, {
-      anchor: new THREE.Vector3(-GW + 0.45, 1.5, -5.0),
-      pose: pose(-4.5, 1.55, -3.0, -GW + 0.45, 1.18, -5.0),
+      anchor: new THREE.Vector3(-GW + 0.45, 1.5, HELMET_Z),
+      pose: pose(-4.5, 1.55, HELMET_Z + 2, -GW + 0.45, 1.18, HELMET_Z),
       update: (st, dt) => {
         // turn to face the camera and lift the visor
         const want = Math.atan2(camera.position.x - helmetGroup.position.x, camera.position.z - helmetGroup.position.z);
@@ -2057,9 +2058,9 @@ export async function createGarageEngine({
     g.fillRect(0, 0, W, H);
     g.fillStyle = '#1e2a52';
     g.font = `800 56px ${FONT}`;
-    g.fillText(language === 'en' ? 'CAREER · RESEARCH' : '경력 · 연구', 48, 96);
+    g.fillText(language === 'en' ? 'CAREER' : '경력', 48, 96);
     g.fillStyle = RED;
-    g.fillRect(48, 116, 420, 6);
+    g.fillRect(48, 116, 220, 6);
     const list = career.slice(0, 6);
     list.forEach((c, i) => {
       const y = 196 + i * 70;
@@ -2250,7 +2251,7 @@ export async function createGarageEngine({
     });
   }
 
-  // --- sim rig in the back corner (opens the paddock lounge)
+  // --- sim rig in the back corner (opens the mini game)
   let simWheel;
   let simScreenMat;
   let simCanvas;
@@ -2287,13 +2288,10 @@ export async function createGarageEngine({
     g.fill();
     g.fillStyle = '#ffffff';
     g.font = `800 54px ${FONT}`;
-    g.fillText(language === 'en' ? 'PADDOCK LOUNGE' : '패독 라운지', 48, 110);
+    g.fillText(language === 'en' ? 'MINI GAME' : '미니 게임', 48, 110);
     g.fillStyle = '#8ea0bb';
     g.font = `600 30px ${FONT}`;
     g.fillText('SHANGHAI INTERNATIONAL CIRCUIT', 48, 160);
-    g.fillStyle = YELLOW;
-    g.font = `800 36px ${FONT}`;
-    g.fillText(language === 'en' ? 'PRESS START ▶' : '시작하려면 누르세요 ▶', 48, H - 70);
   };
   {
     const group = new THREE.Group();
@@ -2386,7 +2384,7 @@ export async function createGarageEngine({
     });
   }
 
-  // --- pit wall stand across the lane (opens the Pit Wall console)
+  // --- pit wall stand across the lane (opens the pit stop)
   const pitScreens = [];
   {
     const group = new THREE.Group();
@@ -2513,7 +2511,7 @@ export async function createGarageEngine({
     addHit(group, 'pitwall', 7.0, 3.6, 2.2, 0, 1.8, 0);
     addStation('pitwall', group, {
       anchor: new THREE.Vector3(0, 4.0, 12.7),
-      pose: pose(2.4, 2.4, 6.2, 0, 1.9, 12.7),
+      pose: pose(2.6, 2.5, 4.4, 0, 2.3, 12.7),
       update: (st, dt) => {
         pitScreens.forEach((m) => (m.emissiveIntensity = damp(m.emissiveIntensity, 0.8 + st.s * 0.9, 6, dt)));
       }
@@ -2535,7 +2533,7 @@ export async function createGarageEngine({
 
   // ------------------------------------------------------------------ camera, controls and views
   // From out on the lane. In a wide window, far enough back that every station in the room is in the
-  // picture; in a tall one the stations cannot all fit anyway (the sections bar names them), so closer to the car.
+  // picture; in a tall one the stations cannot all fit anyway, so closer to the car.
   const PITLANE_WIDE = pose(4.6, 2.4, 9.8, -0.9, 0.85, -5.6);
   const PITLANE_TALL = pose(3.2, 2.0, 5.6, -0.4, 0.8, -6.6);
   const VIEWS = {
@@ -2613,12 +2611,15 @@ export async function createGarageEngine({
     t.z = clamp(t.z, -GD + 0.2, 13.4);
   };
 
-  // the picture moves up when something stands at the bottom of the view
+  // The picture moves aside for what stands over the view: to the left for a panel at the right, and to the
+  // middle of what is left between the bars at the top and a sheet at the bottom.
   let lift = 0;
+  let aside = 0;
+  let cover = { top: 0, right: 0, bottom: 0 };
   let size = { w: 1, h: 1 };
   const applyLift = () => {
-    if (Math.abs(lift) < 0.5) camera.clearViewOffset();
-    else camera.setViewOffset(size.w, size.h, 0, lift, size.w, size.h);
+    if (Math.abs(lift) < 0.5 && Math.abs(aside) < 0.5) camera.clearViewOffset();
+    else camera.setViewOffset(size.w, size.h, aside, lift, size.w, size.h);
   };
 
   const resize = () => {
@@ -2669,12 +2670,9 @@ export async function createGarageEngine({
     const r = dom.getBoundingClientRect();
     ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   };
-  // the car and the project screens answer to a press; the rest of the room is there to be looked at
-  const answers = new Set(['car', ...projects.map((p) => p.id)]);
   const pick = () => {
     raycaster.setFromCamera(ndc, camera);
-    const id = raycaster.intersectObjects(hitMeshes, false)[0]?.object.userData.id;
-    return answers.has(id) ? id : null;
+    return raycaster.intersectObjects(hitMeshes, false)[0]?.object.userData.id ?? null;
   };
   const setHover = (id) => {
     if (id === hoverId) return;
@@ -2834,6 +2832,20 @@ export async function createGarageEngine({
     const near = clamp(1 - camera.position.distanceTo(car.position) / 9, 0, 1);
     const amp = on ? (0.0015 + k * 0.006) * near : 0;
     shake.set(Math.sin(time * 71) * amp, Math.sin(time * 89 + 1) * amp, 0);
+    readRpm(dt, rpm);
+  };
+  // while the engine runs, its label is the rev counter
+  let rev = null;
+  let revClock = 0;
+  const readRpm = (dt, rpm) => {
+    if (!rev) return;
+    const on = fire >= 0 ? '1' : '0';
+    if (rev.dataset.on !== on) rev.dataset.on = on;
+    revClock += dt;
+    if (on === '0' || revClock < 0.05) return;
+    revClock = 0;
+    rev.style.setProperty('--rev', clamp(rpm / 13000, 0, 1).toFixed(3));
+    rev.querySelector('[data-rpm]').textContent = (Math.round(rpm / 10) * 10).toLocaleString('en-US');
   };
 
   const updateCamera = (dt, now) => {
@@ -2861,9 +2873,11 @@ export async function createGarageEngine({
     controls.update(dt);
     keepInside();
     // looking at the wall, the picture moves up to clear the projects' names at the bottom
-    const liftWant = focused === 'projects' && !diving ? size.h * (camera.aspect < 1 ? 0.1 : 0.02) : 0;
+    const liftWant = focused === 'projects' && !diving ? size.h * (camera.aspect < 1 ? 0.1 : 0.02) : (cover.bottom - cover.top) / 2;
     lift = damp(lift, liftWant, 5, dt);
     if (Math.abs(lift - liftWant) < 0.5) lift = liftWant;
+    aside = damp(aside, cover.right / 2, 5, dt);
+    if (Math.abs(aside - cover.right / 2) < 0.5) aside = cover.right / 2;
     applyLift();
   };
 
@@ -2982,9 +2996,9 @@ export async function createGarageEngine({
       };
       const near = pick(true) || pick(false);
       const found = near && near[1] <= 36 ? near : onto() || near;
-      // nowhere clear and its own place under one of the bars: hidden (the buttons above name it)
+      // nowhere clear, and its own place under one of the bars or cut off by the window's edge: hidden
       const [l0, r0, t0, b0] = rect(0, 0);
-      const blocked = !found && !clear(l0, r0, t0, b0, labelBlocks);
+      const blocked = !found && (l0 < 0 || r0 > w || !clear(l0, r0, t0, b0, labelBlocks));
       if ((entry.el.dataset.blocked === '1') !== blocked) entry.el.dataset.blocked = blocked ? '1' : '0';
       if (blocked) return;
       const goal = found || [0, 0];
@@ -3394,6 +3408,14 @@ export async function createGarageEngine({
     },
     /** Starts the car's engine on its stands. */
     fireUp,
+    /** The label that turns into the rev counter: data-on while the engine runs, --rev from 0 to 1, the number in [data-rpm]. */
+    bindRev(el) {
+      rev = el;
+    },
+    /** What covers the view at its sides, in pixels: the picture moves into what is left. */
+    setCover({ top = 0, right = 0, bottom = 0 } = {}) {
+      cover = { top, right, bottom };
+    },
     /** Rectangles ({ left, right, top, bottom }, in the view's pixels) the bars cover: labels keep out of them. */
     setLabelBlocks(rects) {
       labelBlocks = rects || [];
