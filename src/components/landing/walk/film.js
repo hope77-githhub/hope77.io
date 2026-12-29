@@ -5,6 +5,8 @@
 // goes to where that point of the room appears from there. For a place between two pictures both are moved to
 // it and one fades into the other. What one of them does not show, because something stood in front of it, is
 // torn open in its net, and there the other one is taken.
+// The floor plan's picture has more to it: wind and water, see breath.js.
+import { BREATH, CHANCE, chance } from './breath';
 
 /** A picture may go on past its own frame: `more` are the edges it goes to, left, top, right and bottom, in shares of the frame. */
 const FRAME = [0, 0, 1, 1];
@@ -48,22 +50,27 @@ void main() {
   gl_Position = vec4(p.x * 2.0 - 1.0, 1.0 - p.y * 2.0, 0.98 - near * 1.96, 1.0);
 }`;
 
-const PICTURE = `#version 300 es
+/** The colour at a place of the picture: as it was rendered, or alive. */
+const AS_IT_IS = 'vec3 alive(vec2 at) { return texture(picture, at, -0.6).rgb; }';
+
+const PICTURE = (alive) => `#version 300 es
 precision highp float;
 in vec2 at;
 uniform sampler2D picture;
+${alive}
 uniform float alpha;
 uniform float dim;
 uniform float tone;       // what the picture fades towards where it is dimmed: 0 the dark, 1 the light
 out vec4 colour;
 void main() {
-  colour = vec4(mix(vec3(tone), texture(picture, at, -0.6).rgb, dim), 1.0) * alpha;
+  colour = vec4(mix(vec3(tone), alive(at), dim), 1.0) * alpha;
 }`;
 
-const MOVED = `#version 300 es
+const MOVED = (alive) => `#version 300 es
 precision highp float;
 in vec2 at;
 uniform sampler2D picture;
+${alive}
 uniform sampler2D under;  // the earlier picture, moved already; its alpha says how far it can be trusted
 uniform vec2 size;        // of the whole picture, in the canvas's pixels
 uniform float part;       // how much of this picture there is: below 0 it is the first one, kept for the second
@@ -71,7 +78,7 @@ uniform float dim;
 uniform float tone;       // what the picture fades towards where it is dimmed: 0 the dark, 1 the light
 out vec4 colour;
 void main() {
-  vec3 c = texture(picture, at, -0.6).rgb;
+  vec3 c = alive(at);
   // where the net is torn open, a few of the picture's pixels cover many of the canvas's
   vec2 x = dFdx(at) * size;
   vec2 y = dFdy(at) * size;
@@ -120,7 +127,8 @@ function between(a, b) {
  * @param {HTMLCanvasElement} canvas
  * @param {() => void} onLost   the pictures have to be drawn again
  * @returns {{ blends: boolean, resize: Function, clear: Function, put: Function, forget: Function, close: Function }}
- *   put(earlier, later, part, box, how) draws one picture ({ key, picture, depth, nearest, view, more }), or two seen from `how.from`
+ *   put(earlier, later, part, box, how) draws one picture ({ key, picture, depth, nearest, view, more, live }), or two seen from `how.from`
+ *   breathes(garden) puts what the wind and the water need on the graphics card, a little at every call, and answers whether all of it is there
  */
 export function createFilm(canvas, onLost) {
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, depth: true, stencil: false });
@@ -131,12 +139,17 @@ function withWebgl(gl, canvas, onLost) {
   const textures = new Map(); // key -> { picture, depth }
   let programs = {};
   const nets = new Map(); // the triangles between the knots, for every size of net: { buffer, count }
+  const gardens = new Map(); // key -> what moves in the plan's picture: { ground, shade, leaves, maps }
+  let dice = null; // see breath.js
+  let making = {}; // the programs that are being made for it
+  let dusk = null; // the picture of the evening's film that was put on the card last: { texture, el, time }
   let kept = null; // where the first picture waits for the second: { frame, texture, depth, w, h }
   let W = 1;
   let H = 1;
   let px = 1;
 
-  const build = (vertex, fragment, units) => {
+  /** Has a program made; the browser may do that beside the page. */
+  const begin = (vertex, fragment) => {
     const program = gl.createProgram();
     gl.bindAttribLocation(program, 0, 'corner');
     for (const [type, source] of [
@@ -149,6 +162,12 @@ function withWebgl(gl, canvas, onLost) {
       gl.attachShader(program, s);
     }
     gl.linkProgram(program);
+    return program;
+  };
+  const beside = gl.getExtension('KHR_parallel_shader_compile');
+  const made = (program) => !beside || gl.isContextLost() || gl.getProgramParameter(program, beside.COMPLETION_STATUS_KHR);
+  /** Makes a program ready for use, and waits for it if it is not made yet. */
+  const finish = (program, units) => {
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
       if (!gl.isContextLost()) console.error(gl.getProgramInfoLog(program));
       return { program: null, at: {} };
@@ -162,12 +181,18 @@ function withWebgl(gl, canvas, onLost) {
     }
     return { program, at };
   };
-  const UNITS = { picture: 0, depth: 1, under: 2 };
+  const build = (vertex, fragment, units) => finish(begin(vertex, fragment), units);
+  const UNITS = { picture: 0, depth: 1, under: 2, ground: 3, shade: 4, leaves: 5, maps: 6, chance: 7, dusk: 8 };
+  const PARTS = ['ground', 'shade', 'leaves', 'maps'];
   const start = () => {
     textures.clear();
     nets.clear();
     kept = null;
-    programs = { flat: build(FLAT, PICTURE, UNITS), net: build(NET, MOVED, UNITS), copy: build(FLAT, COPY, UNITS) };
+    gardens.clear();
+    dice = null;
+    making = {};
+    dusk = null;
+    programs = { flat: build(FLAT, PICTURE(AS_IT_IS), UNITS), net: build(NET, MOVED(AS_IT_IS), UNITS), copy: build(FLAT, COPY, UNITS) };
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0);
@@ -263,12 +288,102 @@ function withWebgl(gl, canvas, onLost) {
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, kept.depth);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   };
+  /** The programs that know of the wind are made when it is there for the first time. One thing at a call: none of it may hold up the page. */
+  const breathes = (garden) => {
+    if (gl.isContextLost()) return false;
+    if (!dice) {
+      gl.activeTexture(gl.TEXTURE7);
+      dice = texture(() => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, CHANCE, CHANCE, 0, gl.RGBA, gl.UNSIGNED_BYTE, chance()), gl.LINEAR, gl.LINEAR, gl.REPEAT);
+      making = { flatLive: begin(FLAT, PICTURE(BREATH)), netLive: begin(NET, MOVED(BREATH)) };
+      return false;
+    }
+    let there = gardens.get(garden.key);
+    if (!there) gardens.set(garden.key, (there = {}));
+    const part = PARTS.find((k) => !there[k]);
+    if (part) {
+      gl.activeTexture(gl.TEXTURE3);
+      there[part] = texture(
+        () => {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, garden[part]);
+          gl.generateMipmap(gl.TEXTURE_2D);
+        },
+        gl.LINEAR_MIPMAP_LINEAR,
+        gl.LINEAR
+      );
+      return false;
+    }
+    const name = Object.keys(making)[0];
+    if (!name) return Boolean(programs.flatLive.program && programs.netLive.program);
+    if (!made(making[name])) return false;
+    programs[name] = finish(making[name], UNITS);
+    delete making[name];
+    if (programs[name].program) tryOut(programs[name], there);
+    return false;
+  };
+  /** Draws nothing with a program, so that the graphics card has it ready when it is needed on the way. */
+  const tryOut = ({ program, at }, there) => {
+    keep();
+    gl.useProgram(program);
+    [0, 1, 2, 8].forEach((unit) => bind(unit, dice));
+    PARTS.forEach((k, i) => bind(3 + i, there[k]));
+    bind(7, dice);
+    gl.uniform4f(at.box, 0, 0, 0, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, kept.frame);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  };
+  const scrap = (key) => {
+    Object.values(gardens.get(key)).forEach((t) => gl.deleteTexture(t));
+    gardens.delete(key);
+  };
+  /** The film's picture of this moment, on the card. */
+  const filmed = (el) => {
+    gl.activeTexture(gl.TEXTURE8);
+    const put = () => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, el);
+    if (!dusk) dusk = { texture: texture(put, gl.LINEAR) };
+    else {
+      gl.bindTexture(gl.TEXTURE_2D, dusk.texture);
+      if (dusk.el !== el || dusk.time !== el.currentTime) put();
+    }
+    dusk.el = el;
+    dusk.time = el.currentTime;
+  };
+  /** The program for a picture, in use: with the wind in it where there is any. */
+  const using = (name, shot) => {
+    const there = shot.live && gardens.get(shot.live.key);
+    if (!there?.maps) {
+      gl.useProgram(programs[name].program);
+      return programs[name].at;
+    }
+    const { program, at } = programs[`${name}Live`];
+    gl.useProgram(program);
+    PARTS.forEach((k, i) => bind(3 + i, there[k]));
+    bind(7, dice);
+    const v = widened(shot.view, shot.more);
+    gl.uniform1f(at.life, shot.live.life);
+    gl.uniform1f(at.time, shot.live.time);
+    gl.uniform1f(at.lit, shot.live.lit);
+    gl.uniform3fv(at.axisX, v.slice(0, 3));
+    gl.uniform3fv(at.axisY, v.slice(3, 6));
+    gl.uniform3fv(at.axisZ, v.slice(6, 9));
+    gl.uniform3fv(at.eye, v.slice(9, 12));
+    gl.uniform4fv(at.edge, v.slice(12));
+    const { hour } = shot.live;
+    if (hour) {
+      filmed(hour.el);
+      const [l, t, r, b] = shot.more;
+      const [x, y, w, h] = hour.box;
+      gl.uniform4f(at.cut, (r - l) / w, (b - t) / h, (l - x) / w, (t - y) / h);
+    }
+    gl.uniform1f(at.over, hour ? hour.over : 0);
+    return at;
+  };
   const setBox = (at, box) => gl.uniform4f(at.box, box.x / W, box.y / H, box.w / W, box.h / H);
 
   /** One picture as it is. With `spread` it covers the canvas: what lies outside of it is the colour of its edge, or the garden once more. */
-  const flat = (t, box, alpha, dim, tone = 0, spread = false) => {
-    const { program, at } = programs.flat;
-    gl.useProgram(program);
+  const flat = (shot, t, box, alpha, dim, tone = 0, spread = false) => {
+    const at = using('flat', shot);
     bind(0, t.picture);
     setBox(at, box);
     gl.uniform1f(at.alpha, alpha);
@@ -279,11 +394,10 @@ function withWebgl(gl, canvas, onLost) {
   };
   /** One picture on its net, seen from another place. */
   const moved = (shot, t, from, box, part, dim, tone = 0) => {
-    const { program, at } = programs.net;
     const { turn, move } = between(widened(shot.view, shot.more), from);
     const whole = grown(box, shot.more);
     const count = net(shot.depth.width, shot.depth.height);
-    gl.useProgram(program);
+    const at = using('net', shot);
     bind(0, t.picture);
     bind(1, t.depth);
     setBox(at, box);
@@ -335,7 +449,7 @@ function withWebgl(gl, canvas, onLost) {
         keep();
         bind(2, a.picture); // not the one that is drawn on
         gl.bindFramebuffer(gl.FRAMEBUFFER, kept.frame);
-        flat(a, grown(box, earlier.more), 0.004, 1 / 0.004); // hardly to be trusted, but better than nothing at the edges
+        flat({}, a, grown(box, earlier.more), 0.004, 1 / 0.004); // hardly to be trusted, but better than nothing at the edges
         moved(earlier, a, from, box, -1, 1);
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         bind(2, kept.texture);
@@ -347,13 +461,19 @@ function withWebgl(gl, canvas, onLost) {
         if (b?.depth) moved(later, b, from, box, part, dim, tone);
       } else {
         gl.enable(gl.BLEND);
-        flat(a, grown(box, earlier.more), alpha, dim, tone, spread);
+        flat(earlier, a, grown(box, earlier.more), alpha, dim, tone, spread);
         gl.disable(gl.BLEND);
       }
       while (textures.size > KEPT) drop(textures.keys().next().value);
     },
+    breathes,
+    /** The plan's surroundings with this key are not needed any longer. */
+    scrap: (key) => gardens.has(key) && scrap(key),
     forget: () => [...textures.keys()].forEach(drop),
     close: () => {
+      [...gardens.keys()].forEach(scrap);
+      if (dice) gl.deleteTexture(dice);
+      if (dusk) gl.deleteTexture(dusk.texture);
       canvas.removeEventListener('webglcontextlost', lost);
       canvas.removeEventListener('webglcontextrestored', back);
       [...textures.keys()].forEach(drop);
@@ -397,6 +517,8 @@ function withCanvas(g, canvas) {
       }
       g.restore();
     },
+    breathes: () => false,
+    scrap: () => {},
     forget: () => {},
     close: () => {}
   };

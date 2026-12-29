@@ -280,21 +280,10 @@ html.ld-page .app-container {
     color: var(--ld-on-wall);
 }
 
-/* the sun going down over it, or coming up (see walk/hours.js) */
+/* the sun going down over it, or coming up (see walk/hours.js, which knows its place) */
 .ld-room-sky {
-    --ld-from-x: -0.15614;
-    --ld-from-y: -0.42;
-    --ld-wide: 1.35229;
-    --ld-high: 1.84;
     position: absolute;
     pointer-events: none;
-}
-
-.is-tall .ld-room-sky {
-    --ld-from-x: -0.09152;
-    --ld-from-y: -0.34;
-    --ld-wide: 1.28304;
-    --ld-high: 1.46;
 }
 
 .ld-room-sky video {
@@ -2949,7 +2938,7 @@ html.ld-page .app-container {
     max-height: calc(var(--ld-h) - var(--ui-topbar-h) - 12px);
     padding: 2px 22px 14px;
     overflow-y: auto;
-    background: var(--ld-night);
+    background: var(--ld-tag);
 }
 
 .is-low .ld-panel li {

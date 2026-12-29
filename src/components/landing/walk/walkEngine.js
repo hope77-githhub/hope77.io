@@ -43,6 +43,13 @@ const LEAP = 1200;
  * or trackpad and with a finger. A wheel scrolls in steps, and this makes one movement of them.
  */
 const BEHIND = [0.17, 0.1];
+/** Around the floor plan the wind and the water move (see breath.js): fetched this long after the plan is there, coming on over this time, and drawn no more often than this, in milliseconds, with a mouse and on a phone. */
+const BREATH_AFTER = 250;
+const BREATH_IN = 900;
+const BREATH_EVERY = [12, 28];
+/** Where a picture takes longer than this on the average of so many, the plan stands still. */
+const TIRED = 42;
+const TRIED = 40;
 /** While pictures are missing: how far apart the two that are drawn may lie, and how far one alone is moved on. */
 const GAP = 8;
 const REACH = 3;
@@ -81,12 +88,16 @@ export const shapeOf = (w, h) => (w / h < 1.3 ? 'tall' : 'wide');
  * @param {boolean} opts.still            no travelling: the picture changes from stop to stop
  * @param {{x, y, w, h}} opts.plan        where the floor plan lies on the stage, see plan.js
  * @param {(place: object) => void} opts.onPlace   where the words may stand at each stop, after every resize
+ * @param {() => object|null} opts.hour   the film of the evening or the morning that lies over the plan now, see hours.js
  * @param {() => void} opts.onReady       the tour's first picture is on the canvas
  * @param {() => void} opts.onRisen       out of a room, the floor plan has come to rest
  * @param {() => void} opts.onFail        the tour has nothing to show: its pictures did not arrive
  */
-export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', still = false, plan = null, onPlace, onReady, onRisen, onFail }) {
-  const film = createFilm(canvas, () => (dirty = true));
+export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', still = false, plan = null, hour = () => null, onPlace, onReady, onRisen, onFail }) {
+  const film = createFilm(canvas, () => {
+    gardens.forEach((g) => (g.there = false));
+    dirty = true;
+  });
   const thrifty = Boolean(navigator.connection?.saveData);
   const phone = window.matchMedia('(pointer: coarse)').matches;
   const surfaces = new Map(); // name -> { el, w, h, shown }
@@ -166,6 +177,93 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
   const seek = () => {
     const r = reel?.tour === tour ? reel : coming;
     if (r?.strip) r.strip.seek(Math.round(frameAt(shown, r)));
+  };
+
+  // ------------------------------------------------------------------ the wind and the water around the floor plan
+  const gardens = new Map(); // `${shape} ${light}` -> { key, ready, ground, shade, leaves, maps, whole, there, from, settle }, where `whole` says that it is decoded and `there` that it is on the graphics card
+  let slow = null; // { sum, n } while it is being tried, or true: it takes this machine too long
+  let breathed = 0;
+  let wished = 0;
+  const PARTS = ['ground', 'shade', 'leaves', 'maps'];
+  /** Fetches what moves around the plan in this shape and light, and answers once it is decoded. */
+  const plant = (shape, light) => {
+    const key = `${shape} ${light}`;
+    if (still || thrifty || !film.blends || slow === true || disposed) return Promise.resolve();
+    let g = gardens.get(key);
+    if (g) return g.ready;
+    // those of the other shape of window are not needed any longer
+    gardens.forEach((old, k) => {
+      if (k.startsWith(shape)) return;
+      old.close();
+      gardens.delete(k);
+    });
+    const stopped = new AbortController();
+    g = { key, there: false, from: 0, close: () => (stopped.abort(), film.scrap(key), PARTS.forEach((k) => g[k]?.close())) };
+    gardens.set(key, g);
+    const parts = [];
+    g.ready = readPack(start.garden(shape, light), (item, blob) => void parts.push(createImageBitmap(blob).then((b) => (disposed || gardens.get(key) !== g ? b.close() : (g[item.name] = b)))), stopped.signal)
+      .then(() => Promise.all(parts))
+      .then(() => {
+        g.whole = PARTS.every((k) => g[k]);
+      })
+      .catch((err) => {
+        // without it the plan stands still
+        if (err.name !== 'AbortError') console.warn(err);
+      });
+    return g.ready;
+  };
+  /** The garden of the plan that is on show, if it can move. */
+  const gardenOf = (r) => (r?.tour.key === 'hall' ? gardens.get(`${r.shape} ${r.light}`) : null);
+  /** Whether the plan's picture is in what is drawn. */
+  const atPlan = () => reel?.tour === tour && tour.key === 'hall' && reel.strip && frameAt(shown) < 1;
+  /** Has the plan drawn again and again while something moves in it. */
+  const breathe = (now, dt) => {
+    if (slow === true || !atPlan()) return;
+    const g = gardenOf(reel);
+    if (!g && drawn >= 0) {
+      wished ||= now;
+      if (now - wished > BREATH_AFTER) plant(reel.shape, reel.light);
+    }
+    // onto the graphics card, a little at a time: first that of the picture on show, then that of the other time of day
+    const next = [g, ...gardens.values()].find((o) => o?.whole && !o.there);
+    if (next && film.breathes(next)) {
+      next.there = true;
+      next.from = next === g ? now : now - BREATH_IN;
+      next.settle?.();
+    }
+    if (!g?.there) return;
+    const filmed = Boolean(hour()); // the film has pictures of its own to show
+    if (!filmed && now - breathed < BREATH_EVERY[phone ? 1 : 0]) return;
+    breathed = now;
+    dirty = true;
+    // a machine without graphics to speak of shows the plan as it was rendered
+    if (filmed || dt >= 1) return;
+    slow ??= { sum: 0, n: 0 };
+    slow.sum += dt * 1000;
+    slow.n += 1;
+    if (slow.n < TRIED) return;
+    if (slow.sum / slow.n > TIRED) {
+      slow = true;
+      gardens.forEach((old) => old.close());
+      gardens.clear();
+    } else slow = { sum: 0, n: 0 };
+  };
+  const live = (r, i) => {
+    const g = i === 0 && gardenOf(r);
+    if (!g?.there) return null;
+    const now = performance.now();
+    const u = clamp((now - g.from) / BREATH_IN, 0, 1);
+    const day = r.light === 'light' ? 1 : 0;
+    const over = hour();
+    return { key: g.key, life: u * u * (3 - 2 * u), time: (now / 1000) % 3600, lit: over ? lerp(day, over.lit, over.over) : day, hour: over };
+  };
+  /** Whether the film of the evening can be drawn into the plan; without that it lies over the canvas. */
+  const moves = () => slow !== true && atPlan() && Boolean(gardenOf(reel)?.there);
+  /** Answers when the garden of the other time of day can move too, or when it is too long in coming. */
+  const planted = (light) => {
+    const g = gardens.get(`${shapeOf(W, H)} ${light}`);
+    if (!g || g.there || !moves()) return Promise.resolve();
+    return Promise.race([new Promise((r) => (g.settle = r)), new Promise((r) => setTimeout(r, 1500))]);
   };
 
   // ------------------------------------------------------------------ where the picture lies on the stage
@@ -258,7 +356,7 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
   let lain = null; // where the picture on show lies
   let drawn = -1; // the picture on show, or the nearer one of two
   let spot = 0; // the exact place on show
-  const picture = (i) => ({ key: `${reel.tour.key}${reel.shape}${reel.light}${i}`, ...reel.strip.bitmaps.get(i), nearest: reel.list[i].near, view: reel.list[i].view, more: reel.list[i].more });
+  const picture = (i) => ({ key: `${reel.tour.key}${reel.shape}${reel.light}${i}`, ...reel.strip.bitmaps.get(i), nearest: reel.list[i].near, view: reel.list[i].view, more: reel.list[i].more, live: live(reel, i) });
   /** The same place, seen k times as close round a point of the stage. */
   const closer = (l, k, [x, y]) => ({ ...l, x: x + (l.x - x) * k, y: y + (l.y - y) * k, w: l.w * k, h: l.h * k });
   const zoomed = (l, now) => {
@@ -482,13 +580,15 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
   };
   const loop = (now) => {
     raf = requestAnimationFrame(loop);
-    const dt = Math.min(0.05, (now - last) / 1000);
+    const past = (now - last) / 1000;
+    const dt = Math.min(0.05, past);
     last = now;
     if (shown !== want) {
       follow(dt);
       seek();
       dirty = true;
     }
+    breathe(now, past);
     if (!dirty) return;
     dirty = false;
     draw(now);
@@ -520,6 +620,7 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
     if (spare?.tour === tour && spare.light === next && spare.shape === shape) return spare.set;
     drop();
     if (next === theme) return Promise.resolve();
+    if (tour.key === 'hall') plant(shape, next);
     const r = open(tour, shape, next);
     spare = r;
     r.set = new Promise((resolve) => {
@@ -629,6 +730,8 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
   return {
     prepare,
     show,
+    moves,
+    planted,
     warm,
     enter,
     thingAt,
@@ -667,7 +770,7 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
       fit(name, s);
       dirty = true;
     },
-    state: () => ({ tour: tour.key, aside: [...aside].map(([t, r]) => `${t.key}:${r.strip?.bitmaps.size || 0}`), want, shown, drawn, spot, shape: reel?.shape, light: reel?.light, stops: reel?.stops, have: reel?.strip?.blobs.filter(Boolean).length, decoded: reel?.strip?.bitmaps.size, W, H }),
+    state: () => ({ tour: tour.key, aside: [...aside].map(([t, r]) => `${t.key}:${r.strip?.bitmaps.size || 0}`), want, shown, drawn, spot, shape: reel?.shape, light: reel?.light, stops: reel?.stops, have: reel?.strip?.blobs.filter(Boolean).length, decoded: reel?.strip?.bitmaps.size, breath: slow === true ? 'tired' : Boolean(gardenOf(reel)?.there), W, H }),
     dispose: () => {
       disposed = true;
       cancelAnimationFrame(raf);
@@ -677,6 +780,8 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
       ro.disconnect();
       reel?.close();
       coming?.close();
+      gardens.forEach((g) => g.close());
+      gardens.clear();
       drop();
       aside.forEach((r) => r.close());
       film.close();

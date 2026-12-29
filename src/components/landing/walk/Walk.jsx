@@ -121,6 +121,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
       theme: themeRef.current,
       still,
       plan: planRef.current,
+      hour: () => hours.current?.now() ?? null,
       onPlace: setLayout,
       onReady: () => {
         setReady(true);
@@ -158,8 +159,9 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
   useEffect(() => {
     const films = createHours(skyRef.current, async () => {
       await engineRef.current?.prepare(themeRef.current);
+      await engineRef.current?.planted(themeRef.current);
       engineRef.current?.show(themeRef.current);
-    });
+    }, () => engineRef.current?.moves());
     hours.current = films;
     return () => {
       hours.current = null;

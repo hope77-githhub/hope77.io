@@ -24,6 +24,8 @@ function tour(key, places) {
     length: stops.reduce((sum, s) => sum + s.stay + s.go, 0),
     indexOf: (id) => stops.findIndex((s) => s.id === id),
     film: (shape, light) => FILMS[`../../../assets/home/${nameOf(key, shape, light)}.bin`],
+    /** What moves around the floor plan (see breath.js). */
+    garden: (shape, light) => FILMS[`../../../assets/home/${nameOf('garden', shape, light)}.bin`],
     /** The picture that is there before the film: the floor plan, or the whole room. */
     still: (shape, light) => STILLS[`../../../assets/images/landing/${nameOf(key, shape, light)}.webp`],
 
