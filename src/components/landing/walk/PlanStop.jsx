@@ -13,12 +13,12 @@ const PLACES = [
   { id: 'window', garage: true, name: ['개러지', 'Garage'], colour: '#8b97ab' },
   { id: 'entry', contact: true, name: ['연락', 'Contact'], colour: '#f2c230' }
 ];
-/** The rooms everyone uses, named on their floors as on any floor plan, each with what is found there. */
+/** The rooms everyone uses, each named after what is found there: the living room, the kitchen, the bath, and the balcony with its daylight. */
 const SHARED = [
-  { id: 'living', name: ['거실', 'Living room'], holds: ['경력', 'Career'] },
-  { id: 'kitchen', name: ['주방', 'Kitchen'], holds: ['자격증', 'Certificates'] },
-  { id: 'bath', name: ['욕실', 'Bath'], holds: ['소개', 'About'] },
-  { id: 'balcony', name: ['발코니', 'Balcony'] }
+  { id: 'living', name: ['경력', 'Career'] },
+  { id: 'kitchen', name: ['자격증', 'Certificates'] },
+  { id: 'bath', name: ['소개', 'About'] },
+  { id: 'balcony', light: true }
 ];
 const FLOOR = '#c3cde0';
 /** The names stand outside of the flat, on the side their rooms are on. */
@@ -29,8 +29,6 @@ const BESIDE = ['window', 'r6', 'r5', 'r4'];
 const GAP = 6;
 const OFF = { wide: 14, tall: 9 };
 const INSET = 12;
-/** On a flat drawn smaller than this, in pixels from wall to wall, the shared rooms have no space for their names, only for what they hold. */
-const ROOMY = 400;
 
 /** The middle of a room's outline. */
 const middle = (q) => {
@@ -89,7 +87,6 @@ function Plan({ floors, on, open, onPoint, onOpen }) {
   const ref = useRef(null);
   const [names, setNames] = useState(null);
   const { rooms, free, shape } = floors;
-  const roomy = rooms.r4[4] - rooms.r3[6] > ROOMY;
   // upright there is no space over the front door for its name: it is on the bar at the top
   const named = PLACES.filter((p) => shape === 'wide' || p.id !== 'entry');
   useLayoutEffect(() => {
@@ -105,7 +102,7 @@ function Plan({ floors, on, open, onPoint, onOpen }) {
       live = false;
     };
   }, [rooms, shape, lang]);
-  const holds = (s) => s.holds ?? (theme === 'dark' ? ['낮으로', 'Day'] : ['밤으로', 'Night']);
+  const nameOf = (s) => (s.light ? (theme === 'dark' ? ['낮으로', 'Day'] : ['밤으로', 'Night']) : s.name);
   const point = (id) => ({ onPointerEnter: () => onPoint(id), onPointerLeave: () => onPoint(null) });
   const focus = (id) => ({ onFocus: () => onPoint(id), onBlur: () => onPoint(null) });
   return (
@@ -128,14 +125,14 @@ function Plan({ floors, on, open, onPoint, onOpen }) {
         <button
           key={s.id}
           type="button"
-          className={`ld-floor${roomy ? '' : ' is-bare'}`}
+          className="ld-floor"
           style={{ transform: `translate(${Math.round(free[s.id][0])}px, ${Math.round(free[s.id][1])}px) translate(-50%, -50%)` }}
-          aria-expanded={s.holds ? open === s.id : undefined}
+          aria-expanded={s.light ? undefined : open === s.id}
           onClick={() => onOpen(s)}
           {...point(s.id)}
           {...focus(s.id)}
         >
-          <small>{t(...s.name)}</small> <span>{t(...holds(s))}</span>
+          {t(...nameOf(s))}
         </button>
       ))}
       {named.map((p) => (
