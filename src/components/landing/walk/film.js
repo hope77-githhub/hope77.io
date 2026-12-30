@@ -364,6 +364,7 @@ function withWebgl(gl, canvas, onLost) {
     gl.uniform1f(at.life, shot.live.life);
     gl.uniform1f(at.time, shot.live.time);
     gl.uniform1f(at.lit, shot.live.lit);
+    gl.uniform3fv(at.sun, shot.live.sun);
     gl.uniform3fv(at.axisX, v.slice(0, 3));
     gl.uniform3fv(at.axisY, v.slice(3, 6));
     gl.uniform3fv(at.axisZ, v.slice(6, 9));

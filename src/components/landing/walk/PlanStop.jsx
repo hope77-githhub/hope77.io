@@ -178,7 +178,7 @@ export default function PlanStop({ here, onFocus, style, floors, onEnter, onGara
     else setOpen(open === p.id ? null : p.id);
   };
   return (
-    <section className={`ld-stop ld-stop--hero${here ? ' is-here' : ''}`} style={style} onFocus={onFocus} aria-label={t('평면도', 'Floor plan')}>
+    <section className={`ld-stop ld-stop--hero${here ? ' is-here' : ''}`} style={style} onFocus={onFocus} aria-label={t('메인', 'Main')}>
       <div className={`ld-words${open ? ' is-open' : ''}`}>
         <p className="ld-lede">
           {t('반복되는 수작업은 도구로 바꾸고, 결과는 데이터로 확인합니다.', 'I turn repetitive manual work into tools, and check the results with data.')}

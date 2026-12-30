@@ -21,6 +21,7 @@ uniform sampler2D chance;
 uniform float life;        // how much of all this there is: 0 is the picture as it was rendered
 uniform float time;        // seconds
 uniform float lit;         // 1 by day, 0 at night
+uniform vec3 sun;          // the way to it, one metre long
 uniform sampler2D dusk;    // the film of the evening or the morning (see hours.js), how much of it there is, and where it lies in the picture
 uniform float over;
 uniform vec4 cut;
@@ -139,14 +140,15 @@ vec3 alive(vec2 seat) {
     bed += (lines * lines - 0.14) * (pool ? 0.34 : mix(0.48, 0.20, lit)) * bright * mix(vec3(0.85, 1.0, 1.0), vec3(1.0, 1.02, 0.98), lit) * wet;
     bed *= 1.0 + dot(slope, vec2(0.5, -0.8)) * 0.10 * wet;
     // the sun, or the moon, where a ripple throws it into the eye
-    vec3 to_sun = mix(vec3(-0.5436, -0.2890, 0.7880), vec3(-0.6021, 0.3201, 0.7314), lit);
-    vec3 h = normalize(to_sun - normalize(ray));
+    vec3 h = normalize(mix(vec3(-0.5436, -0.2890, 0.7880), sun, lit) - normalize(ray));
     vec2 steep = h.xy / h.z; // as steep as a ripple has to be for that
     vec2 spark = soft(mat2(0.80, 0.60, -0.60, 0.80) * p * 9.0 + time * 1.3).xy + soft(mat2(0.42, -0.91, 0.91, 0.42) * p * 14.0 - time * 1.9).zw - 1.0;
-    vec2 miss = slope * 0.09 + fine * 0.13 + spark * 0.09 * (0.6 + air) - steep;
-    float flash = 0.8 * exp(-dot(miss, miss) * 560.0) * exp(-dot(steep, steep) * 78.0);
+    float rough = mix(1.0, 2.6, lit); // the sun never stands as high as the moon: only the steepest ripples throw it up here
+    vec2 miss = (slope * 0.09 + fine * 0.13 + spark * 0.09 * (0.6 + air)) * rough - steep;
+    float flash = 0.8 * exp(-dot(miss, miss) * 560.0 / (rough * rough)) * exp(-dot(steep, steep) * mix(78.0, 6.0, lit));
+    vec3 beam = mix(vec3(1.0, 0.74, 0.46), vec3(1.0, 0.98, 0.93), smoothstep(0.12, 0.52, sun.z));
     hour += flash * wet * (1.0 - leaf.a) * mix(vec3(0.16, 0.19, 0.24), mix(vec3(1.0, 0.62, 0.34), vec3(1.0, 0.98, 0.93), lit), smoothstep(0.55, 0.85, lit));
-    bed += flash * wet * (pool ? 0.25 : 1.0) * mix(vec3(0.16, 0.19, 0.24), vec3(1.0, 0.98, 0.93), lit) * now;
+    bed += flash * wet * (pool ? 0.25 : 1.0) * mix(vec3(0.16, 0.19, 0.24), beam, lit) * now;
   }
   bed *= now;
 

@@ -9,9 +9,12 @@ const STEPS = 3;
 const STEP = 0.36;
 
 const FILMS = import.meta.glob('../../../assets/home/*.bin', { query: '?url', import: 'default', eager: true });
-const STILLS = import.meta.glob('../../../assets/images/landing/*-{wide,tall}{,-day}.webp', { query: '?url', import: 'default', eager: true });
+const STILLS = import.meta.glob('../../../assets/images/landing/*-{wide,tall}{,-day,-day-s*}.webp', { query: '?url', import: 'default', eager: true });
 /** Every set of pictures is there upright and wide, at night (the black version of the site) and by day (the white one). */
 const nameOf = (key, shape, light) => `${key}-${shape}${light === 'light' ? '-day' : ''}`;
+/** What sees the garden is there by day with the sun in every one of its places (see sunPath.js). */
+const underSun = (key, shape, light, sun) => nameOf(key, shape, light) + (light === 'light' ? `-s${sun}` : '');
+const home = (name) => FILMS[`../../../assets/home/${name}.bin`];
 
 function tour(key, places) {
   const stops = places.map((s) => (s.steps ? { ...s, turns: STEPS, stay: STEPS * STEP } : { ...s, turns: 1 }));
@@ -23,11 +26,12 @@ function tour(key, places) {
     /** All the scrolling of the tour, in screens. */
     length: stops.reduce((sum, s) => sum + s.stay + s.go, 0),
     indexOf: (id) => stops.findIndex((s) => s.id === id),
-    film: (shape, light) => FILMS[`../../../assets/home/${nameOf(key, shape, light)}.bin`],
+    /** The files its pictures are in. The first one knows of all of them: from the floor plan down to the first door it is the present sun's, and what is indoors is the same all day. */
+    films: (shape, light, sun) => (key === 'hall' && light === 'light' ? [home(underSun(key, shape, light, sun)), home(nameOf(key, shape, light))] : [home(nameOf(key, shape, light))]),
     /** What moves around the floor plan (see breath.js). */
-    garden: (shape, light) => FILMS[`../../../assets/home/${nameOf('garden', shape, light)}.bin`],
+    garden: (shape, light, sun) => home(underSun('garden', shape, light, sun)),
     /** The picture that is there before the film: the floor plan, or the whole room. */
-    still: (shape, light) => STILLS[`../../../assets/images/landing/${nameOf(key, shape, light)}.webp`],
+    still: (shape, light, sun) => STILLS[`../../../assets/images/landing/${key === 'hall' ? underSun(key, shape, light, sun) : nameOf(key, shape, light)}.webp`],
 
     /**
      * Where the visitor stands after so many screens.

@@ -279,9 +279,9 @@ html.ld-page .app-container {
     --ld-high: 1.46;
 }
 
-/* by day the water is no darker than the walls, but no lighter either */
+/* by day the water is darker than the walls, and in the morning the maple's shadow lies on it */
 [data-theme='light'] .ld-stop--hero .ld-text {
-    color: var(--ld-on-wall);
+    color: var(--ld-strong);
 }
 
 /* the sun going down over it, or coming up (see walk/hours.js, which knows its place) */

@@ -21,10 +21,9 @@ export function placeIn([left, top, right, foot], shape) {
   };
 }
 
-/** Before React runs: draws the plan where it is going to be. `urls` are its pictures: upright, wide, and both by day; `more` is the height of what stands under the words. */
-export function showFirst(urls, place, more) {
-  const at = window.location.hash;
-  if (at && at !== '#' && at !== '#/') return;
+/** Before React runs: draws the plan where it is going to be. `url` is its picture for this window and time of day, if the page opens on the plan; `more` is the height of what stands under the words. */
+export function showFirst(url, place, more) {
+  if (!url) return;
   const root = document.documentElement;
   const page = document.createElement('div');
   page.style.cssText = 'height:200vh'; // the page is going to be long: the scroll bar takes its room at once
@@ -41,7 +40,7 @@ export function showFirst(urls, place, more) {
   const [l, t, wide, high] = tall ? [-0.1, -0.34, 1.3, 1.46] : [-0.16021, -0.42, 1.36042, 1.84];
   const img = new Image();
   img.alt = '';
-  img.src = urls[(root.dataset.theme === 'light' ? 2 : 0) + (tall ? 0 : 1)];
+  img.src = url;
   img.style.cssText = `position:absolute;left:${x + w * l}px;top:${y + h * t}px;width:${w * wide}px;height:${h * high}px;max-width:none`;
   const stage = document.createElement('div');
   stage.style.cssText = `position:absolute;inset:0 0 auto;height:${H}px;overflow:hidden`;

@@ -16,7 +16,7 @@ export default function PlanButton({ room, className = '', ...rest }) {
           <rect key={k} {...{ x, y, width, height }} className={k === room ? 'is-on' : ''} style={k === room && COLOUR[k] ? { '--ld-door': COLOUR[k] } : undefined} />
         ))}
       </svg>
-      {t('평면도', 'Floor plan')}
+      {t('메인', 'Main')}
     </button>
   );
 }

@@ -6,6 +6,7 @@ import { DIVE, LOW, createWalk, shapeOf } from './walkEngine';
 import { fills, floorsAt, planIn } from './plan';
 import { createHours } from './hours';
 import { HALL } from './tours';
+import { shareOf } from './sunPath';
 import PlanButton from './PlanButton';
 import { startsInStudio } from '../../world/buildFilms';
 
@@ -41,7 +42,7 @@ const SKY_MS = 600;
  */
 export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlace, onBack, onPlan, planAsked = 0, onAtPlan, onDoor, heading, alt, children }) {
   const { t } = useLanguage();
-  const { theme } = useTheme();
+  const { theme, sun } = useTheme();
   const rootRef = useRef(null);
   const stageRef = useRef(null);
   const canvasRef = useRef(null);
@@ -66,6 +67,8 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
   const shown = useRef([]); // the step each stop shows
   const themeRef = useRef(theme);
   themeRef.current = theme;
+  const sunRef = useRef(sun);
+  sunRef.current = sun;
   const tourRef = useRef(tour);
   tourRef.current = tour;
   const onBackRef = useRef(onBack);
@@ -119,6 +122,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
       canvas: canvasRef.current,
       tour: tourRef.current,
       theme: themeRef.current,
+      sun: sunRef.current,
       still,
       plan: planRef.current,
       hour: () => hours.current?.now() ?? null,
@@ -150,12 +154,13 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
     const { clientWidth: w, clientHeight: h } = stageRef.current;
     const plan = planRef.current;
     const seen = !still && ready && !leaving && tour === HALL && at.current < 0.02 && !document.hidden && plan && fills(plan, shapeOf(w, h), w, h);
-    if (seen && (await hours.current.play(shapeOf(w, h), next))) return undefined;
+    if (seen && (await hours.current.play(shapeOf(w, h), next, shareOf(sunRef.current)))) return undefined;
     return there;
   });
   useLayoutEffect(() => {
     if (!hours.current?.covers()) engineRef.current?.show(theme);
   }, [theme]);
+  useLayoutEffect(() => engineRef.current?.sunTo(sun), [sun]);
   useEffect(() => {
     const films = createHours(skyRef.current, async () => {
       await engineRef.current?.prepare(themeRef.current);
@@ -588,8 +593,8 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
       <div className="ld-room" ref={stageRef} style={into} tabIndex={-1} onPointerMove={onMove} onClick={onClick}>
         {(!moved || failed) && (
           <picture>
-            <source media="(max-aspect-ratio: 13/10)" srcSet={tour.still('tall', theme)} />
-            <img className="ld-room-still" src={tour.still('wide', theme)} alt="" fetchpriority="high" decoding="sync" />
+            <source media="(max-aspect-ratio: 13/10)" srcSet={tour.still('tall', theme, sun)} />
+            <img className="ld-room-still" src={tour.still('wide', theme, sun)} alt="" fetchpriority="high" decoding="sync" />
           </picture>
         )}
         <canvas className="ld-room-film" ref={canvasRef} role="img" aria-label={alt} />

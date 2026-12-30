@@ -5,7 +5,7 @@ import Seg from './ui/Seg';
 import avatar from '../assets/images/profile/jahoon-jang-avatar.jpeg';
 
 const PAGES = [
-  { key: 'home', ko: '평면도', en: 'Floor plan' },
+  { key: 'home', ko: '메인', en: 'Main' },
   { key: 'list', ko: '프로젝트 목록', en: 'Project list', short: ['목록', 'List'] },
   { key: 'contact', ko: '연락', en: 'Contact' }
 ];
@@ -26,7 +26,7 @@ export default function TopAppBar({ currentPage = 'home', onNavigate, variant = 
           type="button"
           className="ui-brand"
           onClick={() => onNavigate('home')}
-          aria-label={t('장자훈, 평면도로', 'Jahoon Jang, to the floor plan')}
+          aria-label={t('장자훈, 메인으로', 'Jahoon Jang, to the main page')}
         >
           <img className="ui-brand-avatar" src={avatar} alt="" width="36" height="36" />
           <span className="ui-brand-name">{t('장자훈', 'Jahoon Jang')}</span>

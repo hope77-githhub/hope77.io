@@ -8,6 +8,7 @@
 import { Strip, readPack } from './plates';
 import { createFilm, grown } from './film';
 import { FLOORS } from './plan';
+import { shareOf, sunAt } from './sunPath';
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -26,8 +27,11 @@ const HANG = 46;
 const REACH_OUT = 40;
 /** So many films are kept beside the one on show: the home's, and the rooms' fetched or left last. */
 const ASIDE = 3;
-/** One film goes over into the next within this time, in milliseconds. */
+/** One film goes over into the next within this time, in milliseconds. While the plan is on show the sun moves on to its next place in this time. */
 const OVER = 260;
+const MOVES_ON = 2400;
+/** Of the pictures from the floor plan down to the first door so many are here before those from indoors are fetched as well. */
+const AHEAD = 5;
 /** From the floor plan down into the flat: the window is filled by the picture after this share of the way. */
 const DOWN = 0.3;
 /** And after this share the picture reaches the window's right and lower edge: from there on the flat goes on past its own. */
@@ -85,6 +89,7 @@ export const shapeOf = (w, h) => (w / h < 1.3 ? 'tall' : 'wide');
  * @param {HTMLCanvasElement} opts.canvas
  * @param {object} opts.tour              the home or a room, see tours.js
  * @param {'dark'|'light'} opts.theme     at night or by day
+ * @param {number} opts.sun                which of its places the sun is at by day, see sunPath.js
  * @param {boolean} opts.still            no travelling: the picture changes from stop to stop
  * @param {{x, y, w, h}} opts.plan        where the floor plan lies on the stage, see plan.js
  * @param {(place: object) => void} opts.onPlace   where the words may stand at each stop, after every resize
@@ -93,7 +98,7 @@ export const shapeOf = (w, h) => (w / h < 1.3 ? 'tall' : 'wide');
  * @param {() => void} opts.onRisen       out of a room, the floor plan has come to rest
  * @param {() => void} opts.onFail        the tour has nothing to show: its pictures did not arrive
  */
-export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', still = false, plan = null, hour = () => null, onPlace, onReady, onRisen, onFail }) {
+export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', sun: high = 2, still = false, plan = null, hour = () => null, onPlace, onReady, onRisen, onFail }) {
   const film = createFilm(canvas, () => {
     gardens.forEach((g) => (g.there = false));
     dirty = true;
@@ -108,6 +113,7 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
   let coming = null;
   const aside = new Map(); // tour -> its pictures, put by: fetched ahead, or left a moment ago
   let theme = first;
+  let sun = high;
   let spare = null; // the pictures of the other time of day, fetched before the page changes over
   let want = 0; // where the reader is: a stop, or on the way to the next (1.5 is halfway from the second to the third)
   let shown = 0;
@@ -120,14 +126,23 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
   /** Fetches a tour's pictures. With `by` they are only put by, and from place `by` on. */
   const open = (of, shape, light, by = null) => {
     const stopped = new AbortController();
-    const r = { tour: of, shape, light, by, strip: null, list: [], stops: [], about: null, over: false, close: () => (stopped.abort(), r.strip?.close()) };
+    const r = { tour: of, shape, light, sun: of.key === 'hall' && light === 'light' ? sun : null, by, strip: null, list: [], stops: [], about: null, over: false, close: () => (stopped.abort(), r.strip?.close()) };
+    const [url, ...more] = of.films(shape, light, r.sun);
+    const add = (item, blob, depth) => {
+      if (!item.size || (!r.stops.includes(item.i) && (still || (thrifty && item.i % 3)))) return true; // left out, the rest goes on
+      r.strip.add(item.i, blob, still ? null : depth);
+      return true;
+    };
+    let came = 0;
+    let begun;
+    const under = new Promise((resolve) => (begun = resolve));
     r.ready = new Promise((resolve, reject) => {
-      readPack(
-        of.film(shape, light),
+      const whole = readPack(
+        url,
         (item, blob, depth) => {
-          if (!item.size || (!r.stops.includes(item.i) && (still || (thrifty && item.i % 3)))) return true; // left out, the rest goes on
-          r.strip.add(item.i, blob, still ? null : depth);
-          return true;
+          came += 1;
+          if (came === AHEAD) begun(true);
+          return add(item, blob, depth);
         },
         stopped.signal,
         (items) => {
@@ -144,7 +159,12 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
           if (r.by != null) r.strip.putBy(Math.round(frameAt(r.by, r)));
           else r.strip.seek(Math.round(frameAt(shown, r)));
         }
-      )
+      ).finally(() => begun(Boolean(r.strip)));
+      Promise.allSettled([whole, ...more.map((rest) => under.then((go) => go && readPack(rest, add, stopped.signal)))])
+        .then((all) => {
+          const lost = all.find((a) => a.status === 'rejected');
+          if (lost) throw lost.reason;
+        })
         .catch((err) => {
           // a download that breaks off later leaves the pictures that arrived
           if (!r.strip?.blobs.some(Boolean)) reject(err);
@@ -181,20 +201,21 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
   };
 
   // ------------------------------------------------------------------ the wind and the water around the floor plan
-  const gardens = new Map(); // `${shape} ${light}` -> { key, ready, ground, shade, leaves, maps, whole, there, from, settle }, where `whole` says that it is decoded and `there` that it is on the graphics card
+  const gardens = new Map(); // the shape, the light and the sun's place -> { key, ready, ground, shade, leaves, maps, whole, there, from, settle }, where `whole` says that it is decoded and `there` that it is on the graphics card
   let slow = null; // { sum, n } while it is being tried, or true: it takes this machine too long
   let breathed = 0;
   let wished = 0;
   const PARTS = ['ground', 'shade', 'leaves', 'maps'];
+  const bedOf = (shape, light, at = sun) => `${shape} ${light}${light === 'light' ? ` ${at}` : ''}`;
   /** Fetches what moves around the plan in this shape and light, and answers once it is decoded. */
-  const plant = (shape, light) => {
-    const key = `${shape} ${light}`;
+  const plant = (shape, light, at = sun) => {
+    const key = bedOf(shape, light, at);
     if (still || thrifty || !film.blends || slow === true || disposed) return Promise.resolve();
     let g = gardens.get(key);
     if (g) return g.ready;
-    // those of the other shape of window are not needed any longer
+    // those of the other shape of window, or of another sun, are not needed any longer
     gardens.forEach((old, k) => {
-      if (k.startsWith(shape)) return;
+      if (k === bedOf(shape, 'dark') || k === bedOf(shape, 'light', at)) return;
       old.close();
       gardens.delete(k);
     });
@@ -202,7 +223,7 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
     g = { key, there: false, from: 0, close: () => (stopped.abort(), film.scrap(key), PARTS.forEach((k) => g[k]?.close())) };
     gardens.set(key, g);
     const parts = [];
-    g.ready = readPack(start.garden(shape, light), (item, blob) => void parts.push(createImageBitmap(blob).then((b) => (disposed || gardens.get(key) !== g ? b.close() : (g[item.name] = b)))), stopped.signal)
+    g.ready = readPack(start.garden(shape, light, at), (item, blob) => void parts.push(createImageBitmap(blob).then((b) => (disposed || gardens.get(key) !== g ? b.close() : (g[item.name] = b)))), stopped.signal)
       .then(() => Promise.all(parts))
       .then(() => {
         g.whole = PARTS.every((k) => g[k]);
@@ -214,16 +235,16 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
     return g.ready;
   };
   /** The garden of the plan that is on show, if it can move. */
-  const gardenOf = (r) => (r?.tour.key === 'hall' ? gardens.get(`${r.shape} ${r.light}`) : null);
+  const gardenOf = (r) => (r?.tour.key === 'hall' ? gardens.get(bedOf(r.shape, r.light, r.sun)) : null);
   /** Whether the plan's picture is in what is drawn. */
   const atPlan = () => reel?.tour === tour && tour.key === 'hall' && reel.strip && frameAt(shown) < 1;
   /** Has the plan drawn again and again while something moves in it. */
   const breathe = (now, dt) => {
     if (slow === true || !atPlan()) return;
     const g = gardenOf(reel);
-    if (!g && drawn >= 0) {
+    if (!g && drawn >= 0 && !fade) {
       wished ||= now;
-      if (now - wished > BREATH_AFTER) plant(reel.shape, reel.light);
+      if (now - wished > BREATH_AFTER) plant(reel.shape, reel.light, reel.sun ?? sun);
     }
     // onto the graphics card, a little at a time: first that of the picture on show, then that of the other time of day
     const next = [g, ...gardens.values()].find((o) => o?.whole && !o.there);
@@ -256,13 +277,13 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
     const u = clamp((now - g.from) / BREATH_IN, 0, 1);
     const day = r.light === 'light' ? 1 : 0;
     const over = hour();
-    return { key: g.key, life: u * u * (3 - 2 * u), time: (now / 1000) % 3600, lit: over ? lerp(day, over.lit, over.over) : day, hour: over };
+    return { key: g.key, life: u * u * (3 - 2 * u), time: (now / 1000) % 3600, lit: over ? lerp(day, over.lit, over.over) : day, sun: sunAt(over ? over.share : shareOf(r.sun ?? sun)), hour: over };
   };
   /** Whether the film of the evening can be drawn into the plan; without that it lies over the canvas. */
   const moves = () => slow !== true && atPlan() && Boolean(gardenOf(reel)?.there);
   /** Answers when the garden of the other time of day can move too, or when it is too long in coming. */
   const planted = (light) => {
-    const g = gardens.get(`${shapeOf(W, H)} ${light}`);
+    const g = gardens.get(bedOf(shapeOf(W, H), light));
     if (!g || g.there || !moves()) return Promise.resolve();
     return Promise.race([new Promise((r) => (g.settle = r)), new Promise((r) => setTimeout(r, 1500))]);
   };
@@ -357,7 +378,7 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
   let lain = null; // where the picture on show lies
   let drawn = -1; // the picture on show, or the nearer one of two
   let spot = 0; // the exact place on show
-  const picture = (i) => ({ key: `${reel.tour.key}${reel.shape}${reel.light}${i}`, ...reel.strip.bitmaps.get(i), nearest: reel.list[i].near, view: reel.list[i].view, more: reel.list[i].more, live: live(reel, i) });
+  const picture = (i) => ({ key: `${reel.tour.key}${reel.shape}${reel.light}${reel.sun ?? ''} ${i}`, ...reel.strip.bitmaps.get(i), nearest: reel.list[i].near, view: reel.list[i].view, more: reel.list[i].more, live: live(reel, i) });
   /** The same place, seen k times as close round a point of the stage. */
   const closer = (l, k, [x, y]) => ({ ...l, x: x + (l.x - x) * k, y: y + (l.y - y) * k, w: l.w * k, h: l.h * k });
   const zoomed = (l, now) => {
@@ -433,9 +454,12 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
     drawn = i;
     spot = found.f;
     if (fade) {
-      const k = (now - fade.t0) / OVER;
+      // the reader goes on: the plan as it was is not to stay over what he sees now
+      if (fade.of && spot > 0.02 && fade.ms > OVER) Object.assign(fade, { t0: now - ((now - fade.t0) / fade.ms) * OVER, ms: OVER });
+      const k = (now - fade.t0) / (fade.ms || OVER);
       if (k < 1) {
         const was = fade.about ? closer(fade.l, 1 + 0.4 * Math.max(0, k), fade.about) : fade.l; // the plan is still coming closer
+        if (fade.of) fade.shot.live = live(fade.of, fade.i); // its water moves on
         film.put(fade.shot, null, 0, was, { alpha: 1 - Math.max(0, k), clip: was.boxW < W ? [was.left, was.boxW] : null, spread: was.boxW === W });
         dirty = true;
       } else fade = null;
@@ -484,7 +508,12 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
   const take = (next) => {
     fade = null;
     leap = null;
-    if (reel?.tour === next.tour || !reel?.strip) reel?.close();
+    if (reel?.tour === next.tour && reel.shape === next.shape && reel.light === next.light && ready && drawn >= 0 && reel.strip?.bitmaps.has(drawn)) {
+      // the same place an hour or so later
+      const was = reel;
+      fade = { shot: picture(drawn), of: was, i: drawn, l: lain, t0: performance.now(), ms: MOVES_ON };
+      setTimeout(() => was.close(), MOVES_ON + OVER);
+    } else if (reel?.tour === next.tour || !reel?.strip) reel?.close();
     else {
       // out of one door and in at the next: what was on show goes over into the new picture, and is put by
       if (ready && drawn >= 0 && reel.strip.bitmaps.has(drawn) && reel.shape === next.shape && reel.light === next.light) fade = { shot: picture(drawn), l: lain, about: zoom?.in && zoom.about, t0: performance.now() };
@@ -517,13 +546,14 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
   /** Pictures put by for another shape of window or time of day are let go, and no longer fetched. */
   const tidy = () => {
     for (const [t, r] of aside) {
-      if (r.shape === shapeOf(W, H) && r.light === theme) continue;
+      if (suits(r)) continue;
       r.close();
       aside.delete(t);
     }
   };
   /** Whether these are the pictures of the tour, for this window and time of day. */
-  const fits = (r) => r?.tour === tour && r.shape === shapeOf(W, H) && r.light === theme;
+  const suits = (r, light = theme) => r.shape === shapeOf(W, H) && r.light === light && (r.sun == null || r.sun === sun);
+  const fits = (r) => r?.tour === tour && suits(r);
   const choose = () => {
     tidy();
     if (fits(coming)) return;
@@ -618,7 +648,7 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
   /** Fetches the room as it is at the other time of day, and answers once it can be shown from where the reader stands. */
   const prepare = (next) => {
     const shape = shapeOf(W, H);
-    if (spare?.tour === tour && spare.light === next && spare.shape === shape) return spare.set;
+    if (spare?.tour === tour && suits(spare, next)) return spare.set;
     drop();
     if (next === theme) return Promise.resolve();
     if (tour.key === 'hall') plant(shape, next);
@@ -642,7 +672,7 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
   const show = (next) => {
     if (next === theme) return;
     theme = next;
-    if (spare?.tour === tour && spare.light === next && spare.shape === shapeOf(W, H) && spare.strip?.bitmaps.size) {
+    if (spare?.tour === tour && suits(spare) && spare.strip?.bitmaps.size) {
       const r = spare;
       spare = null;
       r.onPicture = null;
@@ -655,6 +685,17 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
     }
     drop();
     choose();
+  };
+
+  /** The sun has gone on to another of its places: what is seen from above goes over into that. */
+  const sunTo = (place) => {
+    if (place === sun) return;
+    sun = place;
+    if (spare?.sun != null) drop();
+    wished = 0;
+    const gone = [...aside].filter(([, r]) => !suits(r));
+    choose();
+    gone.forEach(([t, r]) => t !== tour && warm(t, r.by ?? 0).catch(() => {}));
   };
 
   /** Fetches a tour ahead of the visitor, to be entered at place `at`, and answers once that can be shown. */
@@ -733,6 +774,7 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
     arrived: () => (!reel || reel.over ? Promise.resolve() : new Promise((r) => (reel.onOver = r))),
     prepare,
     show,
+    sunTo,
     moves,
     planted,
     warm,
@@ -773,7 +815,7 @@ export function createWalk({ stage, canvas, tour: start, theme: first = 'dark', 
       fit(name, s);
       dirty = true;
     },
-    state: () => ({ tour: tour.key, aside: [...aside].map(([t, r]) => `${t.key}:${r.strip?.bitmaps.size || 0}`), want, shown, drawn, spot, shape: reel?.shape, light: reel?.light, stops: reel?.stops, have: reel?.strip?.blobs.filter(Boolean).length, decoded: reel?.strip?.bitmaps.size, breath: slow === true ? 'tired' : Boolean(gardenOf(reel)?.there), W, H }),
+    state: () => ({ tour: tour.key, aside: [...aside].map(([t, r]) => `${t.key}:${r.strip?.bitmaps.size || 0}`), want, shown, drawn, spot, shape: reel?.shape, light: reel?.light, sun: reel?.sun, stops: reel?.stops, have: reel?.strip?.blobs.filter(Boolean).length, decoded: reel?.strip?.bitmaps.size, breath: slow === true ? 'tired' : Boolean(gardenOf(reel)?.there), W, H }),
     dispose: () => {
       disposed = true;
       cancelAnimationFrame(raf);
