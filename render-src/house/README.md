@@ -12,6 +12,7 @@
 cd render-src/house
 mkdir -p tex out web look
 python textures.py            # 재질 그림 (tex/)
+python clouds.py              # 구름의 모양 (tex/clouds_n.webp)
 python webtex.py              # 재질 그림을 웹용으로 줄여 src/assets/house/tex에 저장
 python wood.py                # 멀리 보이는 나무 그림
 python preview.py views=top4,desk,r0   # 미리보기 (look/)
@@ -34,6 +35,7 @@ CPU 네 개로 `bakeall.sh 1`이 20분쯤 걸리고, 숫자에 비례해 길어�
 | `props.py` | 방마다 놓이는 물건과 전등, 안내 데스크, 라운지 |
 | `park.py` | 나무, 조각, 호수, 테라스, 바닷가 |
 | `textures.py`, `mats.py` | 재질 그림과 색 |
+| `clouds.py` | 구름의 모양. 네 변이 서로 이어지는 그림 한 장입니다 |
 | `kit.py` | 상자, 관, 곡면 같은 기본 도형과 빛 그림의 자리 배치 |
 | `layout.py` | 해의 위치, 빛 그림의 크기 |
 | `bake.py`, `denoise.py` | 빛 계산과 정리 |
