@@ -18,8 +18,8 @@ export const LEVELS = ['low', 'medium', 'high'];
 
 const SETTINGS = {
   low: { sharp: 1.25, shadow: 2048, lake: 0, floor: 0, light: 1, probe: 128, leaves: 0.8, grass: 0, soft: 0, lens: null },
-  medium: { sharp: 1.5, shadow: 3072, lake: 0.45, floor: 0.4, light: 1, probe: 256, leaves: 1, grass: 26, soft: 14, lens: { gaps: 8, bounce: 0, shafts: 18, smear: 8, glow: 1 } },
-  high: { sharp: 2, shadow: 4096, lake: 0.6, floor: 0.55, light: 1, probe: 512, leaves: 1, grass: 70, soft: 26, lens: { gaps: 16, bounce: 2, shafts: 40, smear: 12, glow: 1 } }
+  medium: { sharp: 1.5, shadow: 3072, lake: 0.45, floor: 0.4, light: 1, probe: 256, leaves: 1, grass: 44, soft: 14, lens: { gaps: 8, bounce: 0, shafts: 18, smear: 8, glow: 1 } },
+  high: { sharp: 2, shadow: 4096, lake: 0.6, floor: 0.55, light: 1, probe: 512, leaves: 1, grass: 125, soft: 26, lens: { gaps: 16, bounce: 2, shafts: 40, smear: 12, glow: 1 } }
 };
 /** A phone holds the picture close, so it stays sharper, and its lake keeps its mirror: the effects are what it leaves out, and half of the pictures' size. */
 const IN_HAND = { sharp: 1.75, lake: 0.45, light: 0.5 };
@@ -82,16 +82,25 @@ export const keepEffects = (own) => {
   }
 };
 
-/** The name of the graphics card, as far as the browser tells it. */
+/**
+ * The name of the graphics card, as far as the browser tells it. The new way to the card (WebGPU) only tells its family, as in "amd rdna-4",
+ * which a small one that is part of the processor may share with a large one. The old way (WebGL) tells the name itself, so that is asked as well.
+ */
 const cardOf = (renderer) => {
+  const nameFrom = (gl) => {
+    const info = gl.getExtension('WEBGL_debug_renderer_info');
+    return gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '';
+  };
   try {
-    const gl = renderer.backend.gl;
-    if (gl) {
-      const info = gl.getExtension('WEBGL_debug_renderer_info');
-      return gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '';
-    }
+    if (renderer.backend.gl) return nameFrom(renderer.backend.gl);
     const { vendor = '', architecture = '', description = '' } = renderer.backend.device?.adapterInfo || {};
-    return `${vendor} ${architecture} ${description}`;
+    let name = '';
+    const gl = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' });
+    if (gl) {
+      name = nameFrom(gl);
+      gl.getExtension('WEBGL_lose_context')?.loseContext(); // a page may only hold a few of them
+    }
+    return `${vendor} ${architecture} ${description} ${name}`;
   } catch (e) {
     return '';
   }

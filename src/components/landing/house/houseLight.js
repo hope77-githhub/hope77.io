@@ -4,7 +4,7 @@
 // ambient occlusion. Here the layers are added up for the present time of day into one picture for every part of the
 // building, which its surfaces read. So the sun can go round and set, and a frame still costs no more than one look at a picture.
 import * as THREE from 'three/webgpu';
-import { Fn, If, clamp, mix as blend, dot, float, floor, ivec2, max, step as over, texture, textureLoad, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
+import { Fn, If, Loop, clamp, cos, sin, sqrt, mix as blend, dot, float, floor, ivec2, max, step as over, texture, textureLoad, uniform, uv, vec2, vec3, vec4 } from 'three/tsl';
 import { sunAt } from '../walk/sunPath';
 import TOPS from '../../../assets/house/light.json';
 import SKY from '../../../assets/house/sky.json';
@@ -218,9 +218,10 @@ const WIDEST = 10;
 export function sunShadow(looks) {
   const wide = uniform(new THREE.Vector2(1, 1)); // what the picture of depths covers, in metres
   const deep = uniform(1);
+  // the looks lie in a spiral. They are a loop on the graphics card and not written out one by one: every material has this in it, and would take so much longer to get ready
   const spread = (i, n) => {
-    const r = Math.sqrt((i + 0.5) / n);
-    return [r * Math.cos(i * 2.39996), r * Math.sin(i * 2.39996)];
+    const a = float(i).mul(2.39996).toVar();
+    return vec2(cos(a), sin(a)).mul(sqrt(float(i).add(0.5).div(n)));
   };
   const filter = Fn(({ depthTexture, shadowCoord, shadow }, builder) => {
     if (builder.material.isMeshLambertNodeMaterial || !builder.renderer.backend.isWebGPUBackend) return evenly(depthTexture, shadowCoord, shadow);
@@ -230,22 +231,20 @@ export function sunShadow(looks) {
     const seek = vec2(AROUND).div(wide).toVar();
     const [sum, many] = [float(0).toVar(), float(0).toVar()];
     const few = Math.round(looks / 2);
-    for (let i = 0; i < few; i++) {
-      const [x, y] = spread(i, few);
-      const d = textureLoad(depthTexture, ivec2(clamp(at.add(seek.mul(vec2(x, y))), 0, 0.9999).mul(size))).r;
-      const before = over(d, z.sub(0.0002));
+    Loop(few, ({ i }) => {
+      const d = textureLoad(depthTexture, ivec2(clamp(at.add(seek.mul(spread(i, few))), 0, 0.9999).mul(size))).r.toVar();
+      const before = over(d, z.sub(0.0002)).toVar();
       sum.addAssign(d.mul(before));
       many.addAssign(before);
-    }
+    });
     const lit = float(1).toVar();
     If(many.greaterThan(0), () => {
       const off = max(z.sub(sum.div(many)), 0).mul(deep);
       const edge = clamp(vec2(off.mul(SUN_WIDE / 2)).div(wide).mul(size), 0.8, WIDEST).div(size).toVar();
       const all = float(0).toVar();
-      for (let i = 0; i < looks; i++) {
-        const [x, y] = spread(i, looks);
-        all.addAssign(texture(depthTexture, at.add(edge.mul(vec2(x, y)))).compare(z));
-      }
+      Loop(looks, ({ i }) => {
+        all.addAssign(texture(depthTexture, at.add(edge.mul(spread(i, looks)))).compare(z));
+      });
       lit.assign(all.div(looks));
     });
     return lit;

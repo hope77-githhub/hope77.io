@@ -31,6 +31,7 @@ import {
   normalize,
   pmremTexture,
   positionLocal,
+  positionView,
   positionWorld,
   pow,
   reflect,
@@ -49,7 +50,7 @@ import {
 } from 'three/tsl';
 import { createSky } from './houseSky';
 import { TILE } from './houseWaves';
-import { SEA } from './plan';
+import { SEA, VILLA } from './plan';
 
 const LUMA = vec3(0.2126, 0.7152, 0.0722);
 const PICTURES = import.meta.glob('../../../assets/house/{tex,sky}/*.webp', { query: '?url', import: 'default', eager: true });
@@ -57,6 +58,10 @@ const PICTURES = import.meta.glob('../../../assets/house/{tex,sky}/*.webp', { qu
 const RELIEF = { brick: 1, paver: 0.9, slates: 1, lawn: 0.8, concrete: 0.9, oak: 0.8, veneer: 0.6, stone: 0.7, plaster: 0.6, carpet: 1, moss: 0.9, gravel: 1, bark: 1.2, beechbark: 0.9 };
 /** The pieces were measured out for pictures of another size (render-src/house/kit.py, TILE): how often the photograph that is there now fits into one of those, across and up. */
 const FITS = { brick: 1.44 / 2, paver: 1.44 / 1.9, slates: 1.6 / 1.5, oak: 1.2 / 2.1, veneer: 1.2 / 1.83, carpet: 0.64 / 1.7, gravel: 1 / 1.2, bark: [0.6, 1.2], beechbark: [1, 0.5], concrete: [3.6 / 2.7, 1.8 / 2.7] };
+/** Twigs whose picture also tells how each of their leaves is turned. */
+const TURNED = new Set(['leaf.broad', 'leaf.maple']);
+/** What the weather leaves its marks on, and how strongly. */
+const WEATHERED = { brick: 1, plaster: 1, concrete: 1, slates: 1.25, stone: 0.6 };
 /** Kinds that wear another's picture. */
 const WEARS = { plank: 'oak' };
 /** The strongest tint a surface's points can carry (render-src/house/export.py keeps their root, as a share of this). */
@@ -176,7 +181,7 @@ export function createMaterials({ map, zones, aniso, floor: floorMirror, pond: p
   const covered = (alpha, where, size) => {
     const p = where.mul(size);
     const level = max(log2(max(max(dFdx(p).length(), dFdy(p).length()), 1)), 0);
-    const a = alpha.mul(level.mul(0.28).add(1));
+    const a = alpha.mul(level.mul(0.2).add(1));
     return clamp(a.sub(0.36).div(max(fwidth(a), 0.02)).add(0.5), 0, 1);
   };
 
@@ -209,9 +214,44 @@ export function createMaterials({ map, zones, aniso, floor: floorMirror, pond: p
   const lawnAt = (p) => {
     const near = texture(picture('lawn_c', true), vec2(p.x, p.y.negate()).div(2.4)).rgb;
     const wide = texture(picture('lawn_c', true), vec2(p.y, p.x).div(2.4).mul(0.19)).rgb;
-    const patches = noise(p.mul(0.09)).mul(0.5).add(noise(p.mul(0.41)).mul(0.28)).add(noise(p.mul(1.9)).mul(0.14));
+    // tufts that stand up and hollows that lie in their own shade: what one sees of a lawn from further off than its blades
+    const tufts = noise(p.mul(3.7)).mul(0.45).add(noise(p.mul(8.3).add(17)).mul(0.33)).add(noise(p.mul(19)).mul(0.22));
+    const patches = noise(p.mul(0.09)).mul(0.4).add(noise(p.mul(0.41)).mul(0.24)).add(noise(p.mul(1.9)).mul(0.16)).add(tufts.sub(0.5).mul(0.62));
     const mown = smoothstep(-0.25, 0.25, sin(p.x.mul(0.5).add(p.y.mul(2.1)).add(noise(p.mul(0.05)).mul(5)))).mul(0.09);
-    return mix(near, wide, 0.42).mul(vec3(0.5, 0.585, 0.36)).mul(patches.add(0.56).add(mown)).mul(mix(vec3(1, 1, 1), vec3(1.16, 1.02, 0.72), smoothstep(0.35, 0.75, noise(p.mul(0.13).add(9)))));
+    // no lawn is one green: dry patches that go towards straw, and dark ones where it is damp or clover grows
+    const dry = smoothstep(0.42, 0.85, noise(p.mul(0.13).add(9)).mul(0.62).add(noise(p.mul(0.57).add(3)).mul(0.38)));
+    const damp = smoothstep(0.5, 0.82, noise(p.mul(0.21).add(31)).mul(0.7).add(noise(p.mul(1.3).add(5)).mul(0.3)));
+    const picked = mix(near, wide, 0.42).toVar();
+    const own = mix(vec3(dot(picked, LUMA)), picked, 0.84); // seen from standing height one looks into the blades, and between them it is dull
+    return own.mul(vec3(0.47, 0.465, 0.355)).mul(patches.add(0.5).add(mown)).mul(mix(vec3(1, 1, 1), vec3(1.22, 1.07, 0.88), dry)).mul(mix(vec3(1, 1, 1), vec3(0.66, 0.78, 0.72), damp));
+  };
+
+  /** Whether a place of the building lies in the open. A room's own walls end at its box; the villa has more rooms than the one it mirrors, and its back is the passage. */
+  const outside = (zone) => {
+    const p = positionWorld;
+    if (zone === 'out') return smoothstep(2.9, 3.1, p.y);
+    const [low, high] = zone === 'desk' ? [vec2(-VILLA.x, -VILLA.z), vec2(VILLA.x, VILLA.z)] : [probes[zone].min.xz, probes[zone].max.xz];
+    const off = max(max(low.x.sub(p.x), p.x.sub(high.x)), max(low.y.sub(p.z), p.z.sub(high.y)));
+    const beside = smoothstep(zone === 'desk' ? -0.06 : 0.06, zone === 'desk' ? -0.02 : 0.12, off);
+    const passage = zone === 'desk' ? smoothstep(-VILLA.z + 0.3, -VILLA.z, p.z).mul(smoothstep(3.5, 3.3, p.y)) : float(0);
+    return max(beside.mul(passage.oneMinus()), smoothstep(zone === 'desk' ? 6.2 : 3.75, zone === 'desk' ? 6.4 : 3.85, p.y));
+  };
+  /** What years of rain leave on a wall: streaks that run down it, a damp and mossy foot, and clouds of a darker tone. On a roof they run with it, and lichen grows. */
+  const weather = (roof) => {
+    const p = positionWorld;
+    const along = p.x.add(p.z);
+    const clouds = noise(vec2(along.mul(0.34), p.y.mul(0.42).add(p.x.sub(p.z).mul(0.2)))).mul(0.6).add(noise(vec2(along.mul(1.2), p.y.mul(1.5).add(p.x.mul(0.8)))).mul(0.4));
+    const streaks = noise(vec2(along.mul(5.1), p.y.mul(0.32))).mul(0.55).add(noise(vec2(along.mul(13.7), p.y.mul(0.55).add(4))).mul(0.45));
+    if (roof) {
+      const lichen = smoothstep(0.6, 0.78, noise(p.xz.mul(1.9)).mul(0.55).add(noise(p.xz.mul(7.3)).mul(0.45)));
+      const tone = mix(0.66, 1.16, clouds).mul(mix(0.84, 1.08, streaks)).mul(mix(0.86, 1.14, hash(floor(p.xz.mul(vec2(3.1, 3.7))))));
+      return vec3(tone).mul(mix(vec3(1, 1, 1), vec3(1.3, 1.27, 0.98), lichen.mul(0.6)));
+    }
+    const foot = smoothstep(0.95, 0, p.y.add(noise(vec2(along.mul(1.7), 2)).mul(0.5))).toVar();
+    // the rain does not run down everywhere: it does where a gutter or a sill lets it
+    const runs = smoothstep(0.5, 0.78, noise(vec2(along.mul(0.83), p.y.mul(0.12).add(7)))).mul(smoothstep(0.35, 0.75, streaks));
+    const tone = mix(0.84, 1.03, clouds).mul(runs.mul(-0.2).add(1)).mul(mix(0.965, 1.01, streaks));
+    return vec3(tone).mul(mix(vec3(1, 1, 1), vec3(0.66, 0.68, 0.57), foot.mul(0.85)));
   };
 
   // ------------------------------------------------------------------ the surfaces
@@ -228,7 +268,8 @@ export function createMaterials({ map, zones, aniso, floor: floorMirror, pond: p
     // a leaf has no gloss: at a slant that would turn the rim of a crown white
     const m = look.startsWith('leaf.') ? new THREE.MeshLambertNodeMaterial() : new THREE.MeshStandardNodeMaterial();
     if (look.startsWith('leaf.')) {
-      const p = texture(picture(`${look.slice(5)}_c`, true), vec2(uv().x, uv().y.oneMinus()));
+      const at = vec2(uv().x, uv().y.oneMinus());
+      const p = texture(picture(`${look.slice(5)}_c`, true), at);
       const hang = attribute('uv1', 'vec2');
       m.side = THREE.DoubleSide;
       m.alphaTest = 0.06;
@@ -238,15 +279,28 @@ export function createMaterials({ map, zones, aniso, floor: floorMirror, pond: p
       const leaf = p.rgb.mul(tint).mul(mix(vec3(0.82, 0.92, 0.86), vec3(1.16, 1.06, 0.9), shade));
       // a card that is seen from its edge would show as a streak
       const across = cross(dFdx(positionWorld), dFdy(positionWorld)).normalize().dot(normalize(cameraPosition.sub(positionWorld))).abs();
-      m.colorNode = vec4(leaf, covered(p.a, uv(), look === 'leaf.broad' ? 768 : 512).mul(smoothstep(0.06, 0.28, across)));
-      m.normalNode = transformNormalToView(normalLocal);
+      m.colorNode = vec4(leaf, covered(p.a, uv(), small || look === 'leaf.willow' ? 512 : 1024).mul(smoothstep(0.06, 0.28, across)));
+      let n = transformNormalToView(normalLocal);
+      if (TURNED.has(look)) {
+        // every leaf of a twig is turned its own way (render-src/house/leaves.py), so one is in the sun and the next is not
+        const turned = texture(picture(`${look.slice(5)}_n`, false), at).xy.mul(2).sub(1);
+        const [a, b, s, t] = [dFdx(positionView), dFdy(positionView), dFdx(uv()), dFdy(uv())];
+        const [right, up] = [a.mul(t.y).sub(b.mul(s.y)), b.mul(s.x).sub(a.mul(t.x))];
+        const flat = (v) => v.div(max(v.length(), 1e-8));
+        n = normalize(n.add(flat(right).mul(turned.x).add(flat(up).mul(turned.y)).mul(s.x.mul(t.y).sub(s.y.mul(t.x)).sign()).mul(1.35)));
+      }
+      m.normalNode = n;
       // the light of the sky that is left this deep in the crown, and the sun that shines through the leaf
       const through = clamp(dot(normalize(positionWorld.sub(cameraPosition)), u.sunTo), 0, 1);
       const near = texture(soil.texture, onMap(positionWorld.xz)).g; // how near the windows are
       const fromLamps = vec3(1, 0.72, 0.46).mul(u.lamps).mul(hang.x).mul(smoothstep(0, 5, positionWorld.y).oneMinus()).mul(near.mul(0.3).add(0.006));
       // a lamp under the crown lights it from below, and shines through its leaves
       const fromPosts = LAMP.mul(u.posts).mul(given(positionWorld.xz).w).mul(smoothstep(2.2, 8.5, positionWorld.y).oneMinus()).mul(hang.x.mul(0.5).add(0.3)).mul(0.8);
-      m.emissiveNode = leaf.mul(u.sky.mul(hang.x).add(u.sunColour.mul(hang.x.mul(0.22).add(pow(through, 3).mul(0.3)))).add(fromLamps).add(fromPosts));
+      // light that has gone through a leaf is yellower than what it throws back; and its wax mirrors a little of the sky, which greys a crown from above
+      const deep = pow(hang.x, 1.6).toVar();
+      const shines = leaf.mul(vec3(1.25, 1.12, 0.5)).mul(u.sunColour).mul(deep.mul(0.07).add(pow(through, 3).mul(0.34).mul(hang.x)));
+      const wax = u.sky.mul(vec3(0.021, 0.024, 0.028)).mul(deep).mul(clamp(normalLocal.y.mul(0.6).add(0.4), 0, 1));
+      m.emissiveNode = leaf.mul(u.sky.mul(deep).mul(0.95).add(fromLamps).add(fromPosts)).add(shines).add(wax);
       const wind = sin(u.time.mul(1.1).add(positionLocal.x.mul(0.9)).add(positionLocal.z.mul(0.7))).add(sin(u.time.mul(2.3).add(positionLocal.x.mul(2.1))).mul(0.5));
       m.positionNode = positionLocal.add(vec3(wind, wind.mul(0.35), wind.mul(0.6)).mul(hang.y).mul(0.018));
       return m;
@@ -270,6 +324,7 @@ export function createMaterials({ map, zones, aniso, floor: floorMirror, pond: p
       // the beach is dark where a wave has just been
       if (look === 'gravel') base = base.mul(smoothstep(SEA + 0.04, SEA + 0.34, positionWorld.y).mul(0.55).add(0.45));
     }
+    if (WEATHERED[look]) base = base.mul(mix(vec3(1, 1, 1), weather(look === 'slates'), outside(zone).mul(WEATHERED[look])));
     if (own && colour) base = mix(base, base.mul(vec3(...new THREE.Color(colour).toArray())).mul(1.9), own);
     const albedo = base.toVar();
     m.colorNode = albedo;
@@ -280,7 +335,7 @@ export function createMaterials({ map, zones, aniso, floor: floorMirror, pond: p
     // in a dark corner there is nothing bright to mirror
     const seen = smoothstep(0, 1, clamp(dot(lit, LUMA).div(probes[zone].lit.mul(0.55)), 0, 1)).mul(0.92).add(0.08);
     let glance = mirrored(zone, rough).mul(share(f0, rough)).mul(seen);
-    if (look === 'lawn') glance = glance.mul(0.25);
+    if (look === 'lawn') glance = glance.mul(0.07); // the blades stand upright: next to nothing of the sky comes back flat
     if (floorMirror && part && (look === 'oak' || look === 'paver')) {
       const n = normalWorld;
       let up = smoothstep(0.9, 0.99, normalWorldGeometry.y);
@@ -482,7 +537,20 @@ export function createMaterials({ map, zones, aniso, floor: floorMirror, pond: p
     // the side of the crown that is turned to the sun is in its light
     const face = vec3(across.y.negate().mul(0.5).add(across.x.mul(uv().x.sub(0.5)).mul(1.6)), uv().y.mul(0.9), across.x.mul(0.5).add(across.y.mul(uv().x.sub(0.5)).mul(1.6)));
     const sunny = clamp(dot(normalize(face), u.sunTo).mul(0.6).add(0.4), 0, 1);
-    wood.colorNode = vec4(t.rgb.mul(u.sky.mul(1.15).add(u.sunColour.mul(sunny.mul(0.95)))), covered(t.a, uv(), 512));
+    wood.colorNode = vec4(t.rgb.mul(mix(vec3(0.5, 0.47, 0.44), vec3(1.36, 1.17, 1.06), smoothstep(0.3, 0.5, uv().y))).mul(u.sky.mul(1.15).add(u.sunColour.mul(sunny.mul(0.95)))), covered(t.a, uv(), 512));
+  }
+
+  // The shadow of each of them: too far off for the sun's picture of the shadows, it is the tree itself, laid down on the grass away from the sun.
+  const woodShade = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
+  {
+    const place = attribute('place', 'vec4');
+    const from = normalize(u.sunTo.xz);
+    const long = min(u.sunTo.xz.length().div(max(u.sunTo.y, 0.05)), 3.2);
+    const aside = vec2(from.y, from.x.negate()).mul(positionLocal.x).sub(from.mul(positionLocal.y.mul(long))).mul(place.w);
+    woodShade.positionNode = vec3(place.x.add(aside.x), place.y.add(0.17), place.z.add(aside.y));
+    woodShade.colorNode = vec3(0.004, 0.008, 0.012);
+    const sunny = dot(u.sunColour, LUMA).div(dot(u.sunColour.add(u.sky.mul(0.9)), LUMA).add(0.001));
+    woodShade.opacityNode = clamp(texture(picture('wood_c', true), vec2(uv().x.add(attribute('which', 'float')).mul(0.5), uv().y)).a.mul(1.25), 0, 1).mul(sunny).mul(0.9);
   }
 
   // a dark frame on a wall, and its soft shadow there
@@ -516,7 +584,7 @@ export function createMaterials({ map, zones, aniso, floor: floorMirror, pond: p
     const upright = vec3(across.x.mul(positionLocal.x), positionLocal.y, across.y.mul(positionLocal.x)).mul(place.w);
     halo.positionNode = place.xyz.add(upright).add(normalize(to).mul(0.45)); // a little before the lamp, so that its own hat does not cut it
     const r = uv().sub(0.5).length().mul(2);
-    halo.colorNode = vec3(1, 0.68, 0.38).mul(u.posts).mul(pow(clamp(r.oneMinus(), 0, 1), 2.6)).mul(0.16);
+    halo.colorNode = vec3(1, 0.68, 0.38).mul(u.posts).mul(pow(clamp(r.oneMinus(), 0, 1), 2.6)).mul(0.16).mul(varying(smoothstep(2, 9, to.length()))); // close by one stands within it, and it would only veil the eye
   }
 
   /** The grass round the eye (grass.js), set down in a square of `round` metres to every side. */
@@ -545,14 +613,14 @@ export function createMaterials({ map, zones, aniso, floor: floorMirror, pond: p
     // between the blades it is dark, and their tips have the light
     // further off both run together into the tone of the lawn. Contact shadows darken the blades once more, which the
     // lawn's picture has in its colour already: that is given back
-    const near = varying(smoothstep(round * 0.85, round * 0.2, away));
+    const near = varying(smoothstep(round * 0.92, round * 0.45, away));
     const leaf = lawnAt(positionWorld.xz)
       .mul(mix(vec3(1), own, near.mul(0.6).add(0.4)))
-      .mul(mix(mix(1.15, 0.85, near), mix(1.75, 2.5, near), high))
-      .mul(u.gaps.mul(0.3).add(1));
+      .mul(mix(mix(1.15, 1.05, near), mix(1.75, 2.0, near), high))
+      .mul(u.gaps.mul(0.3).mul(near.oneMinus()).add(1));
     m.colorNode = leaf;
     // flat against the light they shine like the lawn does
-    const sheen = mirrored('out', float(1), vec3(0, 1, 0)).mul(share(vec3(0.04), float(1))).mul(0.25);
+    const sheen = mirrored('out', float(1), vec3(0, 1, 0)).mul(share(vec3(0.04), float(1))).mul(0.07);
     const through = pow(clamp(dot(normalize(positionWorld.sub(cameraPosition)), u.sunTo), 0, 1), 3);
     const lamps = given(positionWorld.xz);
     m.emissiveNode = leaf.mul(open(float(1), LAMP.mul(u.posts).mul(lamps.z.add(lamps.w.mul(high).mul(0.1)))).add(u.sunColour.mul(through.mul(high).mul(0.35)))).add(sheen);
@@ -576,6 +644,7 @@ export function createMaterials({ map, zones, aniso, floor: floorMirror, pond: p
     water,
     sea,
     wood,
+    woodShade,
     evening,
     frame,
     behind,
@@ -606,7 +675,7 @@ export function createMaterials({ map, zones, aniso, floor: floorMirror, pond: p
     /** Answers when all the pictures are there. `each` is given every one that is on its way. */
     ready: (each = (p) => p) => Promise.all(waiting.map(each)),
     dispose: () => {
-      [...made.values(), sky, sea, wood, water, glass, evening, lamp, halo, frame, behind].forEach((m) => m.dispose());
+      [...made.values(), sky, sea, wood, woodShade, water, glass, evening, lamp, halo, frame, behind].forEach((m) => m.dispose());
       pictures.forEach((t) => (t.image?.close?.(), t.dispose()));
       lampLight.dispose();
     }

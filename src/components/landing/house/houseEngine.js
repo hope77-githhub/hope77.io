@@ -350,7 +350,9 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
     g.setAttribute('which', new THREE.InstancedBufferAttribute(new Float32Array(WOOD.map(([which]) => which)), 1));
     const wood = erect(g, stuff.wood, { shadow: false, seen: false });
     wood.frustumCulled = false;
-    faint.push(wood);
+    const under = erect(g, stuff.woodShade, { shadow: false, seen: false });
+    under.frustumCulled = false;
+    faint.push(wood, under);
     sow();
   };
   let grass = null;
@@ -1268,7 +1270,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
         c.getContext('2d').drawImage(canvas, 0, 0);
         return { url: c.toDataURL('image/jpeg', 0.9), ms: Math.round((performance.now() - t0) / frames), ...info };
       },
-      renderer, scene, eye, stuff, light, setHour, hour, viewsOf, touch: () => (dirty = true), hush: (v) => (quiet = v), get views() { return views; }, set views(v) { views = v; dirty = true; } },
+      renderer, scene, eye, stuff, light, get lens() { return lens; }, setHour, hour, viewsOf, touch: () => (dirty = true), hush: (v) => (quiet = v), get views() { return views; }, set views(v) { views = v; dirty = true; } },
     dispose: () => {
       disposed = true;
       gone.abort();
