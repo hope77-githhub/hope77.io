@@ -15,7 +15,7 @@ const Row = ({ name, line, when }) => (
   </li>
 );
 
-/** What a shared room of the flat holds, beside the plan: the career in the living room, the certificates in the kitchen, and who he is in the bathroom's mirror. And how the visits and likes add up. */
+/** What is opened beside the picture: the career, the certificates, and who he is. And how the visits and likes add up. */
 export default function PlanPanel({ room, onClose, onOpenList }) {
   const { t } = useLanguage();
   useEffect(() => {

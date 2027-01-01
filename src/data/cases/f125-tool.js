@@ -21,8 +21,8 @@ import f1DemoVideo from '../../assets/videos/f1_demo_shanghai_race.mp4';
 const f125Tool = {
   id: 'log-entry-f1',
   category: 'Real-Time Telemetry & AI Voice',
-  badgeTextKo: 'v1.0 완성 · 데모 공개',
-  badgeTextEn: 'v1.0 · Demo Live',
+  badgeTextKo: 'v1.1 완성 · 데모 공개',
+  badgeTextEn: 'v1.1 · Demo Live',
   badgeType: 'success',
   titleKo: 'F125 Tool — F1 게임 속 나만의 AI 레이스 엔지니어',
   titleEn: 'F125 Tool — Your Own AI Race Engineer for the F1 Game',
@@ -52,8 +52,8 @@ const f125Tool = {
   roleEn: 'Personal Project · Planning, Data Server, Radio System, Voice Fine-Tuning, Dashboard & TV Overlay',
   roleItemsKo: ['개인 프로젝트', '기획', '데이터 수신 · 분석 서버', '무전 시스템', '음성 파인튜닝', '대시보드 · TV 오버레이'],
   roleItemsEn: ['Personal Project', 'Planning', 'Data Server', 'Radio System', 'Voice Fine-Tuning', 'Dashboard & TV Overlay'],
-  period: '2026.07 – 2026.12',
-  periodEn: '2026.07 – 2026.12',
+  period: '2026.07 – 2027.01',
+  periodEn: '2026.07 – 2027.01',
   repoUrl: 'https://github.com/hope77-githhub/F125_Personal_RaceEngineer',
   demoUrl: 'https://hope77-githhub.github.io/F125_Personal_RaceEngineer/',
   // Code technologies only (language, framework, core library or model); no build/test tools or techniques
@@ -142,8 +142,8 @@ const f125Tool = {
       ]
     },
     result: {
-      headlineKo: '달리는 동안에는 귀로 듣고, 달린 뒤에는 느린 코너와 이유를 봅니다. v1.0과 데모를 공개했습니다.',
-      headlineEn: 'You listen while driving, and see the slow corners and why afterwards. Version 1.0 and a demo are out.',
+      headlineKo: '달리는 동안에는 귀로 듣고, 달린 뒤에는 느린 코너와 이유를 봅니다. v1.1과 데모를 공개했습니다.',
+      headlineEn: 'You listen while driving, and see the slow corners and why afterwards. Version 1.1 and a demo are out.',
       metrics: [
         {
           valueKo: '73가지',
@@ -178,8 +178,8 @@ const f125Tool = {
           noteEn: 'Scored by Whisper transcription; closer to 1 is closer to the script'
         },
         {
-          valueKo: '128개',
-          valueEn: '128',
+          valueKo: '205개',
+          valueEn: '205',
           labelKo: '자동 테스트',
           labelEn: 'Automated tests',
           noteKo: '무전 · 디브리프 · 음성 누락 · 대시보드',
@@ -202,13 +202,11 @@ const f125Tool = {
       pointsEn: ['Realism comes from never saying something wrong: a number with no recorded line is not rounded to a nearby one, **it is left out.**'],
       nextKo: [
         '실제 게임의 긴 레이스로 무전 빈도와 타이밍 검증',
-        '다른 엔지니어 목소리 추가, 드라이버 이름 부르기 (드라이버마다 녹음 필요)',
-        'TV 오버레이까지 하나의 실행 파일로 묶기'
+        '다른 엔지니어 목소리 추가, 드라이버 이름 부르기 (드라이버마다 녹음 필요)'
       ],
       nextEn: [
         'Check call frequency and timing over long races in the real game',
-        'Add more engineer voices and call other drivers by name (needs lines recorded per driver)',
-        'Bundle the TV overlay into the same executable'
+        'Add more engineer voices and call other drivers by name (needs lines recorded per driver)'
       ]
     }
   },
@@ -405,7 +403,7 @@ Laps 2–3 of a 20-lap race at Shanghai in the Red Bull. Everything on screen ex
   - 표시: 속도 · 기어 · RPM, 페달 · 배터리, 오버테이크 · 액티브 에어로 · 다음 코너
 - **차량 상태 카드**: 게임 메뉴(MFD)를 열지 않아도 타이어 4개 마모, 연료 여유, 손상을 봅니다.
   - 마모는 40%부터 노랑, 60%부터 빨강입니다. 연료 여유는 랩 단위입니다.
-- **숨김**: 게임을 멈추면 숨습니다. 데이터가 끊기면 무전이 멈추고, 3초 뒤 오버레이도 숨습니다.
+- **숨김**: 게임을 멈추거나 차가 차고 · 피트 레인에 있거나 레이스가 끝나면 숨습니다. 데이터가 끊기면 무전이 멈추고, 3초 뒤 오버레이도 숨습니다.
 - **바탕**: 오픈소스 f1-25-tv-overlay(MIT)를 앱에 통합했습니다.
   - 더한 것: 헤일로 HUD, 무전 카드, 보간, 차량 상태 카드
 
@@ -418,9 +416,10 @@ Laps 2–3 of a 20-lap race at Shanghai in the Red Bull. Everything on screen ex
 - **프랙티스 셋업 분석**: 내 베스트 랩과 가장 빠른 차의 최고 속도, 저 · 중 · 고속 코너 속도를 비교합니다.
 - **리플레이**: 녹화한 주행은 게임 없이 다시 봅니다. "녹화 저장"을 끄면 녹화 파일은 알아서 지워집니다.
 
-### 5. 설치 없이 실행 (v1.0)
+### 5. 설치 없이 실행 (v1.1)
 - cx_Freeze로 만든 \`F1RaceEngineer.exe\`는 Python 없이 바로 실행됩니다.
-- TV 오버레이만 Node.js가 필요합니다.`,
+- TV 오버레이도 함께 들어 있어, 따로 설치할 것이 없습니다.
+- 콘솔 창 없이 앱 화면이 바로 열리고, 그 화면을 닫으면 모두 종료됩니다.`,
       contentEn: `### 1. Engineer Radio — 73 Race Situations
 - **Start & places**: formation lap, places won or lost on lap one, overtakes made or suffered, places gained when the car ahead pits
 - **Gaps & battles**: the gap ahead and behind and its change since last lap, sectors where you are quicker than the car ahead, the rival's tyres
@@ -445,7 +444,7 @@ Laps 2–3 of a 20-lap race at Shanghai in the Red Bull. Everything on screen ex
   - Shows: speed, gear, RPM; pedals, battery; overtake, active aero, next turn
 - **Car status card**: wear on all four tyres, fuel margin, and damage, with no need to open the in-game MFD.
   - Wear turns yellow from 40 % and red from 60 %. Fuel margin is in laps.
-- **Hiding**: the overlay hides while the game is paused. When data stops, the radio stops and the overlay hides after 3 s.
+- **Hiding**: the overlay hides while the game is paused, while the car is in the garage or pit lane, and once the race is over. When data stops, the radio stops and the overlay hides after 3 s.
 - **Base**: built on the open-source f1-25-tv-overlay (MIT), integrated into the app.
   - Added: halo HUD, radio card, smoothing, car status card
 
@@ -458,9 +457,10 @@ Laps 2–3 of a 20-lap race at Shanghai in the Red Bull. Everything on screen ex
 - **Practice setup analysis**: compares top speed and slow / medium / fast corner speed between my best lap and the fastest car.
 - **Replay**: recorded runs replay without the game. Recordings delete themselves unless "keep recordings" is on.
 
-### 5. Runs Without Setup (v1.0)
+### 5. Runs Without Setup (v1.1)
 - \`F1RaceEngineer.exe\`, built with cx_Freeze, runs without Python.
-- Only the TV overlay needs Node.js.`
+- The TV overlay comes with it, so there is nothing else to install.
+- It opens straight into its own window without a console, and closing that window quits everything.`
     },
     {
       titleKo: '시스템 구조',

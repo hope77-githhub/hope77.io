@@ -9,7 +9,7 @@ const line = (list, key, w, h) => {
   return list.map((d, i) => `${i ? 'L' : 'M'}${((i / (list.length - 1)) * w).toFixed(2)} ${(h - (d[key] / most) * h).toFixed(2)}`).join('');
 };
 
-/** Under the plan's words: a heart to press, and how often the page has been seen, which opens how it came about. */
+/** Under the first words: a heart to press, and how often the page has been seen, which opens how it came about. */
 export default function Tally({ open, onOpen }) {
   const { t } = useLanguage();
   const { days, liked, likes, views } = useTally();

@@ -1,0 +1,658 @@
+/* =====================================================================
+   The building on the home page (components/landing/house). In front of
+   it: one sentence in the sky and the way in. In its hall a desk, and on
+   it a board with every place there is, which is part of the page and
+   lies on the board in the picture (.ld-surf). Inside: a caption beside
+   every place, as next to the pieces in a museum, and names over the
+   rooms further on. The colours come from landing.css, and each
+   project's own colour is on its name.
+   ===================================================================== */
+
+/* a finger going up or down scrolls, one going sideways looks around */
+.ld-room {
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+.ld-room :is(input, textarea, .ld-panel, .ld-says) {
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .ld-room-film {
+        cursor: grab;
+    }
+
+    .ld-room.is-looking,
+    .ld-room.is-looking .ld-room-film {
+        cursor: grabbing;
+    }
+}
+
+/* one place going over into another */
+.ld-house-over {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    pointer-events: none;
+}
+
+/* what is written makes way while one looks around */
+.ld-room :is(.ld-words, .ld-pins, .ld-labels, .ld-hint) {
+    transition: opacity 200ms ease;
+}
+
+.ld-room.is-looking .ld-stop.is-here:not(.ld-stop--hero) .ld-words {
+    opacity: 0.16;
+}
+
+/* ---------- the way back to the front ---------- */
+
+button.ld-plan {
+    gap: 10px;
+    padding-left: 12px;
+}
+
+/* ---------- how finely it is drawn ---------- */
+
+.ld-quality {
+    position: absolute;
+    right: var(--ld-pad);
+    top: calc(var(--ui-topbar-h) + 8px);
+    z-index: 6;
+}
+
+.ld-quality > .ld-plan {
+    gap: 7px;
+    padding-inline: 14px;
+}
+
+.ld-quality fieldset {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 6px);
+    width: max-content;
+    max-width: calc(100vw - 2 * var(--ld-pad));
+    margin: 0;
+    padding: 6px;
+    border: 1px solid var(--ui-line);
+    border-radius: 10px;
+    background: var(--ui-bg);
+    color: var(--ui-text);
+    transform-origin: 100% 0;
+    animation: ld-open 140ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+@keyframes ld-open {
+    from {
+        opacity: 0;
+        transform: scale(0.97);
+    }
+}
+
+.ld-quality label {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    min-height: 44px;
+    padding: 8px 14px 8px 10px;
+    border-radius: 6px;
+    font: 500 var(--fs-note)/1.4 var(--font-sans);
+    cursor: pointer;
+}
+
+.ld-quality label b {
+    display: block;
+    font-weight: 700;
+}
+
+.ld-quality input {
+    accent-color: currentColor;
+    transform: translateY(1px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .ld-quality label:hover {
+        background: color-mix(in srgb, var(--ui-text) 8%, transparent);
+    }
+}
+
+/* ---------- the sentence in the sky ---------- */
+
+.is-wide .ld-over {
+    left: var(--ld-pad);
+    top: calc(var(--ui-topbar-h) + clamp(18px, 4.4vh, 48px));
+    bottom: auto;
+    gap: 12px;
+    width: min(34rem, 44vw);
+    overflow: visible;
+}
+
+.ld-lede {
+    font-size: clamp(24px, 2.35vw, 36px);
+    font-weight: 700;
+    line-height: 1.34;
+    letter-spacing: -0.03em;
+    color: var(--ld-strong);
+    text-wrap: balance;
+    word-break: keep-all;
+}
+
+.ld-over .ld-text {
+    color: var(--ld-strong);
+}
+
+/* ---------- the way in ---------- */
+
+.ld-enter {
+    position: absolute;
+    left: var(--ld-pad);
+    bottom: max(32px, var(--ld-nav));
+    z-index: 4;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 180ms ease, visibility 0s 180ms;
+}
+
+.ld-stop.is-here .ld-enter {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 220ms ease, visibility 0s;
+}
+
+/* over grass and water, whatever the hour */
+.ld-enter .ld-btn--quiet {
+    background: var(--ld-tag);
+}
+
+/* ---------- the board on the desk: bronze, with light letters, by day and at night ---------- */
+
+.ld-board {
+    --ld-strong: #f4ecdd;
+    --ld-soft: #cfc2ac;
+    --ld-line: 241, 232, 216;
+    background: #241f1b;
+    color: var(--ld-strong);
+}
+
+.ld-list {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.ld-list ul {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ld-list h3 {
+    margin: 0;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+    color: var(--ld-strong);
+}
+
+.ld-list button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 6px;
+    background: none;
+    font: 600 1em/1.15 var(--font-sans);
+    letter-spacing: -0.02em;
+    color: var(--ld-strong);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+/* the gallery, in the project's colour; the garage is a lower block */
+.ld-list-rooms button::before {
+    content: '';
+    flex: none;
+    width: 0.74em;
+    height: 0.62em;
+    margin-right: 0.55em;
+    border-radius: 1px;
+    background: var(--ld-door);
+}
+
+.ld-list-rooms .is-garage::before {
+    height: 0.36em;
+    background: var(--ld-steel);
+}
+
+.ld-list-more button {
+    font-weight: 500;
+    color: var(--ld-soft);
+}
+
+.ld-list button:active {
+    background: rgba(var(--ld-line), 0.2);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .ld-list button:hover {
+        background: rgba(var(--ld-line), 0.12);
+        color: var(--ld-strong);
+    }
+}
+
+.ld-board .ld-list {
+    padding: 5.5cqh 2.6cqw 4cqh;
+}
+
+.ld-board h3 {
+    padding: 0 0.7cqw 3.6cqh;
+    border-bottom: 1px solid rgba(var(--ld-line), 0.22);
+    font-size: 7.2cqh;
+}
+
+.ld-board .ld-list > div {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 5cqw;
+    min-height: 0;
+    padding-top: 2.4cqh;
+    font-size: min(7.3cqh, 2.9cqw, calc(37cqh / var(--ld-rows)));
+}
+
+.ld-board .ld-list-rooms {
+    grid-auto-flow: column;
+    grid-template-rows: repeat(var(--ld-rows), minmax(0, 1fr));
+    grid-auto-columns: auto;
+    justify-content: space-between;
+    column-gap: 1cqw;
+}
+
+.ld-board .ld-list-more {
+    grid-template-rows: repeat(var(--ld-rows), minmax(0, 1fr));
+}
+
+.ld-board button {
+    padding: 0 1.4cqw 0 0.7cqw;
+    white-space: nowrap;
+}
+
+/* where the board would be too small to read, the list lies at the foot of the window */
+.ld-sheet {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 4;
+    max-height: 62svh;
+    padding: 16px calc(var(--ld-pad) - 8px) max(14px, env(safe-area-inset-bottom));
+    border-radius: 16px 16px 0 0;
+    background: color-mix(in srgb, var(--ld-night) 95%, transparent);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(14px);
+    transition: opacity 180ms ease, transform 260ms var(--ld-ease-out), visibility 0s 200ms;
+}
+
+.ld-stop.is-here .ld-sheet {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+    transition: opacity 220ms ease, transform 320ms var(--ld-ease-out), visibility 0s;
+}
+
+.ld-sheet h3 {
+    padding: 0 8px 8px;
+    font-size: 19px;
+}
+
+.ld-sheet .ld-list-rooms {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.6rem), 1fr));
+}
+
+.ld-sheet .ld-list-more {
+    grid-template-columns: repeat(4, auto);
+    justify-content: start;
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px solid var(--ld-rule);
+}
+
+.ld-sheet button {
+    min-height: 44px;
+    padding: 0 8px;
+    font-size: 16px;
+    word-break: keep-all;
+}
+
+/* the list says it all there: its heading stays for screen readers */
+.is-wide .ld-stop--desk:not(.is-on-board) .ld-words.ld-words,
+.is-tall .ld-stop--desk .ld-words.ld-words {
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+/* what is opened in front of the building stands over the way in */
+.ld-aside {
+    position: absolute;
+    left: var(--ld-pad);
+    bottom: 100px;
+    z-index: 5;
+    width: min(23rem, calc(100vw - 2 * var(--ld-pad)));
+}
+
+/* ---------- captions: wide windows ---------- */
+
+.is-wide .ld-stop:is(.ld-stop--desk, .ld-stop--living, .ld-stop--door, .ld-stop--whole, .ld-stop--window, .ld-stop--sea, .ld-stop--end) .ld-words {
+    left: var(--ld-pad);
+    right: auto;
+    top: auto;
+    bottom: max(28px, var(--ld-nav));
+    gap: 12px;
+    width: min(23rem, 40vw);
+    padding: 20px 22px 22px;
+    border-radius: 10px;
+    background: var(--ld-tag);
+    overflow: visible;
+}
+
+.is-wide .ld-stop:is(.ld-stop--desk, .ld-stop--living, .ld-stop--door, .ld-stop--whole, .ld-stop--window, .ld-stop--sea, .ld-stop--end) .ld-title {
+    font-size: clamp(22px, 2vw, 30px);
+}
+
+.is-wide .ld-stop:is(.ld-stop--desk, .ld-stop--living, .ld-stop--door, .ld-stop--whole, .ld-stop--window, .ld-stop--sea, .ld-stop--end) .ld-text {
+    font-size: 16px;
+}
+
+.is-wide .ld-stop:is(.ld-stop--desk, .ld-stop--living, .ld-stop--door, .ld-stop--whole, .ld-stop--window, .ld-stop--sea, .ld-stop--end) .ld-btn {
+    min-height: 44px;
+    padding: 0 18px;
+}
+
+.ld-stop--living .ld-words.is-open > .ld-panel {
+    visibility: visible;
+}
+
+.is-wide .ld-stop--living .ld-panel {
+    inset: auto 0 0;
+}
+
+/* ---------- names over the rooms, and in the lobby ---------- */
+
+.ld-labels > div {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 2;
+    width: 0;
+    height: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 160ms ease, visibility 0s 160ms;
+}
+
+.ld-labels > [data-on='true']:not(.is-here) {
+    opacity: calc(1 - var(--far, 0) * 0.35);
+    visibility: visible;
+    transition: opacity 200ms ease, visibility 0s;
+}
+
+.ld-labels button {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    min-height: 32px;
+    padding: 0 11px;
+    border: 0;
+    border-radius: 4px;
+    background: var(--ld-tag);
+    box-shadow: inset 3px 0 0 var(--ld-door, transparent);
+    font: 600 var(--fs-note)/1.2 var(--font-sans);
+    color: var(--ld-strong);
+    white-space: nowrap;
+    cursor: pointer;
+    transform: translateX(-50%) scale(calc(1 - var(--far, 0) * 0.24));
+    transform-origin: 50% 100%;
+    transition: background-color 160ms ease, color 160ms ease;
+}
+
+/* a finger needs more than the letters */
+.ld-labels button::after {
+    content: '';
+    position: absolute;
+    inset: -7px -4px;
+}
+
+.ld-labels button:active {
+    background: var(--ld-tag-down);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .ld-labels button:hover {
+        background: var(--ld-solid);
+        color: var(--ld-on-solid);
+    }
+}
+
+.ld-hint {
+    position: absolute;
+    right: var(--ld-pad);
+    bottom: max(28px, var(--ld-nav));
+    z-index: 3;
+    margin: 0;
+    padding: 9px 14px;
+    border-radius: 4px;
+    background: var(--ld-tag);
+    font-size: var(--fs-note);
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--ld-strong);
+    pointer-events: none;
+    animation: ld-wait 300ms ease 900ms backwards;
+}
+
+/* ---------- the large screen in the room of a project that has nothing made for it yet ---------- */
+
+.ld-case {
+    display: flex;
+    padding: 5cqw;
+}
+
+.ld-case--cover {
+    padding: 0;
+}
+
+.ld-case--cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.ld-case--cover i {
+    margin: auto;
+    font-size: 16cqw;
+    color: #5f7196;
+}
+
+.ld-case--cover p {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 12cqw 5cqw 4cqw;
+    background: linear-gradient(0deg, rgba(5, 8, 16, 0.9), rgba(5, 8, 16, 0));
+    font-size: var(--s-large);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+}
+
+.ld-case--flow {
+    flex-direction: column;
+    justify-content: space-evenly;
+    list-style: none;
+    counter-reset: step;
+}
+
+.ld-case--flow li {
+    display: flex;
+    align-items: baseline;
+    gap: 3cqw;
+    font-size: var(--s-text);
+    font-weight: 600;
+    line-height: 1.3;
+    counter-increment: step;
+}
+
+.ld-case--flow li::before {
+    content: counter(step);
+    min-width: 1.2em;
+    font-weight: 700;
+    color: var(--ld-yellow);
+}
+
+.ld-case--result {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: space-evenly;
+    gap: 3cqw 5cqw;
+}
+
+.ld-case--result dd {
+    margin: 0;
+    font-size: var(--s-large);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+}
+
+.ld-case--result dt {
+    margin-top: 1cqw;
+    font-size: var(--s-small);
+    line-height: 1.4;
+    color: #a9b5cb;
+}
+
+/* ---------- a phone on its side ---------- */
+
+.is-low .ld-over {
+    top: calc(var(--ui-topbar-h) + 6px);
+    gap: 6px;
+    width: min(24rem, 52vw);
+}
+
+.is-low .ld-lede {
+    font-size: 18px;
+}
+
+.is-low .ld-over :is(.ld-text, .ld-tally) {
+    display: none;
+}
+
+.is-low .ld-aside {
+    bottom: 16px;
+}
+
+.is-wide.is-low .ld-stop:is(.ld-stop--desk, .ld-stop--living, .ld-stop--door, .ld-stop--whole, .ld-stop--window, .ld-stop--sea, .ld-stop--end) .ld-words {
+    bottom: 12px;
+    gap: 8px;
+    width: min(19rem, 44vw);
+    padding: 12px 14px 14px;
+}
+
+.is-wide.is-low .ld-stop:is(.ld-stop--desk, .ld-stop--living, .ld-stop--door, .ld-stop--whole, .ld-stop--window, .ld-stop--sea, .ld-stop--end) :is(.ld-title, .ld-text) {
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.is-wide.is-low .ld-stop:is(.ld-stop--desk, .ld-stop--living, .ld-stop--door, .ld-stop--whole, .ld-stop--window, .ld-stop--sea, .ld-stop--end) .ld-title {
+    font-size: 18px;
+}
+
+.is-wide.is-low .ld-stop .ld-btn {
+    min-height: 38px;
+    padding: 0 13px;
+}
+
+/* ---------- upright windows ---------- */
+
+/* the words stand at the foot of the window, and the place over them */
+.is-tall .ld-stop:is(.ld-stop--living, .ld-stop--door, .ld-stop--whole, .ld-stop--sea, .ld-stop--end) .ld-words {
+    top: auto;
+    bottom: calc(var(--ld-nav) + 10px);
+}
+
+.is-tall .ld-over {
+    left: var(--ld-pad);
+    right: var(--ld-pad);
+    top: calc(var(--ui-topbar-h) + 14px);
+    bottom: auto;
+    gap: 8px;
+}
+
+.is-tall .ld-lede {
+    font-size: clamp(20px, 5.7vw, 30px);
+}
+
+/* two ways in, side by side on the narrowest phone too */
+.is-tall .ld-enter {
+    right: var(--ld-pad);
+    width: auto;
+    gap: 8px;
+}
+
+.is-tall .ld-enter .ld-btn {
+    padding: 0 12px;
+    font-size: 15px;
+    white-space: nowrap;
+}
+
+.is-tall .ld-aside {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+}
+
+.is-tall .ld-aside .ld-panel {
+    inset-inline: 0;
+    bottom: 0;
+}
+
+.is-tall .ld-hint {
+    right: auto;
+    left: 50%;
+    bottom: auto;
+    top: calc(var(--ui-topbar-h) + 62px);
+    width: max-content;
+    transform: translateX(-50%);
+}
+
+.is-tall .ld-labels button {
+    min-height: 28px;
+    padding: 0 9px;
+    font-size: 13px;
+}
+
+@media (max-height: 700px) {
+    .is-tall .ld-over .ld-text {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .ld-hint {
+        animation: none;
+    }
+}

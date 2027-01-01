@@ -1,12 +1,18 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
 import { PROFILE } from '../../data/profileData';
+import { BEFORE } from '../../data/versions';
 import { keptPlace } from '../../utils/keepPlace';
 import { isFirstRender } from '../usePageEnter';
-import { HALL, ROOMS, roomOf } from './walk/tours';
+import { DESK, HALL, ROOMS, roomOf } from './walk/tours';
 import { show } from './walk/showTexts';
-import Walk from './walk/Walk';
-import PlanStop from './walk/PlanStop';
+import Walk, { COME_IN } from './walk/Walk';
+import HeroStop from './walk/HeroStop';
+import DeskStop from './walk/DeskStop';
+import EndStop from './walk/EndStop';
+import SeaStop from './walk/SeaStop';
+import LivingStop from './walk/LivingStop';
+import ShowcaseStop from './walk/ShowcaseStop';
 import DoorStop from './walk/DoorStop';
 import WindowStop from './walk/WindowStop';
 import WholeStop from './walk/WholeStop';
@@ -16,11 +22,12 @@ import BoardStop from './walk/BoardStop';
 import VoiceStop from './walk/VoiceStop';
 import LaptopStop from './walk/LaptopStop';
 import SkillsStop from './walk/SkillsStop';
+import ThenStop from './walk/ThenStop';
 
 /** How far down the home and each room the visitor was last, in screens, so that the way back ends where it began. */
 const places = {};
 
-/** What works in each room. */
+/** What works in each room that has something made for it. In the others hangs a large screen with what the project's own file says. */
 const MAIN = {
   'log-entry-com-study': VoiceStop,
   'entry-data-quality-guard': BoardStop,
@@ -31,26 +38,41 @@ const MAIN = {
   'log-entry-skill-collection': SkillsStop
 };
 
-const [WHOLE, STAGE, WALL] = [1, 2, 3];
-/** The two things in a room to walk up to: the one that works, and the board on the wall. */
-const spotsOf = (project) => [
-  { id: 'main', stop: STAGE, name: show(project).thing },
-  { id: 'wall', stop: WALL, name: ['만든 과정', 'How it was made'] }
+const WHOLE = 1;
+/** The things in a room to walk up to: how the project looked before, if it was made over, the one that works, and the board on the wall. */
+const spotsOf = (r) =>
+  [
+    BEFORE[r.project] && { id: 'then', name: ['예전 모습', 'Before'] },
+    { id: 'main', name: show(r.project).thing },
+    { id: 'wall', name: ['만든 과정', 'How it was made'] }
+  ]
+    .filter(Boolean)
+    .map((s) => ({ ...s, stop: r.indexOf(s.id) }));
+
+/** What can be seen in the lounge, and what it opens. */
+const LOUNGE = [
+  { id: 'career', opens: 'living', name: ['경력', 'Career'] },
+  { id: 'certs', opens: 'kitchen', name: ['자격증', 'Certificates'] },
+  { id: 'about', opens: 'bath', name: ['소개', 'About'] }
 ];
 
+const WINDOW = HALL.indexOf('window');
+const LIVING = HALL.indexOf('living');
+
 /**
- * The home page: a flat with a room for every project. Its floor plan leads to everything there is, and scrolling
- * on leads down into it, from door to door (see walk/tours.js). A room is a page of its own, with an address, but
- * the walk goes on through the door: `room` is the project whose room the visitor is in. `planAsked` changes
- * whenever the floor plan is asked for, which is answered from wherever he is.
+ * The home page: a villa with galleries round a park by the sea, one for every project. In its hall is a desk
+ * with a board of everything there is, from which one is taken to any place, and scrolling on leads from room to room all the way
+ * round (see walk/tours.js). A room is a page of its own, with an address, but the walk goes on into it: `room` is the
+ * project whose room the visitor is in. `planAsked` changes whenever the front of the building or the desk is asked for.
  */
-export default function Landing({ room, canEnterGarage, resume, isHere, planAsked, onPlan, onAtPlan, onEnterGarage, onOpenProject, onOpenList, onContact, onEnterRoom, onLeaveRoom }) {
+export default function Landing({ room, canEnterGarage, resume, isHere, planAsked, onDesk, onAtPlan, onEnterGarage, onOpenProject, onOpenList, onContact, onEnterRoom, onLeaveRoom }) {
   const { t } = useLanguage();
+  const [asked, setAsked] = useState(null); // what was asked for in the lounge
   const tour = room ? roomOf(room) : HALL;
 
   // Where a tour begins. Loaded again, the page shows the place the reader was at from its first picture on. In
   // from outside he is at the door, and walks in; out of a room he is in front of its door, but the browser's
-  // way back from the middle of a room leads to where he went in from, which is mostly the floor plan.
+  // way back from the middle of a room leads to where he went in from, which is mostly the desk.
   const [begun, setBegun] = useState(() => {
     const kept = resume ? places[tour.key] : isFirstRender() ? keptPlace() / window.innerHeight : 0;
     // at a room's door there is nothing to read: straight in it begins with the whole of it
@@ -60,7 +82,7 @@ export default function Landing({ room, canEnterGarage, resume, isHere, planAske
   if (begun.tour !== tour) {
     const walkedOut = !(places[begun.tour.key] > 0.1);
     const atDoor = room ? 0 : HALL.screensTo(begun.tour.door);
-    const at = room ? 0 : planAsked !== begun.planAsked ? 0 : walkedOut ? atDoor : (places.hall ?? atDoor);
+    const at = room ? 0 : planAsked !== begun.planAsked ? (planAsked.at === 'desk' ? HALL.screensTo(DESK) : 0) : walkedOut ? atDoor : (places.hall ?? atDoor);
     start = { tour, at, walkIn: Boolean(room), planAsked };
     setBegun(start);
   }
@@ -92,25 +114,73 @@ export default function Landing({ room, canEnterGarage, resume, isHere, planAske
   const hall = {
     heading: t(PROFILE.nameKo, PROFILE.nameEn),
     alt: t(
-      '위에서 내려다본 아파트. 프로젝트마다 방이 하나씩 있고, 거실과 주방, 욕실, 현관, 발코니가 있습니다. 위쪽에는 #77 차가 선 개러지가 붙어 있습니다.',
-      'A flat seen from above: a room for every project, a living room, a kitchen, a bathroom, an entrance and a balcony, and at the back a garage with car #77.'
+      '바닷가 공원에 선 미술관 같은 건물. 하얀 저택 안에 안내 데스크가 있고, 저택에서 이어지는 유리 복도를 따라 하얀 벽돌 전시실이 프로젝트마다 한 동씩 공원을 둘러싸고 있습니다. 바다 쪽 끝 유리 너머는 #77 차가 선 개러지입니다.',
+      'A building like a museum, in a park by the sea. In the white villa is an information desk, and from there passages of glass lead round the park, past a gallery of white brick for every project. Behind the glass at the end by the sea is a garage with car #77.'
     ),
     onDoor: (key, walk) => {
+      if (key === 'window') {
+        if (walk.at === WINDOW && canEnterGarage) walk.leave('out', onEnterGarage);
+        else walk.goTo(WINDOW);
+        return;
+      }
       const door = ROOMS.find((r) => r.key === key);
       if (walk.at === door.door) onEnterRoom(door.project);
       else walk.goTo(door.door);
     },
     children: (walk) => (
       <>
-        <PlanStop
-          {...walk.stop('hero')}
-          floors={walk.floors}
-          onEnter={(r) => walk.dive(r, () => onEnterRoom(r.project))}
-          onGarage={canEnterGarage ? () => walk.dive(null, onEnterGarage) : () => walk.goTo(HALL.last)}
-          onContact={onContact}
-          onOpenList={onOpenList}
+        <div className="ld-labels">
+          {ROOMS.map((r) => {
+            const p = show(r.project);
+            return (
+              <div key={r.key} ref={walk.label(r.key)} className={walk.at === r.door ? 'is-here' : ''} style={{ '--ld-door': p.colour }}>
+                <button type="button" tabIndex={-1} onClick={() => hall.onDoor(r.key, walk)}>
+                  {t(...p.label)}
+                </button>
+              </div>
+            );
+          })}
+          <div ref={walk.label('window')} className={walk.at === WINDOW ? 'is-here' : ''} style={{ '--ld-door': '#8b97ab' }}>
+            <button type="button" tabIndex={-1} onClick={() => hall.onDoor('window', walk)}>
+              {t('#77 개러지', 'Garage #77')}
+            </button>
+          </div>
+          <div ref={walk.label('desk')} className={walk.at === DESK ? 'is-here' : ''}>
+            <button type="button" tabIndex={-1} onClick={walk.toDesk}>
+              {t('안내 데스크', 'Information desk')}
+            </button>
+          </div>
+          {LOUNGE.map((l) => (
+            <div key={l.id} ref={walk.label(l.id)} className="is-thing">
+              <button
+                type="button"
+                tabIndex={-1}
+                onClick={() => {
+                  setAsked({ id: l.opens });
+                  walk.goTo(LIVING);
+                }}
+              >
+                {t(...l.name)}
+              </button>
+            </div>
+          ))}
+        </div>
+        <HeroStop {...walk.stop('hero')} onDesk={() => walk.goTo(DESK, 0, { leap: true })} onWalkIn={() => walk.goTo(DESK, 0, { secs: COME_IN })} />
+        <DeskStop
+          {...walk.stop('desk')}
+          surface={walk.surface}
+          onBoard={walk.onBoard}
+          onPoint={walk.point}
           warm={walk.warm}
+          onEnter={(r) => onEnterRoom(r.project)}
+          onGarage={canEnterGarage ? () => walk.leave('out', onEnterGarage) : () => walk.goTo(WINDOW)}
+          onKept={(id) => {
+            setAsked({ id });
+            walk.goTo(LIVING);
+          }}
+          onContact={onContact}
         />
+        <LivingStop {...walk.stop('living')} asked={asked} onOpenList={onOpenList} />
         {ROOMS.map((r) => (
           <DoorStop key={r.key} {...walk.stop(r.key)} room={r} warm={walk.warm} onEnter={onEnterRoom} />
         ))}
@@ -120,6 +190,8 @@ export default function Landing({ room, canEnterGarage, resume, isHere, planAske
           onEnter={() => walk.leave('out', onEnterGarage)}
           onOpenList={onOpenList}
         />
+        <SeaStop {...walk.stop('sea')} onContact={onContact} onDesk={walk.toDesk} />
+        <EndStop {...walk.stop('end')} onContact={onContact} onDesk={walk.toDesk} onOpenList={onOpenList} />
       </>
     )
   };
@@ -128,8 +200,9 @@ export default function Landing({ room, canEnterGarage, resume, isHere, planAske
     const { project } = r;
     const p = show(project);
     const next = ROOMS[r.next];
-    const spots = spotsOf(project);
-    const Main = MAIN[project];
+    const spots = spotsOf(r);
+    const before = BEFORE[project];
+    const Main = MAIN[project] || ShowcaseStop;
     return {
       onBack: onLeaveRoom,
       heading: t(...p.name),
@@ -139,13 +212,26 @@ export default function Landing({ room, canEnterGarage, resume, isHere, planAske
         return (
           <>
             <WholeStop {...walk.stop('whole')} project={project} spots={spots} over={walk.over} onGo={walk.goTo} onOpen={open} />
+            {before && (
+              <ThenStop
+                {...walk.telling('then')}
+                title={before.name}
+                steps={before.steps}
+                actions={
+                  <button type="button" className="ld-btn ld-btn--light" onClick={() => walk.goTo(r.indexOf('main'))}>
+                    {t('지금 모습 보기', 'See it now')}
+                  </button>
+                }
+              />
+            )}
             <Main
               {...walk.telling('main')}
               project={project}
+              {...(MAIN[project] ? {} : { card: p.card })}
               title={p.thing}
               steps={p.steps}
               actions={
-                <button type="button" className="ld-btn ld-btn--light" onClick={() => walk.goTo(WALL)}>
+                <button type="button" className="ld-btn ld-btn--light" onClick={() => walk.goTo(r.indexOf('wall'))}>
                   {t('만든 과정 보기', 'How it was made')}
                 </button>
               }
@@ -172,7 +258,7 @@ export default function Landing({ room, canEnterGarage, resume, isHere, planAske
 
   return (
     <div className="ld">
-      <Walk tour={tour} startAt={start.at} walkIn={start.walkIn} isHere={isHere} onPlace={onPlace} planAsked={planAsked} onPlan={onPlan} onAtPlan={onAtPlan} {...(room ? inside(tour) : hall)} />
+      <Walk tour={tour} startAt={start.at} walkIn={start.walkIn} isHere={isHere} onPlace={onPlace} planAsked={planAsked} onDesk={onDesk} onAtPlan={onAtPlan} {...(room ? inside(tour) : hall)} />
     </div>
   );
 }

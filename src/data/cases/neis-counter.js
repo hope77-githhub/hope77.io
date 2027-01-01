@@ -30,7 +30,7 @@ const neisCounter = {
   period: '2026.09',
   periodEn: '2026.09',
   // Code technologies only (language, framework, core library or model); no build/test tools or techniques
-  techStack: ['React', 'JavaScript', 'SheetJS'],
+  techStack: ['JavaScript', 'SheetJS'],
   // What the project ran on: data sources and inputs
   dataUsedKo: ['생활기록부 엑셀 파일', 'NEIS 바이트 규격'],
   dataUsedEn: ['School-record Excel files', 'NEIS byte rules'],
@@ -60,8 +60,8 @@ const neisCounter = {
         {
           titleKo: '겹치는 문장은 행 번호로 짚어 줬습니다',
           titleEn: 'I pointed to duplicates by row number',
-          textKo: '글을 문장으로 나누고, 같은 문장이 나온 행을 모두 기록했습니다. "Row 5, Row 19와 중복"처럼 나오므로 하나씩 찾지 않아도 됩니다.',
-          textEn: 'The text is split into sentences, and every row a sentence appears in is recorded. It says “duplicate of Row 5, Row 19”, so nobody has to search.'
+          textKo: '글을 문장으로 나누고, 같은 문장이 나온 행을 모두 기록했습니다. "총 3건"처럼 나오고, 누르면 5행, 19행, 23행이 모두 보여서 하나씩 찾지 않아도 됩니다.',
+          textEn: 'The text is split into sentences, and every row a sentence appears in is recorded. It says “3 found”, and a press lists rows 5, 19 and 23, so nobody has to search.'
         },
         {
           titleKo: '학생 평가라서 서버로 보낼 수 없었습니다',
@@ -226,7 +226,7 @@ const neisCounter = {
 - 문장마다 나온 횟수와 행 번호를 맵에 캐싱해, 같은 문장이 나오면 바로 행을 찾습니다.
 
 ### 내보내기
-- 내려받는 엑셀 파일은 원본 서식을 그대로 유지합니다.`,
+- 고친 내용에 바이트 수와 중복 확인 결과를 더해 새 엑셀 파일로 내려받습니다.`,
       contentEn: `### Reading Excel (SheetJS)
 - The Excel file is parsed into a virtual workbook inside the browser.
 - Hundreds of rows of text cells load into memory within 2 seconds, with no network transfer.
@@ -236,7 +236,7 @@ const neisCounter = {
 - Each sentence's count and row numbers are cached in a map, so a repeat is matched to its rows at once.
 
 ### Export
-- The downloaded Excel file keeps the original formatting.`
+- The corrected text, with its byte counts and the duplicates found, downloads as a new Excel file.`
     }
   ]
 };
