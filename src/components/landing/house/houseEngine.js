@@ -225,6 +225,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
   const focus = () => {
     // without a lens the page itself gives the picture a little of the contrast and the colour of a photograph
     canvas.style.filter = q.lens ? '' : 'contrast(1.14) saturate(1.18)';
+    stuff.u.gaps.value = q.lens?.gaps ? 1 : 0;
     if (!q.lens) return;
     if (lens) lens.set(q.lens);
     else lens = createLens(renderer, scene, eye, { ...q.lens, sun: sunLight });
@@ -848,6 +849,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
       // and at the last, the dearest of the effects go
       if (sharpStep === sharp.length - 1 && lens) {
         lens.set({ ...q.lens, gaps: 0, shafts: 0 });
+        stuff.u.gaps.value = 0;
         resting = Boolean(q.lens?.gaps || q.lens?.shafts);
       }
     }

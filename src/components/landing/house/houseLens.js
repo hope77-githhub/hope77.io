@@ -51,15 +51,18 @@ export function createLens(renderer, scene, eye, { sun, ...first }) {
   // Shafts of light: the air holds a little dust and damp, and where the sun falls through it one sees it. Every look is followed
   // in steps up to what it ends at, and at each step the sun's picture of the shadows tells whether that bit of air is lit.
   const inAir = uniform(new THREE.Color(0, 0, 0));
+  const indoors = uniform(0);
   const sunny = new THREE.Color();
   const dust = () =>
     once('dust', () => {
       const ray = godrays(depth, eye, sun);
       ray.density.value = 1.5;
-      ray.maxDensity.value = 0.6;
+      ray.maxDensity.value = 0.26;
       ray.distanceAttenuation.value = 0;
-      ray.resolutionScale = 0.5;
-      return { ray, seen: bilateralBlur(ray.getTextureNode(), null, 4, 0.1).r.mul(inAir) };
+      ray.resolutionScale = Math.min(1, 0.75 / ratio);
+      // from indoors only the air of the room counts: the open air behind a window would lie over the view like milk
+      const far = smoothstep(11, 24, view.getViewZNode().negate());
+      return { ray, seen: bilateralBlur(ray.getTextureNode(), null, 4, 0.1).r.mul(inAir).mul(far.mul(indoors).oneMinus()) };
     });
 
   const uTime = uniform(0);
@@ -111,12 +114,16 @@ export function createLens(renderer, scene, eye, { sun, ...first }) {
       uScreen.value.set(w, h);
       glows.forEach((g) => g.setResolutionScale(0.25 / ratio));
       if (made.contact) made.contact.gaps.resolutionScale = Math.min(1, 0.5 / ratio);
+      if (made.dust) made.dust.ray.resolutionScale = Math.min(1, 0.75 / ratio);
     },
     tick: (t) => (uTime.value = t),
     /** What colour the sun is, and how strong. */
     sunlit: (colour, strength) => sunny.copy(colour).multiplyScalar(strength),
     /** How far one is under a roof, and how high up: indoors the shafts stand out from the dark, under the trees they are a faint haze, and from above they would only veil the picture. */
-    air: (under, height) => inAir.value.copy(sunny).multiplyScalar(THREE.MathUtils.lerp(0.02 * (1 - THREE.MathUtils.smoothstep(height, 3, 12)), 0.3, under)),
+    air: (under, height) => {
+      indoors.value = under;
+      inAir.value.copy(sunny).multiplyScalar(THREE.MathUtils.lerp(0.03 * (1 - THREE.MathUtils.smoothstep(height, 3, 12)), 0.6, under));
+    },
     dispose: () => pipeline.dispose()
   };
 }

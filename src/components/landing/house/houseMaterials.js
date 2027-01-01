@@ -89,7 +89,8 @@ export function createMaterials({ map, zones, aniso, floor: floorMirror, pond: p
     sunColour: uniform(new THREE.Color()),
     night: uniform(0),
     floorMirrors: uniform(1), // whether the floors' mirror is on, and the lake's
-    lakeMirrors: uniform(1)
+    lakeMirrors: uniform(1),
+    gaps: uniform(0) // whether contact shadows are laid over the picture
   };
   /** A picture, there at once as one grey point and filled in when it has come. */
   const picture = (name, colour) => {
@@ -499,11 +500,18 @@ export function createMaterials({ map, zones, aniso, floor: floorMirror, pond: p
     const own = varying(mix(vec3(0.66, 0.78, 0.66), vec3(1.34, 1.16, 0.8), fract(where.z.mul(13.7))).mul(where.w.mul(0.4).add(0.8)));
     // between the blades it is dark, and their tips have the light; further off both run together into the tone of the lawn
     const near = varying(smoothstep(round * 0.85, round * 0.2, away));
-    const leaf = lawnAt(positionWorld.xz).mul(mix(vec3(1), own, near.mul(0.6).add(0.4))).mul(mix(mix(1.15, 0.85, near), mix(1.75, 2.7, near), high));
+    // (contact shadows darken them once more, which the lawn's picture has in its colour already: that is given back)
+    const leaf = lawnAt(positionWorld.xz)
+      .mul(mix(vec3(1), own, near.mul(0.6).add(0.4)))
+      .mul(mix(mix(1.15, 0.85, near), mix(1.75, 2.7, near), high))
+      .mul(u.gaps.mul(0.3).add(1))
+      .mul(vec3(1.02, 0.93, 1.55)); // a blade has the sky on its one side
     m.colorNode = leaf;
+    // flat against the light they shine like the lawn does
+    const sheen = mirrored('out', float(1), vec3(0, 1, 0)).mul(share(vec3(0.04), float(1))).mul(0.25);
     const through = pow(clamp(dot(normalize(positionWorld.sub(cameraPosition)), u.sunTo), 0, 1), 3);
     const lamps = given(positionWorld.xz);
-    m.emissiveNode = leaf.mul(open(float(1), LAMP.mul(u.posts).mul(lamps.z.add(lamps.w.mul(high).mul(0.1)))).add(u.sunColour.mul(through.mul(high).mul(0.35))));
+    m.emissiveNode = leaf.mul(open(float(1), LAMP.mul(u.posts).mul(lamps.z.add(lamps.w.mul(high).mul(0.1)))).add(u.sunColour.mul(through.mul(high).mul(0.35)))).add(sheen);
     return m;
   };
 
