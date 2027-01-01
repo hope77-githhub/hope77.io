@@ -12,8 +12,8 @@ const KEPT = [
   { id: 'bath', name: ['소개', 'About'] }
 ];
 
-/** Every place there is. It grows with the list of projects: more of them stand in more columns, and a little smaller. */
-function Directory({ onEnter, onGarage, onKept, onContact, onPoint, warm }) {
+/** Every place there is. It grows with the list of projects: more of them stand in more columns, and a little smaller. `id` names its heading. */
+function Directory({ id: title, onEnter, onGarage, onKept, onContact, onPoint, warm }) {
   const { t } = useLanguage();
   const { theme } = useTheme();
   const pointing = (id, fetch) => ({
@@ -24,8 +24,8 @@ function Directory({ onEnter, onGarage, onKept, onContact, onPoint, warm }) {
   });
   const rows = Math.max(4, Math.ceil((ROOMS.length + 1) / 3));
   return (
-    <nav className="ld-list" aria-labelledby="ld-list-title" style={{ '--ld-rows': rows }}>
-      <h3 id="ld-list-title">{t('어디로 안내해 드릴까요?', 'Where would you like to go?')}</h3>
+    <nav className="ld-list" aria-labelledby={title} style={{ '--ld-rows': rows }}>
+      <h3 id={title}>{t('어디로 안내해 드릴까요?', 'Where would you like to go?')}</h3>
       <div>
         <ul className="ld-list-rooms">
           {ROOMS.map((r) => {
@@ -66,7 +66,7 @@ function Directory({ onEnter, onGarage, onKept, onContact, onPoint, warm }) {
 /**
  * At the desk in the hall. The board on it lists everything the site has, and whoever presses a name is taken there along the
  * walks of the building. In a window that is upright or low the board would be too small to read: then the list
- * lies at the foot of the window.
+ * lies at the foot of the window, and what is on the board is only to be seen.
  */
 export default function DeskStop({ here, onFocus, style, surface, onBoard, ...places }) {
   const { t } = useLanguage();
@@ -78,13 +78,12 @@ export default function DeskStop({ here, onFocus, style, surface, onBoard, ...pl
         </h2>
         <p className="ld-text">{t('이름을 누르면 그 방까지 바로 갑니다. 계속 스크롤하면 걸어서 한 바퀴 돌아봅니다.', 'Press a name to go straight to its room, or keep scrolling to walk all the way round.')}</p>
       </div>
-      {onBoard ? (
-        <div className="ld-surf ld-board" ref={surface('directory', { stop: DESK })}>
-          <Directory {...places} />
-        </div>
-      ) : (
+      <div className="ld-surf ld-board" ref={surface('directory', { stop: DESK })} {...(onBoard ? {} : { inert: '', 'aria-hidden': true })}>
+        <Directory id="ld-list-title" {...places} />
+      </div>
+      {!onBoard && (
         <div className="ld-sheet">
-          <Directory {...places} />
+          <Directory id="ld-sheet-title" {...places} />
         </div>
       )}
     </section>

@@ -87,7 +87,9 @@ export function createMaterials({ map, zones, aniso, floor: floorMirror, pond: p
     horizon: uniform(new THREE.Color()),
     sunTo: uniform(new THREE.Vector3(0, 1, 0)), // the way to the sun, at night to the moon
     sunColour: uniform(new THREE.Color()),
-    night: uniform(0)
+    night: uniform(0),
+    floorMirrors: uniform(1), // whether the floors' mirror is on, and the lake's
+    lakeMirrors: uniform(1)
   };
   /** A picture, there at once as one grey point and filled in when it has come. */
   const picture = (name, colour) => {
@@ -198,7 +200,7 @@ export function createMaterials({ map, zones, aniso, floor: floorMirror, pond: p
     const wide = texture(picture('lawn_c', true), vec2(p.y, p.x).div(2.4).mul(0.19)).rgb;
     const patches = noise(p.mul(0.09)).mul(0.5).add(noise(p.mul(0.41)).mul(0.28)).add(noise(p.mul(1.9)).mul(0.14));
     const mown = smoothstep(-0.25, 0.25, sin(p.x.mul(0.5).add(p.y.mul(2.1)).add(noise(p.mul(0.05)).mul(5)))).mul(0.09);
-    return mix(near, wide, 0.42).mul(vec3(0.5, 0.585, 0.36)).mul(patches.add(0.56).add(mown)).mul(mix(vec3(1, 1, 1), vec3(1.16, 1.02, 0.72), smoothstep(0.35, 0.75, noise(p.mul(0.13).add(9)))));
+    return mix(near, wide, 0.42).mul(vec3(0.44, 0.475, 0.325)).mul(patches.add(0.56).add(mown)).mul(mix(vec3(1, 1, 1), vec3(1.16, 1.02, 0.72), smoothstep(0.35, 0.75, noise(p.mul(0.13).add(9)))));
   };
 
   // ------------------------------------------------------------------ the surfaces
@@ -220,12 +222,15 @@ export function createMaterials({ map, zones, aniso, floor: floorMirror, pond: p
       m.side = THREE.DoubleSide;
       m.alphaTest = 0.06;
       m.alphaToCoverage = true;
-      // no crown, and no bough of it, is quite as green as the next
-      const shade = noise(positionWorld.xz.mul(0.17).add(positionWorld.y.mul(0.23)));
-      const leaf = p.rgb.mul(tint).mul(mix(vec3(0.82, 0.92, 0.86), vec3(1.16, 1.06, 0.9), shade));
+      // no crown, no bough and no twig is quite as green as the next
+      const shade = noise(positionWorld.xz.mul(0.17).add(positionWorld.y.mul(0.23))).mul(0.55).add(noise(positionWorld.xz.mul(1.3).add(positionWorld.y.mul(1.7))).mul(0.45));
+      const full = p.rgb.mul(tint).mul(mix(vec3(0.5, 0.56, 0.56), vec3(0.92, 0.84, 0.66), shade));
+      const leaf = mix(vec3(dot(full, LUMA)), full, 0.9);
+      // what is left of the light this deep in the crown
+      const deep = pow(hang.x, 1.45);
       // a card that is seen from its edge would show as a streak
       const across = cross(dFdx(positionWorld), dFdy(positionWorld)).normalize().dot(normalize(cameraPosition.sub(positionWorld))).abs();
-      m.colorNode = vec4(leaf, covered(p.a, uv(), look === 'leaf.broad' ? 768 : 512).mul(smoothstep(0.06, 0.28, across)));
+      m.colorNode = vec4(leaf.mul(deep.mul(0.75).add(0.25)), covered(p.a, uv(), look === 'leaf.broad' ? 768 : 512).mul(smoothstep(0.06, 0.28, across)));
       m.normalNode = transformNormalToView(normalLocal);
       // the light of the sky that is left this deep in the crown, and the sun that shines through the leaf
       const through = clamp(dot(normalize(positionWorld.sub(cameraPosition)), u.sunTo), 0, 1);
@@ -233,7 +238,7 @@ export function createMaterials({ map, zones, aniso, floor: floorMirror, pond: p
       const fromLamps = vec3(1, 0.72, 0.46).mul(u.lamps).mul(hang.x).mul(smoothstep(0, 5, positionWorld.y).oneMinus()).mul(near.mul(0.3).add(0.006));
       // a lamp under the crown lights it from below, and shines through its leaves
       const fromPosts = LAMP.mul(u.posts).mul(given(positionWorld.xz).w).mul(smoothstep(2.2, 8.5, positionWorld.y).oneMinus()).mul(hang.x.mul(0.5).add(0.3)).mul(0.8);
-      m.emissiveNode = leaf.mul(u.sky.mul(hang.x).add(u.sunColour.mul(hang.x.mul(0.22).add(pow(through, 3).mul(0.3)))).add(fromLamps).add(fromPosts));
+      m.emissiveNode = leaf.mul(u.sky.mul(deep).add(u.sunColour.mul(deep.mul(0.2).add(pow(through, 3).mul(hang.x).mul(0.45)))).add(fromLamps).add(fromPosts));
       const wind = sin(u.time.mul(1.1).add(positionLocal.x.mul(0.9)).add(positionLocal.z.mul(0.7))).add(sin(u.time.mul(2.3).add(positionLocal.x.mul(2.1))).mul(0.5));
       m.positionNode = positionLocal.add(vec3(wind, wind.mul(0.35), wind.mul(0.6)).mul(hang.y).mul(0.018));
       return m;
@@ -274,7 +279,7 @@ export function createMaterials({ map, zones, aniso, floor: floorMirror, pond: p
         up = up.mul(smoothstep(0.03, positionWorld.sub(cameraPosition).length().mul(0.08).add(0.25), min(min(a.x, a.y), min(b.x, b.y)))); // the further off, the wider it is
       }
       const image = floorMirror.sample(floorMirror.uvNode.add(vec2(n.x, n.z).mul(0.03))).bias(rough.mul(7)).rgb;
-      glance = mix(glance, image.mul(share(f0, rough.mul(0.85))).mul(1.1), up);
+      glance = mix(glance, image.mul(share(f0, rough.mul(0.85))).mul(1.1), up.mul(u.floorMirrors));
     }
     m.emissiveNode = albedo.mul(lit).mul(metal.mul(-0.85).add(1)).add(glance);
     return m;
@@ -289,11 +294,20 @@ export function createMaterials({ map, zones, aniso, floor: floorMirror, pond: p
     const col = mix(u.horizon, u.zenith, pow(h, 0.5)).toVar();
     const near = clamp(dot(d, u.sunTo), 0, 1).toVar();
     col.addAssign(u.sunColour.mul(pow(near, 6).mul(0.06).add(pow(near, 90).mul(0.28)).add(smoothstep(0.9994, 0.9998, near).mul(6))));
-    // thin high cloud
-    const p = d.xz.div(max(d.y, 0.02).add(0.16)).mul(1.15).add(vec2(u.time.mul(0.0035), 0)).toVar();
-    const cloud = noise(p).mul(0.5).add(noise(p.mul(2.1).add(3.1)).mul(0.28)).add(noise(p.mul(4.3).add(7.7)).mul(0.14)).add(noise(p.mul(9.1)).mul(0.08));
-    const veil = smoothstep(0.46, 0.82, cloud).mul(smoothstep(0.02, 0.22, d.y)).mul(0.5);
-    col.assign(mix(col, vec3(dot(u.horizon, LUMA)).mix(u.horizon, 0.35).mul(1.25).add(u.sunColour.mul(0.16)), veil.mul(1.5)));
+    // clouds (render-src/house/clouds.py holds their shape): heaps with a lit and a dark side, for where the air is thinner towards
+    // the sun more of its light comes through; and high over them a thin veil, drawn out by the wind
+    const clouds = picture('clouds_n', false);
+    const over = d.xz.div(max(d.y, 0.015).add(0.24)).toVar();
+    const p = over.mul(0.31).add(vec2(u.time.mul(0.0008), 0.13)).toVar();
+    const heap = texture(clouds, p).r.toVar();
+    const thick = smoothstep(0.56, 0.84, heap).toVar();
+    const beyond = texture(clouds, p.add(u.sunTo.xz.mul(0.022))).r.mul(0.6).add(texture(clouds, p.add(u.sunTo.xz.mul(0.055))).r.mul(0.4));
+    const shaded = clamp(heap.sub(beyond).mul(1.5).add(0.62).sub(thick.mul(0.2)), 0, 1).toVar();
+    const white = vec3(dot(u.horizon, LUMA)).mix(u.horizon, 0.35).toVar();
+    const cloud = mix(white.mul(vec3(0.84, 0.89, 0.98)), white.mul(1.5).add(u.sunColour.mul(0.24)), shaded);
+    const veil = smoothstep(0.35, 1, texture(clouds, over.mul(0.21).add(vec2(u.time.mul(0.0004), 0.4))).g);
+    col.assign(mix(col, white.mul(1.25).add(u.sunColour.mul(0.1)), veil.mul(smoothstep(0.05, 0.4, d.y)).mul(0.3)));
+    col.assign(mix(col, cloud, thick.mul(smoothstep(0.01, 0.13, d.y)).mul(0.95)));
     // stars
     const s = d.xz.div(d.y.add(0.6)).mul(140).toVar();
     const star = hash(floor(s));
@@ -337,7 +351,8 @@ export function createMaterials({ map, zones, aniso, floor: floorMirror, pond: p
     const n = normalize(vec3(slope.x.mul(-0.16), 1, slope.y.mul(-0.16)));
     const look = normalize(cameraPosition.sub(positionWorld));
     const f = pow(float(1).sub(clamp(dot(n, look), 0, 1)), 5).mul(0.94).add(0.06);
-    const image = pondMirror ? pondMirror.sample(pondMirror.uvNode.add(slope.mul(vec2(0.045, 0.12)))).rgb : mirrored('out', float(0.06), n);
+    const around = mirrored('out', float(0.06), n);
+    const image = pondMirror ? mix(around, pondMirror.sample(pondMirror.uvNode.add(slope.mul(vec2(0.045, 0.12)))).rgb, u.lakeMirrors) : around;
     const deep = mix(vec3(0.004, 0.010, 0.012), vec3(0.030, 0.060, 0.058), u.night.oneMinus());
     return vec4(mix(deep, image, clamp(f.mul(1.15), 0, 1)), 1);
   })();
@@ -472,7 +487,7 @@ export function createMaterials({ map, zones, aniso, floor: floorMirror, pond: p
     const foot = spot.add(spin(root.xy));
     const away = foot.sub(cameraPosition.xz).length();
     const grows = texture(soil.texture, onMap(foot)).level(0).b;
-    const tall = where.w.mul(0.035).add(0.035).mul(smoothstep(0.5, 0.95, grows)).mul(smoothstep(round, round * 0.55, away));
+    const tall = where.w.mul(0.045).add(0.03).add(pow(fract(where.w.mul(7.13)), 9).mul(0.07)).mul(smoothstep(0.5, 0.95, grows)).mul(smoothstep(round, round * 0.55, away));
     const lean = root.z.add(turn);
     const across = vec2(sin(lean).negate(), cos(lean)).mul(positionLocal.x.mul(away.mul(0.0011).add(0.0022)));
     const wind = sin(u.time.mul(1.7).add(foot.x.mul(0.8)).add(foot.y.mul(0.5))).mul(0.12);
@@ -481,9 +496,9 @@ export function createMaterials({ map, zones, aniso, floor: floorMirror, pond: p
     m.positionNode = vec3(flat.x, positionLocal.y.mul(tall).add(-0.082), flat.y);
     m.normalNode = transformNormalToView(vec3(0, 1, 0));
     const high = varying(positionLocal.y);
-    const own = varying(where.w.mul(0.5).add(0.78));
+    const own = varying(mix(vec3(0.66, 0.78, 0.66), vec3(1.34, 1.16, 0.8), fract(where.z.mul(13.7))).mul(where.w.mul(0.4).add(0.8)));
     // between the blades it is dark, and their tips have the light
-    const leaf = lawnAt(positionWorld.xz).mul(own).mul(mix(0.95, 1.66, high));
+    const leaf = lawnAt(positionWorld.xz).mul(own).mul(mix(0.7, 2.05, high));
     m.colorNode = leaf;
     const through = pow(clamp(dot(normalize(positionWorld.sub(cameraPosition)), u.sunTo), 0, 1), 3);
     const lamps = given(positionWorld.xz);

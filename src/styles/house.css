@@ -71,13 +71,18 @@ button.ld-plan {
     padding-inline: 14px;
 }
 
-.ld-quality fieldset {
+.ld-quality-panel {
     position: absolute;
     right: 0;
     top: calc(100% + 6px);
+    display: flex;
+    flex-wrap: wrap;
     width: max-content;
-    max-width: calc(100vw - 2 * var(--ld-pad));
-    margin: 0;
+    max-width: min(620px, calc(100vw - 2 * var(--ld-pad)));
+    max-height: calc(100vh - var(--ui-topbar-h) - 76px);
+    max-height: calc(100svh - var(--ui-topbar-h) - 76px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     padding: 6px;
     border: 1px solid var(--ui-line);
     border-radius: 10px;
@@ -85,6 +90,32 @@ button.ld-plan {
     color: var(--ui-text);
     transform-origin: 100% 0;
     animation: ld-open 140ms cubic-bezier(0.2, 0.8, 0.3, 1);
+}
+
+.ld-quality fieldset {
+    flex: 1 1 260px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.ld-quality fieldset:disabled {
+    opacity: 0.5;
+}
+
+.ld-quality legend {
+    padding: 10px 10px 6px;
+    font: 700 var(--fs-note)/1.4 var(--font-sans);
+}
+
+.ld-quality-panel > p {
+    flex: 1 0 100%;
+    margin: 6px 0 0;
+    padding: 10px;
+    border-top: 1px solid var(--ui-line);
+    font: 500 var(--fs-note)/1.4 var(--font-sans);
+    font-variant-numeric: tabular-nums;
 }
 
 @keyframes ld-open {
@@ -105,9 +136,43 @@ button.ld-plan {
     cursor: pointer;
 }
 
+/* on a phone the panel leaves the picture in sight, so that one sees what a switch does: names alone, side by side */
+@media (max-width: 640px) {
+    .ld-quality-panel {
+        width: calc(100vw - 2 * var(--ld-pad));
+    }
+
+    .ld-quality fieldset {
+        display: grid;
+        grid-template-columns: repeat(4, auto);
+        flex-basis: 100%;
+    }
+
+    .ld-quality fieldset + fieldset {
+        grid-template-columns: repeat(3, auto);
+    }
+
+    .ld-quality legend {
+        padding-block: 6px 0;
+    }
+
+    .ld-quality label {
+        align-items: center;
+        padding: 6px 4px 6px 10px;
+    }
+
+    .ld-quality label small {
+        display: none;
+    }
+}
+
 .ld-quality label b {
     display: block;
     font-weight: 700;
+}
+
+.ld-quality label small {
+    font-size: inherit;
 }
 
 .ld-quality input {

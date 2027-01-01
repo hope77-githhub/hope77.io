@@ -30,7 +30,7 @@ import { BEFORE } from '../../../data/versions';
 import { createEvening } from './houseEvening';
 import { createLamps, darkSheet } from './houseLamps';
 import { createWaves } from './houseWaves';
-import { settingsFor } from './quality';
+import { effectsOf, settingsFor, withEffects } from './quality';
 import { createModel } from './houseDesk';
 import { loadHouse } from './houseFile';
 import { GROUND, THINGS_IN_PARK, WATERLINE, WOOD, footOf, lawn, paths, sea, shadeOfGround } from './park';
@@ -141,9 +141,10 @@ function matrixOnto(w, h, [x0, y0, x1, y1, x2, y2, x3, y3]) {
  * @param {(level: string) => void} opts.onReady   the house is on the canvas, drawn at this level
  * @param {(err: Error) => void} opts.onFail       it cannot be shown
  * @param {string} opts.quality           'auto', or a level of quality.js
+ * @param {object} opts.effects           the effects the visitor switched by hand: { shafts: false, ... }
  * @param {'ko'|'en'} opts.lang           the language of what is written on the walls
  */
-export async function createHouse({ stage, canvas, tour: start, theme: first = 'dark', sun: place0 = 4, still = false, lang = 'ko', quality = 'auto', onPlace, onReady, onFail }) {
+export async function createHouse({ stage, canvas, tour: start, theme: first = 'dark', sun: place0 = 4, still = false, lang = 'ko', quality = 'auto', effects = {}, onPlace, onReady, onFail }) {
   const phone = window.matchMedia('(pointer: coarse)').matches;
   const thrifty = Boolean(navigator.connection?.saveData);
   const gone = new AbortController();
@@ -171,7 +172,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   await renderer.init();
-  const q = settingsFor(quality, renderer);
+  let q = settingsFor(quality, renderer, effects);
   const lite = q.level === 'low';
   const screenRatio = Math.min(window.devicePixelRatio || 1, q.sharp);
   const sharp = [...new Set([screenRatio, Math.max(1, screenRatio * 0.8), Math.max(0.8, screenRatio * 0.62), 0.66])];
@@ -191,11 +192,12 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
   // what the lake mirrors without what is too small or too far off to be missed there
   const floors = [];
   const faint = [];
-  for (const [m, without] of [[floorMirror, [floors, faint]], [pondMirror, [faint]]]) {
+  for (const [m, without, share] of [[floorMirror, [floors, faint], 'floor'], [pondMirror, [faint], 'lake']]) {
     if (!m) continue;
     const mirror = m.reflector;
     const before = mirror.updateBefore.bind(mirror);
     mirror.updateBefore = (frame) => {
+      if (!q[share]) return undefined; // switched off
       const out = without.flat().filter((o) => o.visible);
       out.forEach((o) => (o.visible = false));
       const drawn = before(frame);
@@ -219,9 +221,15 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
   sunLight.shadow.normalBias = 0.03;
   sunLight.shadow.filterNode = softShadow;
   scene.add(sunLight, sunLight.target);
-  // without a lens the page itself gives the picture a little of the contrast and the colour of a photograph
-  canvas.style.filter = q.lens ? '' : 'contrast(1.14) saturate(1.18)';
-  const lens = q.lens ? createLens(renderer, scene, eye, { ...q.lens, sun: sunLight }) : null;
+  let lens = null;
+  const focus = () => {
+    // without a lens the page itself gives the picture a little of the contrast and the colour of a photograph
+    canvas.style.filter = q.lens ? '' : 'contrast(1.14) saturate(1.18)';
+    if (!q.lens) return;
+    if (lens) lens.set(q.lens);
+    else lens = createLens(renderer, scene, eye, { ...q.lens, sun: sunLight });
+  };
+  focus();
   const dome = new THREE.Mesh(new THREE.SphereGeometry(2400, 48, 32), stuff.sky);
   dome.frustumCulled = false;
   scene.add(dome);
@@ -326,13 +334,17 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
     const wood = erect(g, stuff.wood, { shadow: false, seen: false });
     wood.frustumCulled = false;
     faint.push(wood);
-    if (!q.grass) return;
+    sow();
+  };
+  let grass = null;
+  /** The real grass round the eye, where the settings have it. */
+  const sow = () => {
+    if (grass || !q.grass) return;
     grass = createGrass({ stuff, many: q.grass });
     scene.add(grass);
     faint.push(grass);
     hidden.push(grass);
   };
-  let grass = null;
   /** Behind the last glass: the garage, as it looks at this time of day. */
   const garage = { bright: uniform(1), day: uniform(0) };
   const showGarage = async () => {
@@ -734,7 +746,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
   const draw = () => {
     dome.position.copy(eye.position);
     const under = roofed(eye.position.toArray());
-    if (grass) grass.visible = eye.position.y < 4 && under < 0.9;
+    if (grass) grass.visible = q.grass > 0 && eye.position.y < 4 && under < 0.9;
     lens?.air(under, eye.position.y);
     if (lens) lens.render();
     else renderer.render(scene, eye);
@@ -794,6 +806,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
   let calm = 0;
   let running = false;
   let visible = true;
+  let counting = null;
   const loop = (now) => {
     raf = requestAnimationFrame(loop);
     const past = now - last;
@@ -804,7 +817,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
       follow(dt);
       dirty = true;
     }
-    if (flight) dirty = true;
+    if (flight || counting) dirty = true;
     const moving = dirty;
     if (!dirty && alive() && now - calm > 1000 / CALM) dirty = true;
     if (!dirty) return;
@@ -819,6 +832,11 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
     draw();
     lay();
     name();
+    if (counting && (counting.n += 1) && now - counting.since > 500) {
+      counting.tell(Math.round((counting.n * 1000) / (now - counting.since)));
+      counting.n = 0;
+      counting.since = now;
+    }
     // a graphics card that cannot keep up gets fewer points
     if (!moving || past > 400) return;
     tries.sum += past;
@@ -826,7 +844,8 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
     if (tries.sum / tries.n > TIRED && sharpStep < sharp.length - 1) {
       sharpStep += 1;
       size();
-      if (sharpStep === sharp.length - 1) lens?.plain();
+      // and at the last, the dearest of the effects go
+      if (sharpStep === sharp.length - 1) lens?.set({ ...q.lens, gaps: 0, shafts: 0 });
     }
     tries.sum = tries.n = 0;
   };
@@ -885,7 +904,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
         name();
         ready = true;
         run();
-        onReady?.(q.level);
+        onReady?.(q.level, effectsOf(q));
         // the rooms further on, and the garage behind its glass
         showGarage().catch(() => {});
         await fetchLight();
@@ -1081,6 +1100,27 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
       signs.write(next);
       labels.forEach((el) => delete el.ldWidth);
       dirty = true;
+    },
+    /** Switches one of the effects while one looks. Returns which there are now, or null where the building has to be put up anew for it. */
+    effect: (name, on) => {
+      if (name === 'mirrors' && on && !floorMirror) return null;
+      q = withEffects(q, { [name]: on });
+      if (q.lens && !lens) {
+        focus();
+        size();
+        setHour();
+      } else focus();
+      stuff.u.floorMirrors.value = q.floor ? 1 : 0;
+      stuff.u.lakeMirrors.value = q.lake ? 1 : 0;
+      sow();
+      dirty = true;
+      return effectsOf(q);
+    },
+    /** Tells how many pictures a second there are, twice a second, and draws as many as it can meanwhile. Returns how to end that. */
+    count: (tell) => {
+      counting = { tell, n: 0, since: performance.now() };
+      run();
+      return () => (counting = null);
     },
     state: () => ({ tour: tour.key, want, shown, ready, flight: Boolean(flight), hour: { ...hour }, at: eye.position.toArray(), sharp: sharp[sharpStep], level: q.level, backend: renderer.backend.isWebGPUBackend ? 'webgpu' : 'webgl2', calls: renderer.info.render.drawCalls, triangles: renderer.info.render.triangles, W, H }),
     debug: {

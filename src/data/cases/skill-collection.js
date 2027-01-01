@@ -141,8 +141,8 @@ const skillCollection = {
         {
           valueKo: '64개',
           valueEn: '64',
-          labelKo: '통과한 자동 시험',
-          labelEn: 'Automated tests passed',
+          labelKo: '자동 시험',
+          labelEn: 'Automated tests',
           noteKo: '스킬 읽기, 추천, 서버, 저장소 확인, 화면 배치',
           noteEn: 'Scanning, matching, server, repository check, layout'
         },

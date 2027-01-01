@@ -7,7 +7,7 @@ import { createStride } from './stride';
 import { DESK, HALL, PACE } from './tours';
 import PlanButton from './PlanButton';
 import QualityButton from './QualityButton';
-import { choose, chosen } from '../house/quality';
+import { choose, chosen, keepEffects, ownEffects } from '../house/quality';
 import { startsInStudio } from '../../world/buildFilms';
 
 /** When the page was scrolled by its bar or by something other than the hand, it has to rest this long before he goes on to a place by himself. */
@@ -55,6 +55,10 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
   const still = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, []);
   const [quality, setQuality] = useState(chosen); // how finely the building is to be drawn, and how finely it is
   const [drawn, setDrawn] = useState(null);
+  const own = useRef(null); // the effects he switched by hand
+  own.current ??= ownEffects();
+  const [effects, setEffects] = useState(null); // which effects there are now
+  const [anew, setAnew] = useState(0); // counts how often the house has to be put up anew for an effect
   const leftBehind = useRef(null); // the last picture at the level before, until there is one at the new level
   const [inside, setInside] = useState(tour);
   let [stand, setStand] = useState(() => tour.standAt(startAt)); // the stop come to last, and the step it is at
@@ -118,8 +122,10 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
               lang: langRef.current,
               still,
               quality,
+              effects: own.current,
               onPlace: setLayout,
-              onReady: (level) => {
+              onReady: (level, has) => {
+                setEffects(has);
                 setReady(true);
                 setFailed(false);
                 setDrawn(level);
@@ -151,15 +157,28 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
       mine?.dispose();
       engineRef.current = null;
     };
-  }, [still, quality]);
-  const pickQuality = (level) => {
-    choose(level);
-    if (level === quality) return;
-    // the house is put up anew at the other level; until it stands its last picture stays
+  }, [still, quality, anew]);
+  /** The house is put up anew; until it stands its last picture stays. */
+  const rebuild = () => {
     leftBehind.current ??= engineRef.current?.leaveBehind() || null;
     setReady(false);
+    setAnew((n) => n + 1);
+  };
+  const pickQuality = (level) => {
+    const plain = !Object.keys(own.current).length;
+    choose(level);
+    keepEffects((own.current = {})); // a level is picked with the effects that belong to it
+    if (level === quality && plain) return;
+    rebuild();
     setQuality(level);
   };
+  const switchEffect = (name, on) => {
+    keepEffects((own.current = { ...own.current, [name]: on }));
+    const has = engineRef.current?.effect(name, on);
+    if (has) setEffects(has);
+    else rebuild();
+  };
+  const countPictures = useCallback((tell) => engineRef.current?.count(tell), []);
 
   // the page changes its colours once the place can be seen in them, and then both change together
   useThemeGate((next) => engineRef.current?.prepare(next));
@@ -590,7 +609,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
     return { ...stop(id), id, stop: i, surface, still, ahead: near < i, turn: turnAt(i), onTurn: (turn) => goTo(i, turn) };
   };
   const point = useCallback((id) => engineRef.current?.point(id), []);
-  const room = { stop, telling, goTo, toDesk, leave, warm, still, over, label, surface, point, onBoard: shape === 'wide' && !low, at: here };
+  const room = { stop, telling, goTo, toDesk, leave, warm, still, over, label, surface, point, onBoard: shape === 'wide' && !low && !failed, at: here };
   const spot = place?.spots[stand.stop];
   const into = spot && { '--ld-into': `${Math.round((spot.left + Math.min(spot.right, place.w)) / 2)}px ${Math.round(spot.floor * 0.56)}px` };
   const kind = here == null ? 'none' : tour.stops[here].kind;
@@ -620,7 +639,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
         <div className="ld-stops" key={tour.key} {...(leaving ? { inert: '' } : {})}>
           <PlanButton className={`ld-back is-at-${tour.stops[near].kind}${atPlan || atDesk ? ' is-gone' : ''}`} name={['안내 데스크', 'Information desk']} room={tour === HALL ? tour.stops[near].id : tour.key} {...(atPlan || atDesk ? { inert: '' } : {})} onClick={toDesk} />
           {/* on a phone the sentence in the sky needs its place */}
-          {(shape === 'wide' || !atPlan) && <QualityButton level={quality} drawn={drawn} onPick={pickQuality} />}
+          {(shape === 'wide' || !atPlan) && !failed && <QualityButton level={quality} drawn={drawn} ready={ready} effects={effects} own={Object.keys(own.current).length > 0} onPick={pickQuality} onSwitch={switchEffect} count={countPictures} />}
           {children(room)}
           {!looked && ready && (kind === 'desk' || kind === 'living' || kind === 'door') && <p className="ld-hint">{t('스크롤하면 걷고, 옆으로 끌면 둘러봅니다', 'Scroll to walk, drag to look around')}</p>}
         </div>
