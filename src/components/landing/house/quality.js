@@ -9,13 +9,15 @@
 //   probe    how finely glass and metal mirror the place they stand in
 //   leaves   how many leaves a crown has, as a share
 //   grass    how many blades of grass stand round the eye, in thousands
-//   lens     what a camera does to a picture: contact shadows in `gaps` looks a point, the glow round lamps, and the shafts of light in the air
+//   soft     with how many looks the edge of a shadow is drawn that grows wider the further off is what throws it (0: alike everywhere)
+//   lens     what a camera does to a picture: contact shadows in `gaps` looks a point, light that is thrown on in `bounce` directions, shafts of light in the
+//            air in `shafts` steps, and what moves past smeared in `smear` looks; the glow round lamps and the film are always there
 export const LEVELS = ['low', 'medium', 'high'];
 
 const SETTINGS = {
-  low: { sharp: 1.25, shadow: 2048, lake: 0, floor: 0, light: 1, probe: 128, leaves: 0.8, grass: 0, lens: null },
-  medium: { sharp: 1.5, shadow: 3072, lake: 0.45, floor: 0.4, light: 1, probe: 256, leaves: 1, grass: 26, lens: { gaps: 8, glow: true, shafts: 0 } },
-  high: { sharp: 2, shadow: 4096, lake: 0.6, floor: 0.55, light: 1, probe: 256, leaves: 1, grass: 70, lens: { gaps: 16, glow: true, shafts: 40 } }
+  low: { sharp: 1.25, shadow: 2048, lake: 0, floor: 0, light: 1, probe: 128, leaves: 0.8, grass: 0, soft: 0, lens: null },
+  medium: { sharp: 1.5, shadow: 3072, lake: 0.45, floor: 0.4, light: 1, probe: 256, leaves: 1, grass: 26, soft: 14, lens: { gaps: 8, bounce: 0, shafts: 18, smear: 8 } },
+  high: { sharp: 2, shadow: 4096, lake: 0.6, floor: 0.55, light: 1, probe: 512, leaves: 1, grass: 70, soft: 26, lens: { gaps: 16, bounce: 2, shafts: 40, smear: 12 } }
 };
 /** A phone holds the picture close, so it stays sharper, and its lake keeps its mirror: the effects are what it leaves out, and half of the pictures' size. */
 const IN_HAND = { sharp: 1.75, lake: 0.45, light: 0.5 };
@@ -70,5 +72,7 @@ export function settingsFor(asked, renderer) {
   const level = LEVELS.includes(asked) ? asked : fitting(renderer);
   const hand = window.matchMedia('(pointer: coarse)').matches || Math.min(window.innerWidth, window.innerHeight) < 600;
   const thrifty = Boolean(navigator.connection?.saveData);
-  return { level, ...SETTINGS[level], ...(hand && level === 'low' && !thrifty ? IN_HAND : {}) };
+  const out = { level, ...SETTINGS[level], ...(hand && level === 'low' && !thrifty ? IN_HAND : {}) };
+  // a browser that only has the old way to the graphics card takes too long to get the light that is thrown on ready
+  return out.lens && !renderer.backend.isWebGPUBackend ? { ...out, lens: { ...out.lens, bounce: 0 } } : out;
 }

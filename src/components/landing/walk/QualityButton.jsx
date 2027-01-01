@@ -6,8 +6,8 @@ const NAMES = { auto: ['자동', 'Auto'], low: ['낮음', 'Low'], medium: ['중�
 const DOES = {
   auto: ['이 기기에 맞춰 고릅니다', 'Picked to suit this device'],
   low: ['가장 가볍습니다', 'The lightest'],
-  medium: ['바닥 반사, 구석 그늘, 잔디', 'Floor reflections, contact shadows, grass'],
-  high: ['빛줄기와 촘촘한 잔디까지 모두', 'Shafts of light and dense grass as well']
+  medium: ['바닥 반사, 빛줄기, 모션 블러', 'Floor reflections, shafts of light, motion blur'],
+  high: ['튕기는 빛과 촘촘한 잔디까지 모두', 'Bounced light and dense grass as well']
 };
 
 /** How finely the building is drawn. `level` is what is asked for, and `drawn` the level it is drawn at, which 'auto' has picked. */

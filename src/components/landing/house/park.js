@@ -7,8 +7,8 @@ import { ENDS, LAKE, LAWN, ROWS, SEA, SHORE, STEP, TERRACE, VILLA } from './plan
 import { ROOFS, WALK, pathAt } from './route';
 
 /** The lake's middle, and half the width and depth of the lawn that is cut round it. There is one if the park is long enough. */
-const LAKE_AT = { x: -44.6, z: -46.4, w: 14.8, d: 12.8 };
-const HAS_LAKE = ROWS >= 4;
+export const LAKE_AT = { x: -44.6, z: -46.4, w: 14.8, d: 12.8 };
+export const HAS_LAKE = ROWS >= 4;
 /** Places on the lawn beside it, for its lamps. */
 export const LAKE_SIDE = HAS_LAKE ? [[LAKE_AT.x + 13.4, LAKE_AT.z + 9.2], [LAKE_AT.x + 14.2, LAKE_AT.z + 1.5], [LAKE_AT.x + 12.6, LAKE_AT.z - 5.6], [LAKE_AT.x + 4.5, LAKE_AT.z + 11.9]] : [];
 /** Where the lawn begins to slope down to the sea. */

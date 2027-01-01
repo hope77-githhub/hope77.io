@@ -6,7 +6,8 @@
 //   park.js            the park round it, its sculptures and the shore
 //   houseFile.js       the shape of its parts
 //   houseLight.js      how much light reaches every point, for the present time of day
-//   houseMaterials.js  what it is made of, its sky, water and glass
+//   houseMaterials.js  what it is made of, its water and glass
+//   houseSky.js        the sky, out of photographs of a real one
 //   houseLens.js       contact shadows, the glow of the lamps, the colours of a photograph
 //   grass.js           the blades of grass round the eye
 //   houseSigns.js      what is written on its walls
@@ -21,7 +22,7 @@ import { show as projectOf } from '../walk/showTexts';
 import { shareOf } from '../walk/sunPath';
 import { DESK, HALL } from '../walk/tours';
 import { LOW, shapeOf } from '../walk/shape';
-import { createLight, lightAt, softShadow } from './houseLight';
+import { createLight, lightAt, softShadow, sunShadow } from './houseLight';
 import { createLens } from './houseLens';
 import { createMaterials } from './houseMaterials';
 import { createSigns } from './houseSigns';
@@ -34,7 +35,8 @@ import { createWaves } from './houseWaves';
 import { settingsFor } from './quality';
 import { createModel } from './houseDesk';
 import { loadHouse } from './houseFile';
-import { GROUND, THINGS_IN_PARK, WATERLINE, WOOD, footOf, lawn, paths, sea, shadeOfGround } from './park';
+import { createCaustics } from './houseCaustics';
+import { GROUND, HAS_LAKE, LAKE_AT, THINGS_IN_PARK, WATERLINE, WOOD, footOf, lawn, paths, sea, shadeOfGround } from './park';
 import { BACK, BAYS, END, LAKE, LAWN, PLACES, SHORE, STEP, ZONES, intoBay } from './plan';
 import { DOORS, FRONTS, KEPT, SHAPE, SPOTS, THINGS, roofed, thenOf, viewsOf, wayBetween, whereIs } from './route';
 
@@ -210,8 +212,15 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
   const pmrem = new THREE.PMREMGenerator(renderer);
   const blank = pmrem.fromScene(new THREE.Scene(), 0, 0.1, 10, { size: 16 });
   const waves = createWaves(renderer, { many: lite ? 20 : 30, aniso: lite ? 4 : 8 });
-  const stuff = createMaterials({ blank: blank.texture, map: light.map, zones: ZONES, aniso: Math.min(lite ? 4 : 12, renderer.getMaxAnisotropy()), floor: floorMirror, pond: pondMirror, soil, lampLight: darkSheet(), waves: waves.texture, shore: WATERLINE });
-  
+  const caustics = createCaustics(renderer, waves.texture, lite ? { fine: 128, size: 256 } : { fine: 256, size: 512, aniso: 8 });
+  /** The water goes on. The net of light on its floor is only drawn where one stands near enough to see it. */
+  const flow = (time, everywhere = false) => {
+    stuff.u.time.value = time;
+    waves.tick(time);
+    const { x, y, z } = eye.position;
+    if (everywhere || (y < 9 && (z < WATERLINE + 34 || (HAS_LAKE && Math.hypot(x - LAKE_AT.x, z - LAKE_AT.z) < 34)))) caustics.tick();
+  };
+  const stuff = createMaterials({ blank: blank.texture, map: light.map, zones: ZONES, aniso: Math.min(lite ? 4 : 12, renderer.getMaxAnisotropy()), floor: floorMirror, pond: pondMirror, soil, lampLight: darkSheet(), waves: waves.texture, caustics: caustics.texture, lake: LAKE_AT, shore: WATERLINE, small: lite, drifts: !lite });
 
   const sunLight = new THREE.DirectionalLight('#fff', 1);
   sunLight.castShadow = true;
@@ -219,11 +228,12 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
   sunLight.shadow.autoUpdate = false;
   sunLight.shadow.bias = -0.0005;
   sunLight.shadow.normalBias = 0.03;
-  sunLight.shadow.filterNode = softShadow;
+  const edges = q.soft ? sunShadow(q.soft) : null;
+  sunLight.shadow.filterNode = edges ? edges.filter : softShadow;
   scene.add(sunLight, sunLight.target);
   // without a lens the page itself gives the picture a little of the contrast and the colour of a photograph
   canvas.style.filter = q.lens ? '' : 'contrast(1.14) saturate(1.18)';
-  const lens = q.lens ? createLens(renderer, scene, eye, { ...q.lens, sun: sunLight }) : null;
+  const lens = q.lens ? createLens(renderer, scene, eye, { ...q.lens, ...(still ? { smear: 0 } : {}), sun: sunLight, stuff }) : null;
   const dome = new THREE.Mesh(new THREE.SphereGeometry(2400, 48, 32), stuff.sky);
   dome.frustumCulled = false;
   scene.add(dome);
@@ -319,7 +329,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
         scene.add(mesh);
       }
     }
-    for (const place of GROUND) for (const { kind, geometry } of parts.get(place.piece)) erect(geometry, stuff.of(kind), { ...place, shadow: kind === 'veneer' || kind === 'plain', seen: kind !== 'pond' });
+    for (const place of GROUND) for (const { kind, geometry } of parts.get(place.piece)) erect(geometry, stuff.of(kind), { ...place, shadow: kind === 'veneer' || kind === 'plain', seen: true });
     erect(mergeGeometries(lawn()), stuff.of('lawn'), { shadow: false });
     erect(mergeGeometries(paths()), stuff.of('gravel'), { shadow: false });
     faint.push(erect(sea(), stuff.sea, { shadow: false, seen: false }));
@@ -393,6 +403,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
     for (let i = 0; i < 8; i++) seen.expandByPoint(new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).applyMatrix4(inv));
     Object.assign(cam, { left: seen.min.x, right: seen.max.x, bottom: seen.min.y, top: seen.max.y, near: Math.max(0.5, -seen.max.z - 45), far: -seen.min.z + 2 });
     cam.updateProjectionMatrix();
+    edges?.set(cam);
     sunLight.shadow.needsUpdate = true;
   };
   /** Works the shadows out anew when the eye has left what they were worked out for. */
@@ -408,8 +419,9 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
     sunLight.intensity = l.shine.light * Math.PI;
     if (l.shine.light > 0.01) aimSun(l.shine.to);
     else lit.to = null;
-    lens?.sunlit(sunLight.color, l.sun);
+    lens?.set(l);
     const { u } = stuff;
+    stuff.heaven.set(l);
     u.sky.value.setRGB(...l.sky);
     u.lamps.value = 1 - 0.8 * l.day;
     u.posts.value = l.posts;
@@ -566,6 +578,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
     cam.position.set(...p);
     cam.rotation.set(degToRad(pitch), degToRad(-yaw), 0, 'YXZ');
     cam.win = win;
+    cam.fov = THREE.MathUtils.radToDeg(2 * Math.atan((win[3] - win[2]) / 2)); // the lens asks for it
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
   };
@@ -810,10 +823,9 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
     if (!dirty) return;
     calm = now;
     dirty = false;
-    stuff.u.time.value = (now / 1000) % 3600;
-    waves.tick(stuff.u.time.value);
     lens?.tick(now / 1000);
     camera(now, dt);
+    flow((now / 1000) % 3600);
     followSun();
     reflect();
     draw();
@@ -911,6 +923,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
     [tour, views] = [tour0, views0];
     if (tour !== HALL) poses.push(...views.map((_, i) => poseAt(i)));
     const breath = breather();
+    flow((performance.now() / 1000) % 3600, true);
     const anew = !parts.walk; // the first picture for what mirrors it, and the first of all, take the longest by far
     for (const [i, pose] of poses.entries()) {
       stand(pose);
@@ -1192,10 +1205,10 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
         const t0 = performance.now();
         for (let i = 0; i < frames; i++) {
           stand(pose0);
+          followSun();
           const indoors = roofed(pose0.p);
           renderer.toneMappingExposure = exposure ?? exposureAt(indoors);
-          stuff.u.time.value = time;
-          waves.tick(time);
+          flow(time);
           for (let k = 0; k < (frames > 1 ? 4 : 1); k++) reflect();
           renderer.info.autoReset = false;
           renderer.info.reset();
@@ -1229,6 +1242,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
       evening?.dispose();
       stuff.dispose();
       waves.dispose();
+      caustics.dispose();
       light.dispose();
       lens?.dispose();
       floorMirror?.dispose();
