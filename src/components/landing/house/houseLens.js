@@ -10,6 +10,7 @@ import { godrays } from 'three/addons/tsl/display/GodraysNode.js';
 import { bilateralBlur } from 'three/addons/tsl/display/BilateralBlurNode.js';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { denoise } from 'three/addons/tsl/display/DenoiseNode.js';
+import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 
 const LUMA = vec3(0.2126, 0.7152, 0.0722);
 /** How much of a contact shadow is seen. */
@@ -21,9 +22,9 @@ const SMEAR = 0.045;
 const CUT = 2.5;
 /** What the film does with the dark and the bright parts at midday, as the sun goes down, and at night: [the tint of the dark, the tint of the bright, how strong the colours are]. */
 const FILM = [
-  [[0.985, 1, 1.02], [1.015, 1.003, 0.975], 1.12],
-  [[0.94, 0.995, 1.07], [1.035, 1.0, 0.945], 1.1],
-  [[0.94, 0.99, 1.09], [1.04, 1.0, 0.93], 1.1]
+  [[0.985, 1, 1.02], [1.015, 1.003, 0.975], 1.0],
+  [[0.94, 0.995, 1.07], [1.035, 1.0, 0.945], 1.03],
+  [[0.93, 0.985, 1.1], [1.04, 1.0, 0.93], 0.95]
 ];
 
 /**
@@ -78,9 +79,12 @@ export function createLens(renderer, scene, eye, { gaps: looks = 12, bounce = 0,
   // The pictures of light hold what goes from wall to wall through the whole day, a few centimetres to a point. What they cannot hold is
   // the edge of a patch of sun as it is now, and all that stands in the park. So the brightest of the picture is followed once more from there
   // on to what lies beside it (Therrien et al., "Screen Space Indirect Lighting with Visibility Bitmask").
+  const give = uniform(1);
+  const inRoom = uniform(1); // by day a room is dim next to what the sun falls on, and the eye opens up to it
+  const from = uniform(0.3); // how bright something has to be, next to what lies in the sun, to throw light on
   const thrown = (() => {
     if (!bounce) return null;
-    const source = convertToTexture(vec4(min(max(colour.rgb.sub(bright.mul(0.3)), 0), bright.mul(3)), 1));
+    const source = convertToTexture(vec4(min(max(colour.rgb.sub(bright.mul(from)), 0), bright.mul(3)), 1));
     const node = ssgi(source, depth, null, eye);
     node.useTemporalFiltering = false;
     node.useScreenSpaceSampling.value = false;
@@ -96,7 +100,7 @@ export function createLens(renderer, scene, eye, { gaps: looks = 12, bounce = 0,
     calm.depthPhi.value = 2;
     calm.normalPhi.value = 3;
     calm.radius.value = 9;
-    return { node, light: calm.rgb };
+    return { node, light: calm.rgb.mul(give).mul(inRoom) };
   })();
   const passedOn = (col) => {
     if (!thrown) return col;
@@ -126,12 +130,12 @@ export function createLens(renderer, scene, eye, { gaps: looks = 12, bounce = 0,
     const way = normalize(intoWorld.mul(vec4(at, 0)).xyz).toVar();
     // what is far off lies behind the colour of the sky beside it
     const far = length(at).toVar();
-    const veil = exp(max(far.sub(24), 0).mul(haze).negate()).oneMinus().mul(smoothstep(2200, 1300, far)).mul(smoothstep(0.35, 0.02, way.y));
-    const out = mix(col, stuff.heaven.at(normalize(vec3(way.x, max(way.y, 0.03), way.z)), float(5)).mul(0.82), veil).toVar();
+    const veil = exp(max(far.sub(60), 0).mul(haze).negate()).oneMinus().mul(smoothstep(2200, 1300, far)).mul(smoothstep(0.35, 0.02, way.y));
+    const out = mix(col, stuff.heaven.at(normalize(vec3(way.x, max(way.y, 0.03), way.z)), float(5)).mul(0.7), veil).toVar();
     // dust throws most of the light on: one sees it best against the sun (Henyey & Greenstein)
     if (lit) {
       const g = 0.62;
-      const phase = float(1 - g * g).div(pow(float(1 + g * g).sub(dot(way, stuff.u.sunTo).mul(2 * g)), 1.5)).mul(0.62).add(0.35);
+      const phase = float(1 - g * g).div(pow(float(1 + g * g).sub(dot(way, stuff.u.sunTo).mul(2 * g)), 1.5)).mul(0.62).add(0.12);
       out.addAssign(lit.mul(inAir).mul(min(phase, 2.4)));
     }
     return out;
@@ -172,7 +176,8 @@ export function createLens(renderer, scene, eye, { gaps: looks = 12, bounce = 0,
     const sharp = moved(from);
     const glow = bloom(sharp, 0.5, 0, 2.2);
     [1, 0.6 / 0.8, 0.25 / 0.6, 0.08 / 0.4, 0].forEach((k, i) => glow.bloomTintColors[i].set(k, k * (1 - 0.05 * i), k * (1 - 0.12 * i))); // in a film the light goes on round a lamp, and the red of it furthest
-    const display = convertToTexture(renderOutput(sharp.add(glow)));
+    // the edge of a beam before the bright sky stays a row of steps however finely it is drawn, as the sky outshines the beam in every mixed point: so it is smoothed once more as it is seen
+    const display = convertToTexture(fxaa(convertToTexture(renderOutput(sharp.add(glow)))));
     const node = Fn(() => {
       const d = screenUV.sub(0.5);
       // towards the corners a lens bends red and blue a little differently
@@ -243,12 +248,18 @@ export function createLens(renderer, scene, eye, { gaps: looks = 12, bounce = 0,
       dusk = l.dusk;
     },
     /** How far one is under a roof, and how high up: indoors the shafts stand out from the dark, under the trees they are a faint haze, stronger when the sun is low, and from above they would only veil the picture. */
-    air: (under, height) => inAir.value.copy(sunny).multiplyScalar(THREE.MathUtils.lerp((0.016 + 0.05 * dusk) * (1 - THREE.MathUtils.smoothstep(height, 3, 12)), 0.3, under)),
+    air: (under, height) => {
+      from.value = THREE.MathUtils.lerp(0.2, 0.03, under); // in a room the sun falls on a dark floor, and that is what lights the wall beside it
+      inRoom.value = 1 + 3.2 * under * THREE.MathUtils.smoothstep(bright.value, 0.4, 2);
+      inAir.value.copy(sunny).multiplyScalar(THREE.MathUtils.lerp((0.016 + 0.05 * dusk) * (1 - THREE.MathUtils.smoothstep(height, 3, 12)), 0.3, under));
+    },
     /** Without what is laid over the picture, for a graphics card that has enough to do. */
     plain: () => {
       pipeline.outputNode = less.node;
       pipeline.needsUpdate = true;
     },
+    /** For looking at one of them at a time. */
+    parts: { contact, give, haze, inAir, film, glow: full.glow },
     dispose: () => pipeline.dispose()
   };
 }

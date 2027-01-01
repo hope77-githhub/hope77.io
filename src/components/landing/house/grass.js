@@ -5,7 +5,7 @@
 import * as THREE from 'three/webgpu';
 
 /** Half the side of the square, in metres. */
-const ROUND = 9;
+const ROUND = 12;
 const BLADES = 5;
 
 /** A number between 0 and 1 that looks drawn by lot, and is the same every time. */

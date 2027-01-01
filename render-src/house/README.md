@@ -14,6 +14,7 @@ mkdir -p tex out web look
 python textures.py            # 재질 그림 (tex/)
 python webtex.py              # 재질 그림을 웹용으로 줄여 src/assets/house/tex에 저장
 python photos.py 사진폴더      # 그중 벽돌, 나무, 돌, 잔디 등을 실제 사진으로 바꿈. webtex.py 다음에 돌립니다
+python leaves.py 사진폴더      # 나뭇가지 그림을 실제 잎 사진으로 바꿈. webtex.py 다음에 돌립니다
 python sky.py 하늘폴더         # 하늘 사진 세 장 (src/assets/house/sky)
 python wood.py                # 멀리 보이는 나무 그림
 python preview.py views=top4,desk,r0   # 미리보기 (look/)
@@ -37,6 +38,7 @@ CPU 네 개로 `bakeall.sh 1`이 20분쯤 걸리고, 숫자에 비례해 길어�
 | `park.py` | 나무, 조각, 호수, 테라스, 바닷가 |
 | `textures.py`, `mats.py` | 재질 그림과 색 |
 | `photos.py` | 실제 표면을 찍은 사진으로 만든 재질 그림 |
+| `leaves.py` | 스캔한 잎을 한 장씩 얹어 만든 나뭇가지 그림과 잎마다의 기울기 |
 | `sky.py`, `hdr.py` | 하늘 사진을 브라우저용으로 저장 |
 | `kit.py` | 상자, 관, 곡면 같은 기본 도형과 빛 그림의 자리 배치 |
 | `layout.py` | 해의 위치, 빛 그림의 크기 |
@@ -57,5 +59,6 @@ CPU 네 개로 `bakeall.sh 1`이 20분쯤 걸리고, 숫자에 비례해 길어�
 | 하늘(낮, 노을, 밤) | Poly Haven `kloofendal_48d_partly_cloudy_puresky`, `qwantani_sunset_puresky`, `qwantani_moonrise_puresky` (4K HDR) |
 | 벽돌, 바닥, 지붕, 나무, 벽, 돌, 나무껍질 | Poly Haven `whitewashed_brick`, `red_brick_floor`, `grey_roof_tiles_02`, `laminate_floor_03`, `oak_veneer_01`, `painted_plaster_wall`, `rock_face_03`, `bark_brown_02`, `japanese_sycamore` (1K) |
 | 잔디, 대리석, 카펫, 자갈 | ambientCG `Grass005`, `Marble012`, `Carpet016`, `Gravel041` (1K) |
+| 나뭇잎(초록 잎, 단풍잎) | ambientCG `LeafSet024`, `LeafSet028` (1K PNG) |
 
 재질 사진은 이름이 같은 폴더에 `c`(색), `n`(노멀), `r`(거칠기), `a`(틈새 그늘), `d`(높이) `.jpg`로 넣습니다.
