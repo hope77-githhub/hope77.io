@@ -6,7 +6,8 @@
 //   park.js            the park round it, its sculptures and the shore
 //   houseFile.js       the shape of its parts
 //   houseLight.js      how much light reaches every point, for the present time of day
-//   houseMaterials.js  what it is made of, its sky, water and glass
+//   houseMaterials.js  what it is made of, its water and glass
+//   houseSky.js        the sky, out of photographs of a real one
 //   houseLens.js       contact shadows, the glow of the lamps, the colours of a photograph
 //   grass.js           the blades of grass round the eye
 //   houseSigns.js      what is written on its walls
@@ -21,11 +22,12 @@ import { show as projectOf } from '../walk/showTexts';
 import { shareOf } from '../walk/sunPath';
 import { DESK, HALL } from '../walk/tours';
 import { LOW, shapeOf } from '../walk/shape';
-import { createLight, lightAt, softShadow } from './houseLight';
+import { createLight, lightAt, softShadow, sunShadow } from './houseLight';
 import { createLens } from './houseLens';
 import { createMaterials } from './houseMaterials';
 import { createSigns } from './houseSigns';
 import { createGrass } from './grass';
+import { breather, painted } from './breath';
 import { BEFORE } from '../../../data/versions';
 import { createEvening } from './houseEvening';
 import { createLamps, darkSheet } from './houseLamps';
@@ -33,7 +35,8 @@ import { createWaves } from './houseWaves';
 import { effectsOf, settingsFor, withEffects } from './quality';
 import { createModel } from './houseDesk';
 import { loadHouse } from './houseFile';
-import { GROUND, THINGS_IN_PARK, WATERLINE, WOOD, footOf, lawn, paths, sea, shadeOfGround } from './park';
+import { createCaustics } from './houseCaustics';
+import { GROUND, HAS_LAKE, LAKE_AT, THINGS_IN_PARK, WATERLINE, WOOD, footOf, lawn, paths, sea, shadeOfGround } from './park';
 import { BACK, BAYS, END, LAKE, LAWN, PLACES, SHORE, STEP, ZONES, intoBay } from './plan';
 import { DOORS, FRONTS, KEPT, SHAPE, SPOTS, THINGS, roofed, thenOf, viewsOf, wayBetween, whereIs } from './route';
 
@@ -138,13 +141,14 @@ function matrixOnto(w, h, [x0, y0, x1, y1, x2, y2, x3, y3]) {
  * @param {number} opts.sun               which of its places the sun is at by day, see walk/sunPath.js
  * @param {boolean} opts.still            no travelling: one place goes over into the next
  * @param {(place: object) => void} opts.onPlace   where the words may stand at each stop, after every resize
+ * @param {(share: number) => void} opts.onLoad  how much of the way to the first picture is done
  * @param {(level: string) => void} opts.onReady   the house is on the canvas, drawn at this level
  * @param {(err: Error) => void} opts.onFail       it cannot be shown
  * @param {string} opts.quality           'auto', or a level of quality.js
  * @param {object} opts.effects           the effects the visitor switched by hand: { shafts: false, ... }
  * @param {'ko'|'en'} opts.lang           the language of what is written on the walls
  */
-export async function createHouse({ stage, canvas, tour: start, theme: first = 'dark', sun: place0 = 4, still = false, lang = 'ko', quality = 'auto', effects = {}, onPlace, onReady, onFail }) {
+export async function createHouse({ stage, canvas, tour: start, theme: first = 'dark', sun: place0 = 4, still = false, lang = 'ko', quality = 'auto', effects = {}, onPlace, onLoad, onReady, onFail }) {
   const phone = window.matchMedia('(pointer: coarse)').matches;
   const thrifty = Boolean(navigator.connection?.saveData);
   const gone = new AbortController();
@@ -210,8 +214,15 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
   const pmrem = new THREE.PMREMGenerator(renderer);
   const blank = pmrem.fromScene(new THREE.Scene(), 0, 0.1, 10, { size: 16 });
   const waves = createWaves(renderer, { many: lite ? 20 : 30, aniso: lite ? 4 : 8 });
-  const stuff = createMaterials({ blank: blank.texture, map: light.map, zones: ZONES, aniso: Math.min(lite ? 4 : 12, renderer.getMaxAnisotropy()), floor: floorMirror, pond: pondMirror, soil, lampLight: darkSheet(), waves: waves.texture, shore: WATERLINE });
-  
+  const caustics = createCaustics(renderer, waves.texture, lite ? { fine: 128, size: 256 } : { fine: 256, size: 512, aniso: 8 });
+  /** The water goes on. The net of light on its floor is only drawn where one stands near enough to see it. */
+  const flow = (time, everywhere = false) => {
+    stuff.u.time.value = time;
+    waves.tick(time);
+    const { x, y, z } = eye.position;
+    if (everywhere || (y < 9 && (z < WATERLINE + 34 || (HAS_LAKE && Math.hypot(x - LAKE_AT.x, z - LAKE_AT.z) < 34)))) caustics.tick();
+  };
+  const stuff = createMaterials({ blank: blank.texture, map: light.map, zones: ZONES, aniso: Math.min(lite ? 4 : 12, renderer.getMaxAnisotropy()), floor: floorMirror, pond: pondMirror, soil, lampLight: darkSheet(), waves: waves.texture, caustics: caustics.texture, lake: LAKE_AT, shore: WATERLINE, small: lite, drifts: !lite });
 
   const sunLight = new THREE.DirectionalLight('#fff', 1);
   sunLight.castShadow = true;
@@ -219,16 +230,18 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
   sunLight.shadow.autoUpdate = false;
   sunLight.shadow.bias = -0.0005;
   sunLight.shadow.normalBias = 0.03;
-  sunLight.shadow.filterNode = softShadow;
+  const edges = q.soft ? sunShadow(q.soft) : null;
+  sunLight.shadow.filterNode = edges ? edges.filter : softShadow;
   scene.add(sunLight, sunLight.target);
+  /** What there cannot be here: the light that is thrown on takes the new way to the graphics card, and who wants things to keep still wants no smearing. */
+  const barred = [...(renderer.backend.isWebGPUBackend ? [] : ['bounce']), ...(still ? ['smear'] : [])];
   let lens = null;
-  const focus = () => {
+  const focus = (looks = q.lens) => {
+    lens?.dispose();
+    lens = looks ? createLens(renderer, scene, eye, { ...looks, ...Object.fromEntries(barred.map((k) => [k, 0])), sun: sunLight, stuff }) : null;
     // without a lens the page itself gives the picture a little of the contrast and the colour of a photograph
-    canvas.style.filter = q.lens ? '' : 'contrast(1.14) saturate(1.18)';
-    stuff.u.gaps.value = q.lens?.gaps ? 1 : 0;
-    if (!q.lens) return;
-    if (lens) lens.set(q.lens);
-    else lens = createLens(renderer, scene, eye, { ...q.lens, sun: sunLight });
+    canvas.style.filter = lens ? '' : 'contrast(1.14) saturate(1.18)';
+    stuff.u.gaps.value = looks?.gaps ? 1 : 0;
   };
   focus();
   const dome = new THREE.Mesh(new THREE.SphereGeometry(2400, 48, 32), stuff.sky);
@@ -250,10 +263,13 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
     mesh.matrixAutoUpdate = false;
     return mesh;
   };
-  const raise = async () => {
-    const [house] = await Promise.all([loadHouse(gone.signal), fetchLight(theme, firstParts()), signs.ready]);
-    if (disposed) return;
+  /** Puts it up. `each` is given what is on its way. */
+  const raise = async (each) => {
+    const house = await each(loadHouse(gone.signal));
+    const breath = breather();
     for (const place of PLACES) {
+      await breath();
+      if (disposed) return;
       const colour = place.project ? projectOf(place.project).colour : null;
       for (const { kind, geometry } of house.parts.get(place.piece)) {
         const [clear, shines] = [kind === 'glass' || kind === 'pond', kind === 'glow'];
@@ -323,7 +339,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
         scene.add(mesh);
       }
     }
-    for (const place of GROUND) for (const { kind, geometry } of parts.get(place.piece)) erect(geometry, stuff.of(kind), { ...place, shadow: kind === 'veneer' || kind === 'plain', seen: kind !== 'pond' });
+    for (const place of GROUND) for (const { kind, geometry } of parts.get(place.piece)) erect(geometry, stuff.of(kind), { ...place, shadow: kind === 'veneer' || kind === 'plain', seen: true });
     erect(mergeGeometries(lawn()), stuff.of('lawn'), { shadow: false });
     erect(mergeGeometries(paths()), stuff.of('gravel'), { shadow: false });
     faint.push(erect(sea(), stuff.sea, { shadow: false, seen: false }));
@@ -369,13 +385,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
   let theme = first;
   let sunPlace = place0;
   let turn = null; // the evening or the morning: { from, to, t0, half }
-  const fetchLight = (next = theme, parts) => light.fetch(lightAt(shareOf(sunPlace), next === 'light' ? 1 : 0), shareOf(sunPlace), parts);
-  /** The parts of the building that the first picture shows. */
-  const firstParts = () => {
-    const bay = BAYS.find((b) => b.key === tour.key);
-    if (bay) return [`room.${bay.part}@${bay.turned ? 'L' : 'R'}`];
-    return shown < 0.5 ? undefined : ['villa', 'armR', 'armL'];
-  };
+  const fetchLight = (next = theme, each) => light.fetch(lightAt(shareOf(sunPlace), next === 'light' ? 1 : 0), shareOf(sunPlace), each);
   /**
    * What the sun's shadows are worked out for. From above that is the whole site. On the ground it is only what lies round the
    * eye, so that the shadow of a window's bar stays sharp; once the eye has walked on far enough they are worked out again there.
@@ -407,6 +417,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
     for (let i = 0; i < 8; i++) seen.expandByPoint(new THREE.Vector3(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).applyMatrix4(inv));
     Object.assign(cam, { left: seen.min.x, right: seen.max.x, bottom: seen.min.y, top: seen.max.y, near: Math.max(0.5, -seen.max.z - 45), far: -seen.min.z + 2 });
     cam.updateProjectionMatrix();
+    edges?.set(cam);
     sunLight.shadow.needsUpdate = true;
   };
   /** Works the shadows out anew when the eye has left what they were worked out for. */
@@ -422,8 +433,9 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
     sunLight.intensity = l.shine.light * Math.PI;
     if (l.shine.light > 0.01) aimSun(l.shine.to);
     else lit.to = null;
-    lens?.sunlit(sunLight.color, l.sun);
+    lens?.set(l);
     const { u } = stuff;
+    stuff.heaven.set(l);
     u.sky.value.setRGB(...l.sky);
     u.lamps.value = 1 - 0.8 * l.day;
     u.posts.value = l.posts;
@@ -495,14 +507,15 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
     shots.set(zone, { target, stale: false });
     dirty = true;
   };
-  /** One picture a frame at most, for the places nearest to the eye. */
+  /** One picture a frame at most, for the places nearest to the eye. Answers whether there was one to take. */
   const reflect = () => {
-    if (turn) return;
+    if (turn) return false;
     const far = (name) => (name === 'out' ? 0 : Math.hypot(ZONES[name].from[0] - eye.position.x, ZONES[name].from[2] - eye.position.z));
     const next = Object.keys(ZONES)
       .filter((name) => far(name) < 1.5 * STEP && !(shots.has(name) && !shots.get(name).stale))
       .sort((a, b) => far(a) - far(b))[0];
     if (next) shoot(next);
+    return Boolean(next);
   };
 
   // ------------------------------------------------------------------ where the picture lies on the stage, and what is seen
@@ -579,6 +592,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
     cam.position.set(...p);
     cam.rotation.set(degToRad(pitch), degToRad(-yaw), 0, 'YXZ');
     cam.win = win;
+    cam.fov = THREE.MathUtils.radToDeg(2 * Math.atan((win[3] - win[2]) / 2)); // the lens asks for it
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
   };
@@ -807,7 +821,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
   let calm = 0;
   let running = false;
   let visible = true;
-  let counting = null;
+  let watched = null; // who wants to know how many pictures a second there are
   let resting = false; // whether the dearest effects had to go
   const loop = (now) => {
     raf = requestAnimationFrame(loop);
@@ -819,25 +833,23 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
       follow(dt);
       dirty = true;
     }
-    if (flight || counting) dirty = true;
+    if (flight || watched) dirty = true;
     const moving = dirty;
     if (!dirty && alive() && now - calm > 1000 / CALM) dirty = true;
     if (!dirty) return;
     calm = now;
     dirty = false;
-    stuff.u.time.value = (now / 1000) % 3600;
-    waves.tick(stuff.u.time.value);
     lens?.tick(now / 1000);
     camera(now, dt);
+    flow((now / 1000) % 3600);
     followSun();
     reflect();
     draw();
     lay();
     name();
-    if (counting && (counting.n += 1) && now - counting.since > 500) {
-      counting.tell(Math.round((counting.n * 1000) / (now - counting.since)), resting ? 'rest' : sharpStep ? 'coarse' : null);
-      counting.n = 0;
-      counting.since = now;
+    if (watched && (watched.n += 1) && now - watched.since > 500) {
+      watched.tell(Math.round((watched.n * 1000) / (now - watched.since)), resting ? 'rest' : sharpStep ? 'coarse' : null);
+      Object.assign(watched, { n: 0, since: now });
     }
     // a graphics card that cannot keep up gets fewer points
     if (!moving || past > 400) return;
@@ -846,11 +858,10 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
     if (tries.sum / tries.n > TIRED && sharpStep < sharp.length - 1) {
       sharpStep += 1;
       size();
-      // and at the last, the dearest of the effects go
       if (sharpStep === sharp.length - 1 && lens) {
-        lens.set({ ...q.lens, gaps: 0, shafts: 0 });
+        lens.plain();
+        resting = true;
         stuff.u.gaps.value = 0;
-        resting = Boolean(q.lens?.gaps || q.lens?.shafts);
       }
     }
     tries.sum = tries.n = 0;
@@ -890,29 +901,103 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
   ro.observe(stage);
 
   // ------------------------------------------------------------------ the first picture
+  /** How the way to the first picture is shared out, by about how long each part takes. */
+  const SHARES = { house: 0.12, light: 0.06, pictures: 0.08, programs: 0.4, walk: 0.34 };
+  const parts = {};
+  const told = (what, part) => {
+    parts[what] = part;
+    onLoad?.(Object.entries(SHARES).reduce((sum, [k, share]) => sum + share * (parts[k] || 0), 0));
+  };
+  /** Counts what is on its way: every piece that has come moves its part on. */
+  const counting = (what) => {
+    let [all, come] = [0, 0];
+    return (piece) => {
+      all += 1;
+      piece.then(
+        () => told(what, (come += 1) / all),
+        () => {}
+      );
+      return piece;
+    };
+  };
+  /** Not longer than so many ms. */
+  const within = (ms, p) => Promise.race([p, new Promise((r) => setTimeout(r, ms))]);
+  /** Has the graphics card put its programs together for everything there is, also for what cannot be seen from here. It does so side by side, and the page goes on. */
+  const compile = async () => {
+    const culled = [];
+    scene.traverse((o) => {
+      if (o.frustumCulled) culled.push(o);
+      o.frustumCulled = false;
+    });
+    if (grass) grass.visible = true;
+    const far = ({ loaded, total }) => told('programs', loaded / total);
+    const done = lens ? lens.compile(far) : renderer.compileAsync(scene, eye, null, far);
+    culled.forEach((o) => (o.frustumCulled = true));
+    await done;
+    told('programs', 1);
+  };
+  /**
+   * Goes the whole way once before anybody sees it. What is drawn for the first time holds everything up, for the graphics card has
+   * to take its pictures in and make ready for it: without this the walk would stand still in the middle of a step.
+   */
+  const rehearse = async () => {
+    const [tour0, views0] = [tour, views];
+    [tour, views] = [HALL, viewsOf(HALL, shape)];
+    const poses = views.map((_, i) => poseAt(i));
+    [tour, views] = [tour0, views0];
+    if (tour !== HALL) poses.push(...views.map((_, i) => poseAt(i)));
+    const breath = breather();
+    flow((performance.now() / 1000) % 3600, true);
+    const anew = !parts.walk; // the first picture for what mirrors it, and the first of all, take the longest by far
+    for (const [i, pose] of poses.entries()) {
+      stand(pose);
+      followSun();
+      if (anew && !i) await painted();
+      while (reflect()) await breath();
+      if (anew && !i) {
+        told('walk', 0.4);
+        await painted();
+      }
+      draw();
+      await breath();
+      if (disposed) return;
+      told('walk', 0.7 + (0.3 * (i + 1)) / poses.length);
+    }
+    await within(4000, renderer.backend.device?.queue.onSubmittedWorkDone());
+  };
   let begun = null;
   const begin = () => {
-    begun = raise()
+    Object.keys(SHARES).forEach((k) => (parts[k] = 0));
+    const asked = `${theme} ${sunPlace}`;
+    const light1 = fetchLight(theme, counting('light'));
+    begun = raise(counting('house'))
       .then(async () => {
         if (disposed) return;
-        setHour();
         layOut();
         camera(performance.now(), 0);
-        for (const zone of ['out', tour === HALL ? 'desk' : tour.key]) shoot(zone);
-        await Promise.race([stuff.ready(), new Promise((r) => setTimeout(r, 4000))]);
+        // its programs are put together while its pictures are still on their way
+        let late = true;
+        const pictures = Promise.all([light1, signs.ready, within(20000, stuff.ready(counting('pictures'))), showGarage().catch(() => {})]).then(([came]) => {
+          late = false;
+          return came.every(Boolean);
+        });
+        await compile();
+        if (late && !disposed) await rehearse();
+        const whole = await pictures;
         if (disposed) return;
-        forget();
-        await renderer.compileAsync(scene, eye);
+        setHour();
+        await rehearse();
         if (disposed) return;
-        reflect();
+        camera(performance.now(), 0);
+        followSun();
         draw();
         lay();
         name();
         ready = true;
         run();
-        onReady?.(q.level, effectsOf(q));
-        // the rooms further on, and the garage behind its glass
-        showGarage().catch(() => {});
+        onReady?.(q.level, effectsOf(q, barred));
+        // the sun has gone on in the meantime, or some of the light did not come: once more
+        if (whole && asked === `${theme} ${sunPlace}`) return;
         await fetchLight();
         if (disposed || turn) return;
         setHour();
@@ -1111,23 +1196,23 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
     effect: (name, on) => {
       if (name === 'mirrors' && on && !floorMirror) return null;
       q = withEffects(q, { [name]: on });
-      resting = false;
-      if (q.lens && !lens) {
+      if (name !== 'mirrors' && name !== 'grass') {
         focus();
         size();
-        setHour();
-      } else focus();
+        lens?.set(lightAt(hour.share, hour.day));
+        resting = false;
+      }
       stuff.u.floorMirrors.value = q.floor ? 1 : 0;
       stuff.u.lakeMirrors.value = q.lake ? 1 : 0;
       sow();
       dirty = true;
-      return effectsOf(q);
+      return effectsOf(q, barred);
     },
     /** Tells how many pictures a second there are, twice a second, and what the card was spared ('coarse': points, 'rest': also effects); draws as many as it can meanwhile. Returns how to end that. */
-    count: (tell) => {
-      counting = { tell, n: 0, since: performance.now() };
+    watch: (tell) => {
+      watched = { tell, n: 0, since: performance.now() };
       run();
-      return () => (counting = null);
+      return () => (watched = null);
     },
     state: () => ({ tour: tour.key, want, shown, ready, flight: Boolean(flight), hour: { ...hour }, at: eye.position.toArray(), sharp: sharp[sharpStep], level: q.level, backend: renderer.backend.isWebGPUBackend ? 'webgpu' : 'webgl2', calls: renderer.info.render.drawCalls, triangles: renderer.info.render.triangles, W, H }),
     debug: {
@@ -1165,19 +1250,18 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
         let info = null;
         const t0 = performance.now();
         for (let i = 0; i < frames; i++) {
-          // the renderer works each effect out once between two frames of the page
-          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
           stand(pose0);
+          followSun();
           const indoors = roofed(pose0.p);
           renderer.toneMappingExposure = exposure ?? exposureAt(indoors);
-          stuff.u.time.value = time;
-          waves.tick(time);
+          flow(time);
           for (let k = 0; k < (frames > 1 ? 4 : 1); k++) reflect();
           renderer.info.autoReset = false;
           renderer.info.reset();
           draw();
           info = { calls: renderer.info.render.drawCalls, triangles: renderer.info.render.triangles };
           // the last picture is read at once: a canvas is empty again as soon as the page has shown it
+          if (i < frames - 1) await new Promise((r) => setTimeout(r, 20));
         }
         const c = document.createElement('canvas');
         [c.width, c.height] = [canvas.width, canvas.height];
@@ -1204,6 +1288,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
       evening?.dispose();
       stuff.dispose();
       waves.dispose();
+      caustics.dispose();
       light.dispose();
       lens?.dispose();
       floorMirror?.dispose();

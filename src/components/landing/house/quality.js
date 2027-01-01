@@ -9,35 +9,39 @@
 //   probe    how finely glass and metal mirror the place they stand in
 //   leaves   how many leaves a crown has, as a share
 //   grass    how many blades of grass stand round the eye, in thousands
-//   lens     what a camera does to a picture: contact shadows in `gaps` looks a point, the glow round lamps, and the shafts of
-//            light in the air in `shafts` steps
+//   soft     with how many looks the edge of a shadow is drawn that grows wider the further off is what throws it (0: alike everywhere)
+//   lens     what a camera does to a picture: contact shadows in `gaps` looks a point, light that is thrown on in `bounce` directions, shafts of light in the
+//            air in `shafts` steps, what moves past smeared in `smear` looks, and the `glow` round lamps; the film is always there
 //
-// Each effect can also be switched on or off by itself, whatever the level (EFFECTS).
+// Some of the effects can also be switched on or off by themselves, whatever the level (EFFECTS).
 export const LEVELS = ['low', 'medium', 'high'];
 
 const SETTINGS = {
-  low: { sharp: 1.25, shadow: 2048, lake: 0, floor: 0, light: 1, probe: 128, leaves: 0.8, grass: 0, lens: null },
-  medium: { sharp: 1.5, shadow: 3072, lake: 0.45, floor: 0.4, light: 1, probe: 256, leaves: 1, grass: 44, lens: { gaps: 8, glow: true, shafts: 0 } },
-  high: { sharp: 2, shadow: 4096, lake: 0.6, floor: 0.55, light: 1, probe: 256, leaves: 1, grass: 110, lens: { gaps: 16, glow: true, shafts: 40 } }
+  low: { sharp: 1.25, shadow: 2048, lake: 0, floor: 0, light: 1, probe: 128, leaves: 0.8, grass: 0, soft: 0, lens: null },
+  medium: { sharp: 1.5, shadow: 3072, lake: 0.45, floor: 0.4, light: 1, probe: 256, leaves: 1, grass: 26, soft: 14, lens: { gaps: 8, bounce: 0, shafts: 18, smear: 8, glow: 1 } },
+  high: { sharp: 2, shadow: 4096, lake: 0.6, floor: 0.55, light: 1, probe: 512, leaves: 1, grass: 70, soft: 26, lens: { gaps: 16, bounce: 2, shafts: 40, smear: 12, glow: 1 } }
 };
 /** A phone holds the picture close, so it stays sharper, and its lake keeps its mirror: the effects are what it leaves out, and half of the pictures' size. */
 const IN_HAND = { sharp: 1.75, lake: 0.45, light: 0.5 };
 
-/** What can be switched by itself. `on`: whether the settings have it. `off` and `least`: the settings without it, and with as much of it as it takes to see it. */
-export const EFFECTS = {
-  mirrors: { on: (q) => q.floor > 0, off: () => ({ floor: 0, lake: 0 }), least: (q) => ({ floor: q.floor || 0.4, lake: q.lake || 0.45 }) },
-  gaps: { on: (q) => q.lens?.gaps > 0, off: (q) => ({ lens: { ...q.lens, gaps: 0 } }), least: (q) => ({ lens: { ...q.lens, gaps: q.lens?.gaps || 8 } }) },
-  glow: { on: (q) => Boolean(q.lens?.glow), off: (q) => ({ lens: { ...q.lens, glow: false } }), least: (q) => ({ lens: { ...q.lens, glow: true } }) },
-  shafts: { on: (q) => q.lens?.shafts > 0, off: (q) => ({ lens: { ...q.lens, shafts: 0 } }), least: (q) => ({ lens: { ...q.lens, shafts: q.lens?.shafts || 24 } }) },
-  grass: { on: (q) => q.grass > 0, off: () => ({ grass: 0 }), least: (q) => ({ grass: q.grass || 44 }) }
+/** What can be switched by itself, and how much of it there is where the level has none: first what hangs on the building, then what is laid over its picture. */
+const EFFECTS = { mirrors: { floor: 0.4, lake: 0.45 }, grass: { grass: 26 } };
+const LENS = { gaps: 8, bounce: 1, shafts: 18, smear: 8, glow: 1 };
+/** Which effects there are, and whether each is on. `without` names those that the browser or the visitor's own settings rule out. */
+export const effectsOf = (q, without = []) => {
+  const on = { mirrors: q.floor > 0, grass: q.grass > 0, ...Object.fromEntries(Object.keys(LENS).map((k) => [k, q.lens?.[k] > 0])) };
+  return Object.fromEntries(Object.entries(on).filter(([k]) => !without.includes(k)));
 };
-/** Which effects settings have. */
-export const effectsOf = (q) => Object.fromEntries(Object.entries(EFFECTS).map(([k, e]) => [k, e.on(q)]));
-/** Settings with the effects switched as asked: { shafts: false, ... }; what is not named stays as the level has it. */
+/** The settings with the effects switched as asked: { shafts: false, ... }. What is not named stays as the level has it. */
 export const withEffects = (q, asked = {}) => {
-  const out = Object.entries(EFFECTS).reduce((was, [k, e]) => (k in asked && asked[k] !== e.on(was) ? { ...was, ...(asked[k] ? e.least(was) : e.off(was)) } : was), q);
-  const { gaps, glow, shafts } = out.lens || {};
-  return q.lens || gaps || glow || shafts ? out : { ...out, lens: null };
+  const out = { ...q };
+  for (const [k, parts] of Object.entries(EFFECTS)) {
+    if (k in asked) for (const [part, much] of Object.entries(parts)) out[part] = asked[k] ? q[part] || much : 0;
+  }
+  const lens = { ...Object.fromEntries(Object.keys(LENS).map((k) => [k, 0])), ...q.lens };
+  for (const [k, much] of Object.entries(LENS)) if (k in asked) lens[k] = asked[k] ? lens[k] || much : 0;
+  // once there is a lens it stays, for the film in it
+  return { ...out, lens: q.lens || Object.values(lens).some(Boolean) ? lens : null };
 };
 
 const KEY = 'hope77.quality';
@@ -64,7 +68,7 @@ export const choose = (level) => {
 export const ownEffects = () => {
   try {
     const kept = JSON.parse(localStorage.getItem(OWN)) || {};
-    return Object.fromEntries(Object.keys(EFFECTS).filter((k) => typeof kept[k] === 'boolean').map((k) => [k, kept[k]]));
+    return Object.fromEntries([...Object.keys(EFFECTS), ...Object.keys(LENS)].filter((k) => typeof kept[k] === 'boolean').map((k) => [k, kept[k]]));
   } catch (e) {
     return {};
   }
@@ -105,9 +109,11 @@ function fitting(renderer) {
 }
 
 /** What to draw with: the level asked for, or the one that fits, and the effects switched by hand. */
-export function settingsFor(asked, renderer, own = {}) {
+export function settingsFor(asked, renderer, own) {
   const level = LEVELS.includes(asked) ? asked : fitting(renderer);
   const hand = window.matchMedia('(pointer: coarse)').matches || Math.min(window.innerWidth, window.innerHeight) < 600;
   const thrifty = Boolean(navigator.connection?.saveData);
-  return withEffects({ level, ...SETTINGS[level], ...(hand && level === 'low' && !thrifty ? IN_HAND : {}) }, own);
+  const out = withEffects({ level, ...SETTINGS[level], ...(hand && level === 'low' && !thrifty ? IN_HAND : {}) }, own);
+  // a browser that only has the old way to the graphics card takes too long to get the light that is thrown on ready
+  return out.lens && !renderer.backend.isWebGPUBackend ? { ...out, lens: { ...out.lens, bounce: 0 } } : out;
 }

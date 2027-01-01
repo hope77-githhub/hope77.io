@@ -8,6 +8,7 @@ import { DESK, HALL, PACE } from './tours';
 import PlanButton from './PlanButton';
 import QualityButton from './QualityButton';
 import { choose, chosen, keepEffects, ownEffects } from '../house/quality';
+import { closeBoot, openBoot, tellBoot } from '../boot';
 import { startsInStudio } from '../../world/buildFilms';
 
 /** When the page was scrolled by its bar or by something other than the hand, it has to rest this long before he goes on to a place by himself. */
@@ -57,7 +58,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
   const [drawn, setDrawn] = useState(null);
   const own = useRef(null); // the effects he switched by hand
   own.current ??= ownEffects();
-  const [effects, setEffects] = useState(null); // which effects there are now
+  const [effects, setEffects] = useState(null); // which effects there are, and whether each is on
   const [anew, setAnew] = useState(0); // counts how often the house has to be put up anew for an effect
   const leftBehind = useRef(null); // the last picture at the level before, until there is one at the new level
   const [inside, setInside] = useState(tour);
@@ -108,7 +109,9 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
       if (gone) return;
       if (err) console.error(err);
       setFailed(true);
+      closeBoot();
     };
+    openBoot(langRef.current);
     import('../house/houseEngine')
       .then(({ createHouse }) =>
         gone
@@ -124,6 +127,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
               quality,
               effects: own.current,
               onPlace: setLayout,
+              onLoad: tellBoot,
               onReady: (level, has) => {
                 setEffects(has);
                 setReady(true);
@@ -131,6 +135,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
                 setDrawn(level);
                 leftBehind.current?.();
                 leftBehind.current = null;
+                closeBoot({ even: true });
               },
               onFail: fail
             })
@@ -156,6 +161,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
       gone = true;
       mine?.dispose();
       engineRef.current = null;
+      closeBoot({ now: true });
     };
   }, [still, quality, anew]);
   /** The house is put up anew; until it stands its last picture stays. */
@@ -178,7 +184,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
     if (has) setEffects(has);
     else rebuild();
   };
-  const countPictures = useCallback((tell) => engineRef.current?.count(tell), []);
+  const watchPace = useCallback((tell) => engineRef.current?.watch(tell), []);
 
   // the page changes its colours once the place can be seen in them, and then both change together
   useThemeGate((next) => engineRef.current?.prepare(next));
@@ -194,6 +200,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
   const warm = useCallback((of) => engineRef.current?.warm(of), []);
   const retry = () => {
     setFailed(false);
+    openBoot(lang);
     if (engineRef.current) engineRef.current.retry();
     else window.location.reload();
   };
@@ -639,7 +646,9 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
         <div className="ld-stops" key={tour.key} {...(leaving ? { inert: '' } : {})}>
           <PlanButton className={`ld-back is-at-${tour.stops[near].kind}${atPlan || atDesk ? ' is-gone' : ''}`} name={['안내 데스크', 'Information desk']} room={tour === HALL ? tour.stops[near].id : tour.key} {...(atPlan || atDesk ? { inert: '' } : {})} onClick={toDesk} />
           {/* on a phone the sentence in the sky needs its place */}
-          {(shape === 'wide' || !atPlan) && !failed && <QualityButton level={quality} drawn={drawn} ready={ready} effects={effects} own={Object.keys(own.current).length > 0} onPick={pickQuality} onSwitch={switchEffect} count={countPictures} />}
+          {(shape === 'wide' || !atPlan) && !failed && (
+            <QualityButton level={quality} drawn={drawn} ready={ready} effects={effects} own={Object.keys(own.current).length > 0} onPick={pickQuality} onSwitch={switchEffect} watch={watchPace} />
+          )}
           {children(room)}
           {!looked && ready && (kind === 'desk' || kind === 'living' || kind === 'door') && <p className="ld-hint">{t('스크롤하면 걷고, 옆으로 끌면 둘러봅니다', 'Scroll to walk, drag to look around')}</p>}
         </div>
