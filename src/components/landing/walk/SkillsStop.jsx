@@ -2,7 +2,7 @@ import React from 'react';
 import SkillFinder from './SkillFinder';
 import Shows from './Shows';
 
-/** The monitor in the skills' room: the galaxies of the real site, and the search that finds a skill by a sentence. */
+/** The console in the skills' room: the real site's own game screen, and the search that finds a skill by a sentence. */
 export default function SkillsStop({ surface, stop, near, still, turn, ...words }) {
   return (
     <Shows turn={turn} {...words}>

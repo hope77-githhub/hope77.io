@@ -112,8 +112,8 @@ const boostlab = {
         {
           titleKo: '전적과 메타 분석',
           titleEn: 'Records and meta',
-          textKo: '닉네임으로 전적을 보고, 팀컬러 파워랭킹을 확인',
-          textEn: 'Match records by nickname, and power rankings of team colours'
+          textKo: '닉네임으로 전적을 보고, 팀컬러와 포메이션 순위를 확인',
+          textEn: 'Match records by nickname, and rankings of team colours and formations'
         }
       ]
     },
@@ -240,16 +240,16 @@ const boostlab = {
       contentKo: `### 1. 라부 예측 (메인)
 - 첫 화면: 예측이 나온 최근 라운드가 먼저 열립니다. 라운드마다 "발표 완료 · 발표 전"을 표시합니다.
 - 내 선수: 이름 · 팀으로 찾아 ☆로 담으면, 그 선수들의 예측과 결과가 검색창 아래에 보입니다.
-- 오를 선수 찾기: TOP 20, 시세 현황, 전체 선수 표를 둡니다.
+- 화면 4개: 선수, 경기, 시세, 시즌으로 나뉩니다. 첫 화면에는 선수 얼굴이 +3, +2, +1처럼 예상 부스트별로 한 층씩 놓입니다.
   - 정렬: 오를 확률 · 예상 상승폭 · 내릴 확률
   - 거르기: 팀 · 포지션
-- 선수 상세: 줄을 펼치면 라운드별 예측 · 실제 흐름이 보이고, 링크로 그 선수 예측을 공유합니다.
-- 시즌 라부 누적: 이번 시즌 넥슨 발표를 선수별로 이어 붙인 순위와 팀별 합계입니다.
+- 선수 창: 얼굴을 누르면 열립니다. 라운드별 예측 · 실제 흐름이 보이고, 링크로 그 선수 예측을 공유합니다.
+- 시즌: 이번 시즌 넥슨 발표를 선수별로 이어 붙인 순위와 팀별 합계입니다.
 
 ### 2. 전적
 - 하위 탭 4개: 닉네임 하나로 아래 화면을 봅니다.
-  - 전적 요약 · 감독모드 · FC 수익 캘린더
-  - 플레이 분석: 1:1 공식경기 성향 · 상성 · 대처법, 잘 쓰는 선수와 아쉬운 선수
+  - 전적 · 감독모드 · FC 수익
+  - 플레이 분석: 내 유형, 고칠 점, 상대별, 슈팅, 선수, 분석 근거
 - 편의 기능: 최근 조회 8명과 즐겨찾기를 남기고, 링크 복사를 지원합니다.
 
 ### 3. 상점
@@ -260,29 +260,31 @@ const boostlab = {
 ### 4. 강화 · 랭커
 - 강화 계산기: 이번 한 번의 결과 분포와 평균 손익을 보여 줍니다.
 - 목표까지: 평균 · 절반 · 10명 중 9명의 시도 수를 구하고, 바로 사는 값과 비교합니다.
-- 랭커 픽: 공식경기 TOP 2,000이 자리마다 선발로 쓰는 선수 · 시즌 카드 TOP 5입니다.
+- 랭커 픽: 공식경기 TOP 2,000이 자리마다 선발로 쓰는 선수 · 시즌 카드입니다. 10개씩 보여 주고 더 볼 수 있습니다.
 - 랭커 따라가기: 무엇이든 누르면 그것을 쓰는 랭커와 그 랭커의 선발 11명이 뜹니다.
+- 선수 비교: 카드 3장까지 나란히 놓고 봅니다.
 - OVR 계산기: 강화 · 적응도 · 팀컬러를 넣어 16개 포지션 OVR을 계산합니다.
 - 스쿼드 메이커: 급여 상한(315)과 팀컬러 단계를 확인하고, 링크로 스쿼드를 공유합니다.
 
 ### 5. 메타 분석
-- 파워랭킹: 팀컬러와 포메이션의 순위를 매깁니다.
-- 선수 실전 스탯: 승률과 95% 구간, 쓴 랭커 실력으로 기대한 승률 대비 차이를 보여 줍니다.
+- 팀컬러 · 포메이션: 순위를 매깁니다.
+- 선수: 승률과 95% 구간, 쓴 랭커 실력으로 기대한 승률 대비 차이를 보여 줍니다.
 - 조합: 센터백 · 볼란치 · 투톱 듀오가 같이 뛴 승률입니다.
-- 가성비 · 수수료 계산기: 예산 안에서 가성비 카드를 찾고 수수료를 계산합니다.`,
+- 가성비: 예산 안에서 가성비 카드를 찾습니다.
+- 수수료 계산기: 팔 때의 수수료를 계산합니다.`,
       contentEn: `### 1. Live Boost (Main)
 - First screen: the latest round with predictions opens first. Each round shows "announced" or "before announcement".
 - My players: find players by name or team and star them; their predictions and results show under the search box.
-- Finding risers: Top 20, Prices, and the full player table.
+- Four screens: Players, Matches, Prices and Season. The first shows the players' faces on floors by expected boost: +3, +2, +1.
   - Sort: chance to rise · expected gain · chance to fall
   - Filter: team · position
-- Player detail: expand a row for the predicted vs actual trend per round, and share that prediction by link.
-- Season totals: every Nexon announcement this season joined per player, with team totals.
+- Player window: press a face for the predicted vs actual trend per round, and share that prediction by link.
+- Season: every Nexon announcement this season joined per player, with team totals.
 
 ### 2. Records
 - Four sub-tabs: one nickname opens these screens.
-  - Summary · manager mode · FC earnings calendar
-  - Play analysis: 1v1 tendencies · matchups · counters, and which players work or not
+  - Records · manager mode · FC earnings
+  - Play analysis: my type, fixes, opponents, shots, players, and the evidence
 - Extras: keeps the last eight lookups and favourites, and supports link copy.
 
 ### 3. Shop
@@ -293,16 +295,18 @@ const boostlab = {
 ### 4. Upgrade & Rankers
 - Upgrade calculator: the outcome spread and average profit of one try.
 - To a target: mean, median, and 9-in-10 attempts, compared with buying outright.
-- Ranker picks: the top five players and season cards the top 2,000 start in each slot.
+- Ranker picks: the players and season cards the top 2,000 start in each slot, ten at a time.
 - Follow the rankers: click anything to see who uses it and their starting XI.
+- Compare players: up to three cards side by side.
 - OVR calculator: 16-position OVR with upgrade, adaptability, and team colours.
 - Squad maker: checks the wage cap (315) and team-colour tiers, and shares a squad by link.
 
 ### 5. Meta
-- Power rankings: team colours and formations, ranked.
-- Real-match player stats: win rate with 95 % intervals, and the gap from the win rate the users' skill predicts.
+- Team colours and formations, ranked.
+- Players: win rate with 95 % intervals, and the gap from the win rate the users' skill predicts.
 - Pairings: win rates of centre-back, pivot, and strike duos who played together.
-- Value & fee calculator: finds value cards within a budget and works out the fee.`,
+- Value: finds value cards within a budget.
+- Fee calculator: works out the fee of a sale.`,
       screenshots: [
         {
           src: fcoImg2,
@@ -385,7 +389,7 @@ const boostlab = {
 - 문제: 공개 날에는 순서대로 할 일이 많고, 순서가 틀리면 첫 라운드 OVR이 어긋납니다.
 - 해결: 개발자 화면의 공개 체크리스트가 남은 단계를 순서대로 보여 줍니다.
   - 규칙 확정 → 카드 목록 → 대진 → 팀 이름 → 공개 → 확인
-- 공개 방법: 설정 파일 한 줄만 바꾸면 됩니다.`,
+- 공개 방법: 설정 파일의 값 두 개만 바꾸면 됩니다.`,
       contentEn: `### 1. About 18 → 500 Requests per Second
 - Problem: fast for one person, but a load test with 40 nonstop users managed only about 18 requests per second.
 - Cause: every request redid the same computation, and large responses were rebuilt and recompressed each time.
@@ -414,7 +418,7 @@ const boostlab = {
 - Problem: launch day has many steps in a fixed order, and a wrong order skews first-round OVRs.
 - Fix: a launch checklist on the developer screen shows the remaining steps in order.
   - Rules → card list → fixtures → team names → publish → check
-- Publishing: change one line in a settings file.`,
+- Publishing: change two values in a settings file.`,
       architectureDiagrams: [
         {
           id: 'diag-boostlab-service',

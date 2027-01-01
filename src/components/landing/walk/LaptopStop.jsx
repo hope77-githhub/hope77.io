@@ -65,7 +65,7 @@ function RecordTool({ step }) {
             <tr key={r.row} className={r.same ? 'is-same' : ''}>
               <th scope="row">{r.row}</th>
               <td>{r.text}</td>
-              <td>{r.same ? t(`Row ${r.same.join(', Row ')}와 중복`, `Same as Row ${r.same.join(', Row ')}`) : ''}</td>
+              <td>{r.same ? t(`총 ${r.same.length + 1}건: ${r.same.join(', ')}행`, `${r.same.length + 1} found: rows ${r.same.join(', ')}`) : ''}</td>
             </tr>
           ))}
         </tbody>

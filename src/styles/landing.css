@@ -1,11 +1,11 @@
 /* =====================================================================
-   Home page: a flat with a room for every project, first as a floor
-   plan and then door by door, and the rooms behind the doors. They are
-   films of rendered pictures; the screens, the tactics boards and what
-   is written on the walls are live. The words stand beside each thing,
-   laid out alike in every room. Yellow is kept for what is chosen and
-   for keyboard focus. Sizes are the site's five (variables.css); what
-   is on the rooms' own screens has three of its own.
+   Home page: a building with a roof for every project (house.css), and
+   the rooms under them. The building is drawn live; the screens, the
+   tactics boards and what is written on the walls are part of the page.
+   The words stand beside each thing, laid out alike in every room.
+   Yellow is kept for what is chosen and for keyboard focus. Sizes are
+   the site's five (variables.css); what is on the rooms' own screens
+   has three of its own.
    ===================================================================== */
 
 /* the room by night; the screens in it and the games keep these in both versions of the site */
@@ -211,7 +211,7 @@ html.ld-page .app-container {
     --ld-h: 100vh;
     --ld-pad: var(--ui-edge);
     --ld-nav: 40px; /* what stays free at the foot of the stage */
-    --ld-top: calc(var(--ui-topbar-h) + 62px); /* under the way back to the floor plan */
+    --ld-top: calc(var(--ui-topbar-h) + 62px); /* under the way back to the front */
     position: relative;
     height: calc((var(--ld-length) + 1) * var(--ld-h));
     background: var(--ld-room-back);
@@ -247,59 +247,7 @@ html.ld-page .app-container {
     object-position: 50% 20%;
 }
 
-/* the floor plan is whole in every window, and the ground around it goes on to the edges (see walk/plan.js) */
-.is-in-hall .ld-room {
-    background: var(--ld-ground);
-}
-
-/* the pictures of the plan go on past its frame, by these shares of it: to the left, to the top, and all the way across and down */
-.is-in-hall .ld-room-still,
-.ld-room-sky {
-    inset: auto;
-    left: calc(var(--ld-plan-x, 0px) + var(--ld-plan-w, 100%) * var(--ld-from-x));
-    top: calc(var(--ld-plan-y, 0px) + var(--ld-plan-h, 100%) * var(--ld-from-y));
-    width: calc(var(--ld-plan-w, 100%) * var(--ld-wide));
-    height: calc(var(--ld-plan-h, 100%) * var(--ld-high));
-    margin: 0;
-    object-fit: fill;
-    transform: none;
-}
-
-.is-in-hall .ld-room-still {
-    --ld-from-x: -0.16021;
-    --ld-from-y: -0.42;
-    --ld-wide: 1.36042;
-    --ld-high: 1.84;
-}
-
-.is-in-hall.is-tall .ld-room-still {
-    --ld-from-x: -0.1;
-    --ld-from-y: -0.34;
-    --ld-wide: 1.3;
-    --ld-high: 1.46;
-}
-
-/* by day the water is darker than the walls, and in the morning the maple's shadow lies on it */
-[data-theme='light'] .ld-stop--hero .ld-text {
-    color: var(--ld-strong);
-}
-
-/* the sun going down over it, or coming up (see walk/hours.js, which knows its place) */
-.ld-room-sky {
-    position: absolute;
-    pointer-events: none;
-}
-
-.ld-room-sky video {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: fill;
-    opacity: 0;
-}
-
-/* the film takes over from its own first picture */
+/* the live picture takes over from the first one */
 .ld-room-film {
     position: absolute;
     inset: 0;
@@ -346,49 +294,10 @@ html.ld-page .app-container {
     background: linear-gradient(0deg, rgba(var(--ld-shade), 0.9) 0, rgba(var(--ld-shade), 0.62) 24%, rgba(var(--ld-shade), 0) 48%);
 }
 
-/* at the door of a room its things lie all around: the dark gathers in the corner the words are in */
-.is-wide .ld-room-shade.is-at-whole::before {
-    background: radial-gradient(105% 110% at 0 100%, rgba(var(--ld-shade), 0.9) 0, rgba(var(--ld-shade), 0.7) 32%, rgba(var(--ld-shade), 0) 58%);
-}
-
-/* at night the words beside the floor plan reach over the lamps along the water */
-[data-theme='dark'] .is-wide .ld-room-shade.is-at-hero::before {
+/* beside a thing one looks at closely; where the whole place is seen the words bring their own ground (house.css) */
+.is-wide .ld-room-shade:is(.is-at-main, .is-at-wall)::before,
+.is-tall .ld-room-shade:not(.is-at-none, .is-at-hero, .is-at-desk)::after {
     opacity: 1;
-    background: radial-gradient(42rem 20rem at var(--ld-pad) 100%, rgba(var(--ld-shade), 0.7) 0, rgba(var(--ld-shade), 0.62) 62%, rgba(var(--ld-shade), 0) 100%);
-}
-
-/* on a tablet they lie across the lamps under the terrace */
-@media (min-width: 600px) and (min-aspect-ratio: 2 / 3) {
-    [data-theme='dark'] .is-tall .ld-room-shade.is-at-hero::after {
-        opacity: 1;
-        background: radial-gradient(36rem 7.5rem at calc(var(--ld-pad) + 11rem) 100%, rgba(var(--ld-shade), 0.8) 0, rgba(var(--ld-shade), 0.76) 66%, rgba(var(--ld-shade), 0) 100%);
-    }
-}
-
-/* in front of a door the words are on the bare wall, and by day beside the floor plan on the water, and need none */
-.ld-room-shade.is-at-whole::after,
-.is-wide .ld-room-shade:is(.is-at-whole, .is-at-main, .is-at-wall, .is-at-window)::before,
-.is-low .ld-room-shade.is-at-door::before,
-.is-tall .ld-room-shade:not(.is-at-none, .is-at-hero)::after {
-    opacity: 1;
-}
-
-/* by day a white haze over half the room would take its colours and lie on its screens: the words bring their own ground */
-[data-theme='light'] .is-wide:not(.is-low) .ld-room-shade.is-at-whole::before {
-    opacity: 0;
-}
-
-/* on a phone on its side they are a name and two buttons */
-[data-theme='light'] .is-low .ld-room-shade.is-at-whole::before {
-    --ld-far: calc(var(--ld-pad) + 15rem);
-    --ld-high: calc(var(--ld-nav) + 92px);
-    background: rgba(var(--ld-shade), 0.93);
-    mask-image: linear-gradient(90deg, #000 var(--ld-far), rgba(0, 0, 0, 0.45) calc(var(--ld-far) + 44px), transparent calc(var(--ld-far) + 110px)), linear-gradient(0deg, #000 var(--ld-high), rgba(0, 0, 0, 0.45) calc(var(--ld-high) + 50px), transparent calc(var(--ld-high) + 130px));
-    mask-composite: intersect;
-}
-
-[data-theme='light'] .is-wide .ld-room-shade.is-at-whole::after {
-    opacity: 0;
 }
 
 .is-tall .ld-room-shade::after {
@@ -475,11 +384,6 @@ html.ld-page .app-container {
     color: var(--ld-soft);
     text-wrap: pretty;
     word-break: keep-all;
-}
-
-/* beside a door the words stand on a lit wall */
-.ld-stop--door .ld-text {
-    color: var(--ld-on-wall);
 }
 
 .ld-text strong {
@@ -616,7 +520,7 @@ html.ld-page .app-container {
     transition: opacity 180ms ease 50ms, visibility 0s;
 }
 
-/* ---------- the way back to the floor plan, from everywhere: the flat drawn small, with the place one is at lit ---------- */
+/* ---------- the way back to the front, from everywhere: the building drawn small, with the roof one is under lit ---------- */
 
 .ld-plan {
     display: inline-flex;
@@ -639,16 +543,17 @@ html.ld-page .app-container {
 }
 
 .ld-plan svg {
-    width: 33px;
-    height: 32px;
+    width: auto;
+    height: 15px;
+    max-width: 84px;
 }
 
-.ld-plan rect {
+button.ld-plan path {
     fill: currentColor;
     fill-opacity: 0.42;
 }
 
-.ld-plan rect.is-on {
+button.ld-plan path.is-on {
     fill: var(--ld-door, currentColor);
     fill-opacity: 1;
 }
@@ -673,93 +578,20 @@ html.ld-page .app-container {
     transition: opacity 120ms ease, visibility 0s 120ms;
 }
 
-/* ---------- the floor plan: the words beside it, or under it, and a name for every room ---------- */
+/* ---------- names on the things in a room ---------- */
 
-.ld-stop--hero .ld-words {
-    left: var(--ld-pad);
-    right: auto;
-    top: auto;
-    bottom: calc(var(--ld-nav) + 14px);
-    gap: 16px;
-    width: clamp(232px, 27vw, 410px);
-    overflow: visible;
-}
-
-.ld-lede {
-    font-size: var(--fs-lede);
-    font-weight: 800;
-    line-height: 1.36;
-    letter-spacing: -0.025em;
-    color: var(--ld-strong);
-    text-wrap: balance;
-    word-break: keep-all;
-}
-
-.ld-pins,
-.ld-flat {
+.ld-pins {
     opacity: 0;
     visibility: hidden;
     transition: opacity 180ms ease, visibility 0s 180ms;
 }
 
-.ld-stop.is-here :is(.ld-pins, .ld-flat) {
+.ld-stop.is-here .ld-pins {
     opacity: 1;
     visibility: visible;
     transition: opacity 180ms ease, visibility 0s;
 }
 
-.ld-flat svg {
-    position: absolute;
-    inset: 0;
-    z-index: 3;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-}
-
-/* a room lights up when it is pointed at, on the plan or by its name */
-.ld-flat polygon {
-    fill: var(--ld-door);
-    fill-opacity: 0;
-    stroke: var(--ld-door);
-    stroke-width: 2.5;
-    stroke-linejoin: round;
-    stroke-opacity: 0;
-    cursor: pointer;
-    transition: fill-opacity 160ms ease, stroke-opacity 160ms ease;
-}
-
-.ld-stop.is-here .ld-flat polygon {
-    pointer-events: all;
-}
-
-.ld-flat .is-on polygon {
-    fill-opacity: 0.24;
-    stroke-opacity: 1;
-}
-
-/* the line from a room to its name */
-.ld-flat path {
-    fill: none;
-    stroke: var(--ld-strong);
-    stroke-width: 1;
-    stroke-opacity: 0.62;
-}
-
-.ld-flat circle {
-    fill: var(--ld-door);
-    stroke: #fff;
-    stroke-width: 1.5;
-}
-
-.ld-flat button {
-    position: absolute;
-    left: 0;
-    top: 0;
-    z-index: 3;
-}
-
-.ld-name,
 .ld-pin-tag button {
     min-height: 30px;
     padding: 0 11px;
@@ -777,48 +609,8 @@ html.ld-page .app-container {
     transition: background-color 160ms ease, color 160ms ease;
 }
 
-.ld-name {
-    box-shadow: inset 0 0 0 1px var(--ld-rule);
-}
-
-:is(.ld-name, .ld-pin-tag button):active {
+.ld-pin-tag button:active {
     background: var(--ld-tag-down);
-}
-
-/* written on the floor, as on any floor plan: what is found in the room */
-.ld-floor {
-    padding: 6px 10px;
-    border: 0;
-    border-radius: 4px;
-    background: rgba(var(--ld-shade), 0.72);
-    font: inherit;
-    font-size: var(--fs-note);
-    font-weight: 700;
-    line-height: 1.25;
-    color: var(--ld-strong);
-    white-space: nowrap;
-    cursor: pointer;
-}
-
-/* a finger needs more than the few letters */
-.ld-floor::after {
-    content: '';
-    position: absolute;
-    inset: -8px -5px;
-}
-
-@media (max-width: 900px) {
-    .ld-floor {
-        padding: 4px 6px;
-        font-size: 12px;
-    }
-}
-
-@media (max-height: 700px) {
-    .ld-name {
-        min-height: 26px;
-        padding: 0 9px;
-    }
 }
 
 /* on a thing in a room, its foot points at it; in a low window it stays under the bar at the top */
@@ -870,7 +662,7 @@ html.ld-page .app-container {
     left: calc(100% - 26px);
 }
 
-/* ---------- what a shared room of the flat holds, in the place of the words beside the plan ---------- */
+/* ---------- the career, the certificates and who he is, in the place of the words ---------- */
 
 .ld-words.is-open > :not(.ld-panel) {
     visibility: hidden;
@@ -886,7 +678,7 @@ html.ld-page .app-container {
     justify-items: start;
 }
 
-/* beside the plan it lies on water and trees, so it brings its own ground, as the names do */
+/* it lies on the picture, so it brings its own ground, as the names do */
 .is-wide .ld-panel {
     inset: auto -22px -20px;
     padding: 12px 22px 20px;
@@ -953,7 +745,7 @@ html.ld-page .app-container {
     white-space: nowrap;
 }
 
-/* ---------- likes and visits, under the plan's words ---------- */
+/* ---------- likes and visits ---------- */
 
 .ld-tally {
     display: flex;
@@ -1195,67 +987,10 @@ html.ld-page .app-container {
         color: var(--ld-strong);
     }
 
-    .ld-pin-tag button:is(:hover, .is-on),
-    .ld-name.is-on {
+    .ld-pin-tag button:is(:hover, .is-on) {
         background: var(--ld-solid);
         color: var(--ld-on-solid);
     }
-}
-
-/* ---------- in front of a door: the words on the bare wall beside it ---------- */
-
-.is-wide:not(.is-low) .ld-stop--door .ld-words {
-    left: max(var(--ld-pad), calc(var(--ld-wall, 0px) + 34px));
-    right: auto;
-    bottom: 12%;
-    width: min(24rem, calc(var(--ld-left, 50vw) - max(var(--ld-pad), var(--ld-wall, 0px) + 34px) - 34px));
-    container-type: inline-size;
-}
-
-/* the piece of wall is narrow in a low window, and the longest word has to fit on it */
-.is-wide:not(.is-low) .ld-stop--door .ld-title {
-    font-size: min(var(--fs-title), 12.6cqw);
-}
-
-/* ---------- just inside: the whole room ---------- */
-
-.is-wide .ld-stop--whole .ld-words {
-    top: auto;
-    bottom: calc(var(--ld-nav) + 14px);
-    gap: 14px;
-    width: min(27rem, 60vw);
-    overflow: visible;
-}
-
-/* a long name stays on its line */
-.is-wide .ld-stop--whole .ld-title {
-    width: max-content;
-    max-width: 60vw;
-}
-
-/* by day: a light ground as long as the name, and one as wide as the lines under it, down to the window's corner */
-[data-theme='light'] .is-wide:not(.is-low) .ld-stop--whole .ld-words {
-    isolation: isolate;
-}
-
-[data-theme='light'] .is-wide:not(.is-low) .ld-stop--whole :is(.ld-title, .ld-words)::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    background: rgba(var(--ld-shade), 0.93);
-    filter: blur(16px);
-}
-
-[data-theme='light'] .is-wide:not(.is-low) .ld-stop--whole .ld-title {
-    position: relative;
-}
-
-[data-theme='light'] .is-wide:not(.is-low) .ld-stop--whole .ld-title::before {
-    inset: 0 -20px -20px -300px;
-}
-
-[data-theme='light'] .is-wide:not(.is-low) .ld-stop--whole .ld-words::before {
-    inset: 32px -36px -300px -300px;
 }
 
 /* ---------- what hangs in the room ---------- */
@@ -2144,9 +1879,9 @@ html.ld-page .app-container {
     color: #7d1a11;
 }
 
-/* the laptop's other project: the names as they lie about, the galaxies, and the search */
+/* the console in the skills' room: the names as they lie about, a cartridge's own screen, and the search */
 .ld-app--skills {
-    background: #05070c;
+    background: #0b0c10;
     color: #eef2fa;
 }
 
@@ -2155,113 +1890,92 @@ html.ld-page .app-container {
     flex-wrap: wrap;
     align-content: center;
     justify-content: center;
-    gap: 4px 14px;
+    gap: 3px 13px;
     overflow: hidden;
-    font-size: 13px;
+    font-size: 12.5px;
     line-height: 1.5;
     color: #aab4c7;
+    /* there are more of them than the screen holds: the rest go on past its edges */
+    -webkit-mask-image: linear-gradient(transparent, #000 16%, #000 84%, transparent);
+    mask-image: linear-gradient(transparent, #000 16%, #000 84%, transparent);
 }
 
-/* a small window has room for some of the names: the rest go on past the edges */
-:is(.is-tall, .is-low) .ld-scr .ld-names {
-    -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
-    mask-image: linear-gradient(transparent, #000 22%, #000 78%, transparent);
+.ld-game {
+    padding: 0;
 }
 
-.ld-finder {
-    --field: 46px;
-    display: grid;
-    grid-template-rows: minmax(0, 1fr);
-    padding: 0 3cqw;
-}
-
-/* the picture makes room for the search, and has the whole screen before it */
-.ld-finder.is-asking {
-    grid-template-rows: minmax(0, 1fr) auto;
-    padding-bottom: 4cqh;
-}
-
-.ld-search {
-    display: none;
-}
-
-.is-asking .ld-search {
-    display: grid;
-    grid-template-rows: auto var(--field);
-    gap: 1.5cqh;
-}
-
-.ld-sky {
-    position: relative;
-    place-self: center;
-    height: 100%;
-    max-width: 94cqw;
-    aspect-ratio: 2;
-}
-
-.ld-sky img {
+.ld-game img {
     display: block;
     width: 100%;
     height: 100%;
-    object-fit: contain;
-    /* it has no edge on the black of the screen */
-    -webkit-mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent), linear-gradient(transparent, #000 12%, #000 84%, transparent);
-    -webkit-mask-composite: source-in;
-    mask: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent), linear-gradient(transparent, #000 12%, #000 84%, transparent);
-    mask-composite: intersect;
+    object-fit: cover;
 }
 
-/* a ring around the galaxy the skill came from; its shadow dims the others */
-.ld-sky-ring {
-    position: absolute;
-    width: 21%;
-    aspect-ratio: 1;
-    margin: -10.5% 0 0 -10.5%;
-    border: 2px solid var(--tint);
-    border-radius: 50%;
-    animation: ld-ring-in 240ms var(--ld-ease-out);
+/* the search: the screen takes the colour of the cartridge the skill is on, as the real one does */
+.ld-finder {
+    --field: 46px;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) var(--field);
+    gap: 3cqh;
+    padding: 6cqh 5cqw 5cqh;
+    background: #23252d;
+    transition: opacity 220ms ease 40ms, background-color 320ms ease;
 }
 
-.ld-sky-ring b {
-    position: absolute;
-    left: 50%;
-    bottom: 0;
-    padding: 3px 8px;
-    border-radius: 6px;
-    background: #05070c;
-    font-size: 13px;
-    font-weight: 600;
-    line-height: 1.2;
-    color: var(--tint);
-    white-space: nowrap;
-    transform: translate(-50%, 45%);
+.ld-finder.is-sure {
+    background: var(--tint);
 }
 
-@keyframes ld-ring-in {
-    from {
-        opacity: 0;
-        transform: scale(1.12);
-    }
-}
-
-/* room for its two lines is kept, so the picture above does not change size with the answer */
 .ld-found {
-    min-height: 58px;
-    font-size: 13px;
+    align-self: center;
+    min-width: 0;
+    font-size: 14px;
     line-height: 1.5;
-    color: #c3ccdc;
+    color: #e6e9f0;
+}
+
+.ld-found p {
+    display: grid;
+    gap: 1.5cqh;
+    justify-items: start;
 }
 
 .ld-found b {
-    display: block;
-    font-size: 16px;
-    font-weight: 600;
-    color: var(--tint, #eef2fa);
+    max-width: 100%;
+    font-size: clamp(17px, 5.2cqw, 27px);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
 }
 
-/* the collection's name, for a laptop too small to have it at the ring */
+.is-sure .ld-found {
+    color: #10131c;
+}
+
+.is-sure .ld-found p {
+    animation: ld-tile-in 240ms var(--ld-ease-out);
+}
+
+/* the skill lies there as a tile, like those of the game */
+.is-sure .ld-found b {
+    padding: 0.36em 0.62em;
+    border-radius: 8px;
+    background: #f1f1ef;
+    box-shadow: inset 7px 0 0 rgb(16 19 28 / 0.55), 0 3px 0 rgb(16 19 28 / 0.18);
+}
+
 .ld-found i {
-    display: none;
+    font-size: 15px;
+    font-style: normal;
+    font-weight: 700;
+}
+
+@keyframes ld-tile-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
 }
 
 .ld-ask {
@@ -2269,61 +1983,63 @@ html.ld-page .app-container {
     height: 100%;
     min-width: 0;
     padding: 0 16px;
-    border: 1px solid #6d7890;
-    border-radius: 999px;
-    background: #12151e;
+    border: 1px solid rgb(16 19 28 / 0.4);
+    border-radius: 12px;
+    background: #fff;
     font: inherit;
     font-size: 16px;
-    color: inherit;
+    color: #10131c;
 }
 
 .ld-ask::placeholder {
-    color: #a3adbf;
+    color: #5c6475;
     opacity: 1;
 }
 
 .ld-ask:focus-visible {
-    border-color: transparent;
-    outline: 2px solid var(--ld-yellow);
-    outline-offset: 0;
+    outline: 3px solid #10131c;
+    outline-offset: 2px;
 }
 
-/* a small laptop: the skill's name, and no more */
+/* a small console: the skill's name, and no more */
 @container (max-height: 215px) {
     .ld-finder {
         --field: 38px;
-    }
-
-    .ld-finder.is-asking {
-        padding-bottom: 5px;
-    }
-
-    .ld-found {
-        min-height: 21px;
+        gap: 6px;
+        padding: 8px 10px;
     }
 
     .ld-found p {
-        display: flex;
-        justify-content: space-between;
-        gap: 10px;
-        line-height: 21px;
-        white-space: nowrap;
-    }
-
-    .ld-found b {
-        font-size: 15px;
+        gap: 4px;
     }
 
     .ld-found i {
-        display: block;
         font-size: 12px;
-        font-style: normal;
     }
 
-    .ld-found span,
-    .ld-sky-ring b {
+    .ld-found span {
         display: none;
     }
+}
+
+/* how a project looked before, in its frame: one picture for every step */
+.ld-then {
+    overflow: hidden;
+    background: #05070c;
+}
+
+.ld-then img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 260ms ease;
+}
+
+.ld-then img.is-on {
+    opacity: 1;
 }
 
 /* ---------- the tactics board ---------- */
@@ -3129,11 +2845,6 @@ html.ld-page .app-container {
     --ld-top: calc(var(--ui-topbar-h) + 50px);
 }
 
-/* out from behind the top bar, as walkEngine's DROP does with the film; the floor plan has its own place */
-.is-low:not(.is-in-hall) .ld-room-still {
-    transform: translateY(16px);
-}
-
 .is-low .ld-words {
     gap: 10px;
     width: max(17.5rem, min(26rem, calc(var(--ld-left, 50vw) - var(--ld-pad) - 28px)));
@@ -3143,7 +2854,6 @@ html.ld-page .app-container {
     min-height: 40px;
 }
 
-/* on a phone on its side the plan's names begin right beside it, and the bar at the top is close */
 .is-low .ld-words.is-open {
     z-index: 5;
 }
@@ -3173,36 +2883,16 @@ html.ld-page .app-container {
     height: 40px;
 }
 
-.is-low .ld-stop--hero .ld-words {
-    top: auto;
-    bottom: calc(var(--ld-nav) + 4px);
-    width: 236px;
-}
-
-.is-low .ld-lede {
-    font-size: 15px;
-}
-
-.is-low .ld-stop--hero :is(.ld-text, .ld-note),
+/* here they are a name and two buttons */
 .is-low .ld-stop--whole .ld-text,
 .is-low .ld-stop--window .ld-note {
     display: none;
-}
-
-.is-low .ld-stop--whole .ld-words {
-    top: auto;
-    bottom: calc(var(--ld-nav) + 4px);
 }
 
 .is-low .ld-back {
     top: calc(var(--ui-topbar-h) + 2px);
     min-height: 36px;
     padding: 3px 11px 3px 6px;
-}
-
-.is-low .ld-plan svg {
-    width: 27px;
-    height: 26px;
 }
 
 .is-low .ld-pin-tag button {
@@ -3235,7 +2925,7 @@ html.ld-page .app-container {
     top: calc(var(--ld-floor, 60%) + 20px);
 }
 
-.is-tall .ld-stop:is(.ld-stop--hero, .ld-stop--window) .ld-words {
+.is-tall .ld-stop--window .ld-words {
     max-width: none;
     top: auto;
     bottom: calc(var(--ld-nav) + 8px);
@@ -3323,18 +3013,6 @@ html.ld-page .app-container {
     }
 }
 
-/* the names stand in a narrow column, on two lines where they need them */
-.is-tall .ld-name {
-    width: 78px;
-    min-width: min-content;
-    min-height: 32px;
-    padding: 4px 7px;
-    font-size: 12px;
-    white-space: normal;
-    word-break: keep-all;
-}
-
-/* it comes up over the foot of the plan */
 .is-tall .ld-words.is-open {
     z-index: 5;
 }
@@ -3426,13 +3104,8 @@ html.ld-page .app-container {
     transition: opacity 260ms ease;
 }
 
-.ld-walk.is-leaving:not(.is-down) .ld-veil {
+.ld-walk.is-leaving .ld-veil {
     opacity: 1;
-}
-
-/* from the floor plan it comes close to the garage first */
-.ld-walk.is-leaving.is-garage .ld-veil {
-    transition: opacity 220ms ease-in 190ms;
 }
 
 /* the car is built in a white studio, so the way there goes through its white and not through the dark */
@@ -3440,12 +3113,12 @@ html.ld-page .app-container {
     background: var(--build-paper);
 }
 
-/* from one room to the next there is nothing to show until its pictures are here; at a door the doorway stays */
+/* from one room to the next there is nothing to show until it is here; in front of a room that stays in sight */
 .ld-walk.is-waiting.is-dark .ld-veil {
     opacity: 1;
 }
 
-.ld-walk.is-waiting:is(.is-door, .is-plan) .ld-room-film {
+.ld-walk.is-waiting.is-door .ld-room-film {
     opacity: 1;
 }
 
@@ -3522,21 +3195,6 @@ html.ld-page .app-container {
 .ld-walk.is-in .ld-veil {
     background: var(--ld-night);
     transition: opacity 200ms ease 140ms;
-}
-
-/* ---------- between the floor plan and a room: the plan comes close or draws back, and nothing is written on it ---------- */
-
-.ld-stop--hero {
-    transition: opacity 200ms ease;
-}
-
-.ld-walk.is-down .ld-stops {
-    opacity: 0;
-    transition: opacity 120ms ease;
-}
-
-.ld-walk.is-rising .ld-stop--hero {
-    opacity: 0;
 }
 
 /* =====================================================================
@@ -3672,7 +3330,7 @@ html.ld-page .app-container {
     .ld-radio,
     .ld-radio-wave i,
     .ld-bytes-blocks span,
-    .ld-sky-ring {
+    .is-sure .ld-found p {
         animation: none;
     }
 

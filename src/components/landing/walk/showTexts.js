@@ -1,8 +1,8 @@
 // What is said in each project's room. What it is and its story come from the project itself, in the same words
 // as in the list and on its own page. Here is only what belongs to the room: `label`, the project's short name
 // for its door, `colour`, that of the door, `thing`, the name of what works in there, and `here`, what is on it at each step, where that
-// has to be said.
-import { projectCard } from '../../../data/projects';
+// has to be said. A project that is not in here has the colour that is next in MORE, and its room shows its own pictures.
+import { PROJECT_ORDER, projectCard } from '../../../data/projects';
 import { briefSteps } from '../../../data/storySteps';
 
 const ROOM = {
@@ -50,14 +50,18 @@ const ROOM = {
   },
   'log-entry-skill-collection': {
     colour: '#24a0ae',
-    thing: ['스킬 찾기 화면', 'Skill finder']
+    thing: ['지금 모습: 게임기', 'Now: a game console']
   }
 };
+
+/** The colours of the projects that come after these, in turn. */
+const MORE = ['#c8743c', '#6f7f3a', '#4b62b8', '#a04e7c', '#2f8f86', '#b0892f'];
+const plain = (id) => ({ colour: MORE[Math.max(0, PROJECT_ORDER.filter((p) => !ROOM[p]).indexOf(id)) % MORE.length], thing: ['프로젝트 화면', 'The project on screen'] });
 
 /** Everything the home and the room need to know about a project. */
 export const show = (id) => {
   const card = projectCard(id);
-  const { label, name, colour, thing, here } = ROOM[id];
+  const { label, name, colour, thing, here } = { ...plain(id), ...ROOM[id] };
   const title = [card.titleKo, card.titleEn];
   return {
     id,

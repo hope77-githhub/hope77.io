@@ -11,7 +11,7 @@ import skillsCover from '../assets/images/skills/cover.webp';
  *
  *   1. RTS (LoL) research — arXiv paper (2nd author)
  *   2. Data Validation Tool — from recording a match to validating its data, full-stack tool
- *   3. F125 Tool          — real-time system, shipped as a v1.0 app
+ *   3. F125 Tool          — real-time system, shipped as an app (v1.1)
  *   4. BoostLab           — 5-tab fan service, load-tested, launch-ready
  *   5. New trait proposal — own game-design idea, Nexon contest winner
  *   6. NEIS counter       — small, finished utility
@@ -79,7 +79,7 @@ const CARD_EXTRAS = {
   },
   'log-entry-skill-collection': {
     cover: { type: 'image', src: skillsCover, fit: 'cover', tone: 'violet' },
-    statValue: '74',
+    statValue: '111',
     statUnitKo: '개 스킬',
     statUnitEn: 'skills',
     statLabelKo: '한국어 설명과 함께 한곳에 정리',

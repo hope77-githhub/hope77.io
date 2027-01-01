@@ -12,8 +12,8 @@ import { markFirstRenderDone, setPageDirection } from './components/usePageEnter
 import { keepPlace, takePlace } from './utils/keepPlace';
 import './styles/style.css';
 
-// '#/' (or no hash) = the home, the floor plan of a flat with a room for every project, '#/room?id=<project id>' =
-// one of its rooms, '#/overview' = the 3D garage at the back of the flat, '#/list' = the list of projects with the
+// '#/' (or no hash) = the home, a building with a room for every project, '#/room?id=<project id>' =
+// one of its rooms, '#/overview' = the 3D garage behind it, '#/list' = the list of projects with the
 // career, '#/contact' = getting in touch, '#/projects?id=<project id>' = a project's own page
 const readHash = () => {
   const hash = typeof window !== 'undefined' ? window.location.hash : '';
@@ -30,7 +30,7 @@ const readHash = () => {
             ? 'room'
             : 'home';
   const id = query ? new URLSearchParams(query).get('id') : null;
-  // there is no such room: the floor plan shows those there are
+  // there is no such room: the board on the desk shows those there are
   if (page === 'room' && !PROJECT_ORDER.includes(id)) return { page: 'home', id: null };
   return { page, id };
 };
@@ -56,8 +56,9 @@ export default function App() {
   // Back on the home page from a project, the reader stands where the project was opened from
   const [resumeHome, setResumeHome] = useState(false);
 
-  // Asked for by name, the home shows its floor plan, wherever in it the reader is. The bar at the top lights up its name there
-  const [planAsked, setPlanAsked] = useState(0);
+  // Asked for by name, the home shows its front, and from a room also the desk in its hall, wherever in it the reader is.
+  // The bar at the top lights up its name in front
+  const [planAsked, setPlanAsked] = useState(() => ({ at: 'front' }));
   const [atPlan, setAtPlan] = useState(true);
 
   // The page a project was opened from, for the way back at its top
@@ -107,10 +108,10 @@ export default function App() {
     markFirstRenderDone();
   }, []);
 
-  const navigateTo = (page, projectId, resume = false) => {
+  const navigateTo = (page, projectId, resume = false, at = 'front') => {
     setPageDirection(DEPTH[page] - DEPTH[currentPage]);
     setResumeHome(resume);
-    if (page === 'home') setPlanAsked((n) => n + 1);
+    if (page === 'home') setPlanAsked({ at });
     if (page === 'projects') setOpenedFrom(currentPage === 'projects' ? openedFrom : currentPage);
     setBackFrom(currentPage === 'projects' ? selectedProjectId : null);
     setCurrentPage(page);
@@ -135,7 +136,7 @@ export default function App() {
   const isHome = isWalk(currentPage);
   const openProject = (projectId) => navigateTo('projects', projectId);
   const enterRoom = (projectId) => navigateTo('room', projectId);
-  // out of a room by its door, the reader is in front of it: no other page, and not the floor plan
+  // out of a room by its door, the reader is in front of it: no other page, and not the front of the building
   const leaveRoom = () => {
     if (window.history.state?.fromHall) {
       window.history.back();
@@ -163,7 +164,7 @@ export default function App() {
             onContact={() => navigateTo('contact')}
             isHere={isOnWalk}
             planAsked={planAsked}
-            onPlan={() => navigateTo('home')}
+            onDesk={() => navigateTo('home', undefined, false, 'desk')}
             onAtPlan={setAtPlan}
             onLeaveRoom={leaveRoom}
           />

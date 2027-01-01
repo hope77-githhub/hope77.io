@@ -1,3 +1,7 @@
+import consoleHome from '../../assets/images/skills/05_console.webp';
+import consoleAsk from '../../assets/images/skills/06_console_ask.webp';
+import consoleSet from '../../assets/images/skills/07_console_set.webp';
+import consoleSkill from '../../assets/images/skills/08_console_skill.webp';
 import skillUniverse from '../../assets/images/skills/01_universe.webp';
 import skillAsk from '../../assets/images/skills/02_ask.webp';
 import skillPlanet from '../../assets/images/skills/03_skill.webp';
@@ -12,8 +16,8 @@ const skillCollection = {
   badgeTextKo: '완료 · 코드 공개',
   badgeTextEn: 'Completed · Open Source',
   badgeType: 'success',
-  titleKo: '스킬 컬렉션 — 설치한 Claude 스킬을 3D 우주로 보고, 하고 싶은 일로 찾는 사이트',
-  titleEn: 'Skill Collection — See Your Installed Claude Skills as a 3D Universe, and Find One by What You Want to Do',
+  titleKo: '스킬 컬렉션 — 설치한 Claude 스킬을 3D 게임기로 보고, 하고 싶은 일로 찾는 사이트',
+  titleEn: 'Skill Collection — See Your Installed Claude Skills on a 3D Game Console, and Find One by What You Want to Do',
   tabLabelKo: '스킬 컬렉션',
   tabLabelEn: 'Skill Collection',
   // One sentence that says exactly what it is: the same one in the room, the list, the garage and on its page
@@ -25,21 +29,21 @@ const skillCollection = {
     startEn: 'The more skills were installed, the harder it was to tell what was there and how to use it.',
     fixKo: '설치 기록을 읽어 저장소별로 묶고, 이름 대신 하고 싶은 일로 찾게 했습니다.',
     fixEn: 'I grouped them by the repository on record, and let people search by what they want to do.',
-    resultKo: '시험 문장 47개 모두 맞는 스킬이 첫 번째로 나왔습니다.',
-    resultEn: 'In all 47 test requests, the right skill came first.'
+    resultKo: '시험 문장 62개 모두 맞는 스킬이 첫 번째로 나왔습니다.',
+    resultEn: 'In all 62 test requests, the right skill came first.'
   },
   roleKo: '개인 프로젝트 · 기획, 스킬 읽기 · 로컬 서버, 추천 계산, 3D 화면',
   roleEn: 'Personal Project · Planning, Skill Scanner & Local Server, Matching, 3D Interface',
   roleItemsKo: ['개인 프로젝트', '기획', '스킬 읽기 · 로컬 서버', '추천 계산', '3D 화면'],
   roleItemsEn: ['Personal Project', 'Planning', 'Skill Scanner & Local Server', 'Matching', '3D Interface'],
-  period: '2026.12',
-  periodEn: '2026.12',
+  period: '2026.12 – 2027.01',
+  periodEn: '2026.12 – 2027.01',
   repoUrl: 'https://github.com/hope77-githhub/skill-collection',
   // Code technologies only (language, framework, core library or model); no build/test tools or techniques
   techStack: ['Python', 'JavaScript', 'three.js', 'GLSL'],
   // What the project ran on: data sources and inputs
-  dataUsedKo: ['스킬 지침서 (SKILL.md)', '스킬 설치 기록', '한국어 설명집 (스킬 74개)'],
-  dataUsedEn: ['Skill guides (SKILL.md)', 'Skill install records', 'Korean catalogue of 74 skills'],
+  dataUsedKo: ['스킬 지침서 (SKILL.md)', '스킬 설치 기록', '한국어 설명집 (스킬 111개)'],
+  dataUsedEn: ['Skill guides (SKILL.md)', 'Skill install records', 'Korean catalogue of 111 skills'],
 
   story: {
     kind: 'trouble',
@@ -66,8 +70,8 @@ const skillCollection = {
         {
           titleKo: '무엇에 쓰는지 한국어로 적었습니다',
           titleEn: 'I wrote down in Korean what each one is for',
-          textKo: '스킬 **74개**에 쓰임새와 예시 문장, 일하는 순서를 붙였습니다. 추천에 쓸 낱말 887개도 함께 적었습니다.',
-          textEn: '**74 skills** got a purpose, example requests and working steps, along with 887 keywords for matching.'
+          textKo: '스킬 **111개**에 쓰임새와 예시 문장, 일하는 순서를 붙였습니다. 추천에 쓸 낱말 1,190개도 함께 적었습니다.',
+          textEn: '**111 skills** got a purpose, example requests and working steps, along with 1,190 keywords for matching.'
         },
         {
           titleKo: '이름 대신 하고 싶은 일로 찾게 했습니다',
@@ -84,13 +88,13 @@ const skillCollection = {
       ]
     },
     made: {
-      headlineKo: '저장소는 은하, 스킬은 행성으로 보이는 3D 화면을 만들었습니다.',
-      headlineEn: 'I built a 3D view where repositories are galaxies and skills are planets.',
+      headlineKo: '저장소는 카트리지, 스킬은 게임 화면의 칸으로 보이는 3D 게임기를 만들었습니다.',
+      headlineEn: 'I built a 3D game console where repositories are cartridges and skills are tiles on its screen.',
       flow: [
         { titleKo: '스킬 폴더 읽기', titleEn: 'Read the skill folders' },
         { titleKo: '저장소별로 묶기', titleEn: 'Group by repository' },
         { titleKo: '한국어 설명 붙이기', titleEn: 'Add Korean descriptions' },
-        { titleKo: '3D 우주로 보기', titleEn: 'Show as a 3D universe' },
+        { titleKo: '3D 게임기로 보기', titleEn: 'Show on a 3D game console' },
         { titleKo: '하고 싶은 일로 찾기', titleEn: 'Find by what you want to do' }
       ],
       does: [
@@ -103,8 +107,8 @@ const skillCollection = {
         {
           titleKo: '일하는 순서 보기',
           titleEn: 'See how it works',
-          textKo: '탐사선이 행성을 돌며 스킬이 하는 일을 단계별로 표시',
-          textEn: 'A probe circles the planet and shows the skill’s steps in order'
+          textKo: '고양이가 계단을 오르며 스킬이 하는 일을 단계별로 표시',
+          textEn: 'A cat climbs the stairs of the game and shows the skill’s steps in order'
         },
         {
           titleKo: '자동 반영',
@@ -115,32 +119,32 @@ const skillCollection = {
       ]
     },
     result: {
-      headlineKo: '스킬 74개를 한곳에 모았고, 시험 문장 47개 모두 맞는 스킬이 첫 번째로 나왔습니다.',
-      headlineEn: '74 skills are described in one place, and in all 47 test requests the right skill came first.',
+      headlineKo: '스킬 111개를 한곳에 모았고, 시험 문장 62개 모두 맞는 스킬이 첫 번째로 나왔습니다.',
+      headlineEn: '111 skills are described in one place, and in all 62 test requests the right skill came first.',
       metrics: [
         {
-          valueKo: '74개',
-          valueEn: '74',
+          valueKo: '111개',
+          valueEn: '111',
           labelKo: '한국어 설명을 붙인 스킬',
           labelEn: 'Skills described in Korean',
           noteKo: '예시 문장, 일하는 순서, 추천 낱말 포함',
           noteEn: 'With example requests, steps, and keywords'
         },
         {
-          valueKo: '47 / 47',
-          valueEn: '47 / 47',
+          valueKo: '62 / 62',
+          valueEn: '62 / 62',
           labelKo: '맞는 스킬이 첫 번째로 나온 시험 문장',
           labelEn: 'Test requests with the right skill first',
           noteKo: '저장소에 든 시험 문장 기준',
           noteEn: 'On the test requests kept in the repository'
         },
         {
-          valueKo: '45개',
-          valueEn: '45',
+          valueKo: '64개',
+          valueEn: '64',
           labelKo: '통과한 자동 시험',
           labelEn: 'Automated tests passed',
-          noteKo: '스킬 읽기, 추천, 서버, 저장소 확인',
-          noteEn: 'Scanning, matching, server, repository check'
+          noteKo: '스킬 읽기, 추천, 서버, 저장소 확인, 화면 배치',
+          noteEn: 'Scanning, matching, server, repository check, layout'
         },
         {
           valueKo: '0개',
@@ -179,8 +183,8 @@ const skillCollection = {
       {
         nameKo: '한국어 설명집',
         nameEn: 'Korean catalogue',
-        descKo: '스킬 74개의 쓰임새, 예시 문장, 일하는 순서와 추천용 낱말 887개',
-        descEn: 'For 74 skills: purpose, example requests, working steps, and 887 keywords for matching'
+        descKo: '스킬 111개의 쓰임새, 예시 문장, 일하는 순서와 추천용 낱말 1,190개',
+        descEn: 'For 111 skills: purpose, example requests, working steps, and 1,190 keywords for matching'
       }
     ],
     methods: [
@@ -197,10 +201,10 @@ const skillCollection = {
         descEn: 'Reads the skill folders and serves the page with no extra packages'
       },
       {
-        nameKo: '3D 우주 (three.js · GLSL)',
-        nameEn: '3D universe (three.js, GLSL)',
-        descKo: '하늘, 은하, 행성을 사진 파일 없이 셰이더 계산으로 그림',
-        descEn: 'Draws the sky, galaxies, and planets in shaders, without any picture files'
+        nameKo: '3D 게임기 (three.js · GLSL)',
+        nameEn: '3D game console (three.js, GLSL)',
+        descKo: '게임기, 카트리지, 게임 화면을 사진 파일 없이 코드로 만들어 그림',
+        descEn: 'Draws the console, its cartridges and the game on its screen in code, without any picture files'
       }
     ]
   },
@@ -211,48 +215,83 @@ const skillCollection = {
       titleEn: 'Screens',
       tocKo: '화면',
       tocEn: 'Screens',
-      summaryKo: '우주, 추천, 스킬 설명, 목록까지 화면 4장입니다.',
-      summaryEn: 'Four screens: the universe, a search, one skill, and the list.',
+      summaryKo: '지금의 게임기 화면 4장과, 바꾸기 전 우주 화면 4장입니다.',
+      summaryEn: 'Four screens of the game console as it is now, and four of the universe it was before.',
       highlight: true,
-      contentKo: `### 세 단계로 다가가는 우주
-- **은하**: 같은 GitHub 저장소에서 온 스킬 모음입니다.
-- **행성**: 스킬 하나입니다. 아직 설치하지 않은 스킬은 어두운 암석으로 나옵니다.
-- **탐사선**: 스킬이 일하는 순서를 따라 행성을 돕니다.
+      contentKo: `### 세 단계로 다가가는 게임기
+- **카트리지**: 같은 GitHub 저장소에서 온 스킬 모음입니다. 꽂으면 게임 화면이 그 색으로 바뀝니다.
+- **칸**: 스킬 하나입니다. 아직 설치하지 않은 스킬은 회색에 자물쇠가 붙습니다.
+- **계단**: 스킬이 일하는 순서입니다. 고양이가 한 단계씩 올라갑니다.
 
-화면은 스킬 63개를 설치한 예시 컴퓨터에서 찍었습니다.`,
-      contentEn: `### A Universe in Three Steps
-- **Galaxy**: a set of skills from the same GitHub repository.
-- **Planet**: one skill. Those not installed yet are shown as dark rocks.
-- **Probe**: circles the planet along the skill's working steps.
+### 바꾸기 전: 3D 우주
+- 저장소는 은하, 스킬은 행성이었고, 탐사선이 일하는 순서를 따라 돌았습니다.
 
-The pictures were taken on an example computer with 63 skills installed. The site's own text is in Korean.`,
+게임기 화면은 설명집의 스킬 111개를 넣은 예시로, 우주 화면은 스킬 63개를 설치한 예시 컴퓨터에서 찍었습니다.`,
+      contentEn: `### A Console in Three Steps
+- **Cartridge**: a set of skills from the same GitHub repository. Put in, it gives the screen its color.
+- **Tile**: one skill. Those not installed yet are grey, with a lock.
+- **Stairs**: the skill's working steps. A cat climbs them one by one.
+
+### Before: a 3D Universe
+- Repositories were galaxies and skills were planets, and a probe circled them along the working steps.
+
+The console was photographed with the catalogue's 111 skills as an example, the universe on an example computer with 63 skills installed. The site's own text is in Korean.`,
       screenshots: [
+        {
+          src: consoleHome,
+          wide: true,
+          titleKo: '1. 첫 화면: 저장소마다 카트리지 하나',
+          titleEn: '1. The First Screen: One Cartridge per Repository',
+          descKo: '카트리지를 고르면 게임 화면이 그 색으로 바뀌고, 안에 든 스킬의 이름을 보여 줍니다.',
+          descEn: 'Pick a cartridge and the screen takes its color and names the skills inside.'
+        },
+        {
+          src: consoleAsk,
+          titleKo: '2. 하고 싶은 일로 찾기',
+          titleEn: '2. Finding by What You Want to Do',
+          descKo: '"에러가 나는데 원인을 모르겠어"라고 적으면 디버깅 스킬을 추천하고, 그 스킬이 든 카트리지가 솟아오릅니다.',
+          descEn: 'Typing "I get an error and do not know why" brings up the debugging skill, and the cartridge it is on rises.'
+        },
+        {
+          src: consoleSet,
+          titleKo: '3. 카트리지를 꽂은 화면',
+          titleEn: '3. With a Cartridge In',
+          descKo: '스킬이 칸으로 놓입니다. 고양이가 선 스킬이 무슨 일을 하는지 아래에 나옵니다.',
+          descEn: 'The skills lie there as tiles. What the one under the cat does is told below.'
+        },
+        {
+          src: consoleSkill,
+          titleKo: '4. 스킬 하나와 일하는 순서',
+          titleEn: '4. One Skill and Its Steps',
+          descKo: '일하는 순서가 계단으로 놓입니다. 발판을 누르면 그 단계로 뛰어가고 설명도 함께 바뀝니다.',
+          descEn: 'Its steps are laid out as stairs. Press one and the cat jumps there, and the text changes with it.'
+        },
         {
           src: skillUniverse,
           wide: true,
-          titleKo: '1. 전체 화면: 저장소마다 은하 하나',
-          titleEn: '1. The Whole Universe: One Galaxy per Repository',
+          titleKo: '5. 바꾸기 전: 저장소마다 은하 하나',
+          titleEn: '5. Before: One Galaxy per Repository',
           descKo: '왼쪽에는 모음집과 스킬 개수가 나옵니다.\n설치하지 않은 스킬이 남은 저장소는 "7개 중 1개 설치"처럼 표시합니다.',
           descEn: 'The collections and their sizes are listed on the left. Where some skills are not installed yet, it says so, such as "1 of 7 installed".'
         },
         {
           src: skillAsk,
-          titleKo: '2. 하고 싶은 일로 찾기',
-          titleEn: '2. Finding by What You Want to Do',
+          titleKo: '6. 바꾸기 전: 하고 싶은 일로 찾기',
+          titleEn: '6. Before: Finding by What You Want to Do',
           descKo: '"에러가 나는데 원인을 모르겠어"라고 적으면 디버깅 스킬을 추천합니다.',
           descEn: 'Typing "I get an error and do not know why" brings up the debugging skill.'
         },
         {
           src: skillPlanet,
-          titleKo: '3. 스킬 설명과 일하는 순서',
-          titleEn: '3. One Skill and Its Steps',
+          titleKo: '7. 바꾸기 전: 스킬 설명과 일하는 순서',
+          titleEn: '7. Before: One Skill and Its Steps',
           descKo: '켜는 말과 직접 부르는 이름은 눌러서 복사합니다.\n탐사선은 지금 설명하는 단계에 섭니다.',
           descEn: 'The words that start the skill can be copied with one press. The probe stops at the step being explained.'
         },
         {
           src: skillList,
-          titleKo: '4. 목록으로 보기',
-          titleEn: '4. As a List',
+          titleKo: '8. 바꾸기 전: 목록으로 보기',
+          titleEn: '8. Before: As a List',
           descKo: '모음집별, 쓰임새별로 묶어 봅니다. 3D를 켤 수 없는 브라우저에서는 이 화면이 먼저 나옵니다.',
           descEn: 'Grouped by collection or by purpose. Browsers that cannot show 3D start here.'
         }

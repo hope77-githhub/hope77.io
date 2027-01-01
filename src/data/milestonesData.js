@@ -28,14 +28,14 @@ export const MILESTONES_DATA = [
   {
     id: 'm3',
     projectId: 'log-entry-f1',
-    periodKo: '2026.07 – 2026.12',
-    periodEn: '2026.07 – 2026.12',
+    periodKo: '2026.07 – 2027.01',
+    periodEn: '2026.07 – 2027.01',
     titleKo: 'F125 Tool — 실시간 텔레메트리 & AI 음성 엔지니어',
     titleEn: 'F125 Tool — Live Telemetry & AI Voice Engineer',
     shortTitleKo: 'F125 Tool',
     shortTitleEn: 'F125 Tool',
-    statusKo: 'v1.0 완성',
-    statusEn: 'v1.0 Complete',
+    statusKo: 'v1.1 완성',
+    statusEn: 'v1.1 Complete',
     chipType: 'success'
   },
   {
