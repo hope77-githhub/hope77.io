@@ -8,6 +8,7 @@ import { DESK, HALL, PACE } from './tours';
 import PlanButton from './PlanButton';
 import QualityButton from './QualityButton';
 import { choose, chosen } from '../house/quality';
+import { closeBoot, openBoot, tellBoot } from '../boot';
 import { startsInStudio } from '../../world/buildFilms';
 
 /** When the page was scrolled by its bar or by something other than the hand, it has to rest this long before he goes on to a place by himself. */
@@ -104,7 +105,9 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
       if (gone) return;
       if (err) console.error(err);
       setFailed(true);
+      closeBoot();
     };
+    openBoot(langRef.current);
     import('../house/houseEngine')
       .then(({ createHouse }) =>
         gone
@@ -119,12 +122,14 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
               still,
               quality,
               onPlace: setLayout,
+              onLoad: tellBoot,
               onReady: (level) => {
                 setReady(true);
                 setFailed(false);
                 setDrawn(level);
                 leftBehind.current?.();
                 leftBehind.current = null;
+                closeBoot({ even: true });
               },
               onFail: fail
             })
@@ -150,6 +155,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
       gone = true;
       mine?.dispose();
       engineRef.current = null;
+      closeBoot({ now: true });
     };
   }, [still, quality]);
   const pickQuality = (level) => {
@@ -175,6 +181,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
   const warm = useCallback((of) => engineRef.current?.warm(of), []);
   const retry = () => {
     setFailed(false);
+    openBoot(lang);
     if (engineRef.current) engineRef.current.retry();
     else window.location.reload();
   };

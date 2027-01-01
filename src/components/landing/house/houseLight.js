@@ -137,10 +137,10 @@ export function createLight(renderer, { parts, scale = 1 }) {
 
   return {
     map: (part) => all.get(part).target.texture,
-    /** Fetches the layers of a moment (or of every one) for some of the parts. */
-    fetch: (light, share, some = [...all.keys()]) => {
+    /** Fetches the layers of a moment (or of every one). `each` is given every one that is on its way. Answers with what came: nothing in the place of one that did not. */
+    fetch: (light, share, each = (p) => p) => {
       const w = light && weigh(light, share);
-      return Promise.all(some.flatMap((name) => all.get(name).layers.filter((l) => TOPS[fileOf(name, l.layer)] && (!w || w[l.layer].some((v) => v > 0.002))).map((l) => get(all.get(name), l))));
+      return Promise.all([...all].flatMap(([name, part]) => part.layers.filter((l) => TOPS[fileOf(name, l.layer)] && (!w || w[l.layer].some((v) => v > 0.002))).map((l) => each(get(part, l)))));
     },
     /** Adds the layers up for a moment; what is not there yet is lit plainly. */
     set: (light, share) => {

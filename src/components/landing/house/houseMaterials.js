@@ -532,8 +532,8 @@ export function createMaterials({ map, zones, aniso, floor: floorMirror, pond: p
       p.nodes.forEach((n) => (n.value = t));
     },
     lit: (zone, v) => (probes[zone].lit.value = v),
-    /** Answers when all the pictures are there. */
-    ready: () => Promise.all(waiting),
+    /** Answers when all the pictures are there. `each` is given every one that is on its way. */
+    ready: (each = (p) => p) => Promise.all(waiting.map(each)),
     dispose: () => {
       [...made.values(), sky, sea, wood, water, glass, evening, lamp, halo, frame, behind].forEach((m) => m.dispose());
       pictures.forEach((t) => (t.image?.close?.(), t.dispose()));

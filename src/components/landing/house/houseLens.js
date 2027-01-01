@@ -80,6 +80,15 @@ export function createLens(renderer, scene, eye, { gaps: looks = 12, shafts = 0,
   pipeline.outputNode = full.node;
 
   return {
+    /** Has the graphics card put together what it needs for the whole scene, before the first picture. */
+    compile: (onProgress) => {
+      // the pass asks the renderer for it with its own settings, but has no word on how far that is
+      renderer.compileAsync = (what, from) => {
+        delete renderer.compileAsync;
+        return renderer.compileAsync(what, from, null, onProgress);
+      };
+      return view.compileAsync(renderer);
+    },
     render: () => pipeline.render(),
     size: (w, h, ratio) => {
       uScreen.value.set(w, h);

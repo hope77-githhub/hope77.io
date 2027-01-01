@@ -64,7 +64,10 @@ export const PROJECT_ORDER = [
 ## 3. 화면이 움직이는 순서
 
 1. 첫 그림: 스크립트가 오기 전에 건물 그림 한 장이 먼저 뜹니다(`walk/firstPicture.js`). 느린 회선에서도 빈 화면을 보지 않게 하려는 것입니다.
-2. 불러오기: `houseFile.js`가 건물의 점과 면을, `houseLight.js`가 지금 시각에 필요한 빛 그림을 받습니다.
+2. 불러오기: `houseFile.js`가 건물의 점과 면을, `houseLight.js`가 지금 시각에 필요한 빛 그림을 받습니다. 그동안 첫 그림은 흐려지고, 그 위에 진행률을 보여 주는 로딩창이 뜹니다(`landing/boot.js`, 창은 `index.html`, 모양은 `styles/boot.css`).
+   - 처음 그리는 것은 그래픽 카드가 준비할 시간이 필요해 화면을 멈추게 합니다. 그래서 로딩창 뒤에서 전체 길을 한 번 미리 걸어 봅니다(`houseEngine.js`의 `rehearse`). 공연 전 리허설과 같습니다.
+   - 막대는 브라우저가 페이지와 따로 움직이므로, 페이지가 바쁠 때도 멈추지 않습니다.
+   - 20초가 지나면 로딩창은 먼저 닫히고, 건물은 준비되는 대로 첫 그림 위에 나타납니다.
 3. 스크롤: `walk/tours.js`가 스크롤한 거리를 "몇 번째 자리와 그다음 자리 사이 어디"라는 숫자 하나로 바꿉니다. 예를 들어 `2.5`는 셋째 자리와 넷째 자리의 한가운데입니다.
 4. 걷기: `walk/stride.js`가 그 숫자를 사람의 걸음으로 움직이고, `houseEngine.js`의 `poseAt`이 숫자를 카메라의 위치, 방향, 보이는 범위로 바꿉니다.
 5. 둘러보기: 옆으로 끌면 `turnBy`가 고개를 돌립니다. 다시 걷기 시작하면 걸어간 만큼 고개가 길 쪽으로 돌아옵니다.
@@ -152,6 +155,8 @@ export const PROJECT_ORDER = [
 | `house/route.js` | 자리마다 어디 서서 어디를 보는지, 어느 길로 가는지 정합니다 |
 | `house/houseEngine.js` | 카메라, 걷기, 둘러보기, 이동, 낮과 밤을 맡습니다 |
 | `house/houseFile.js` | 건물 파일을 읽습니다 |
+| `house/breath.js` | 긴 일을 잘게 나눠, 중간중간 페이지가 움직일 틈을 줍니다 |
+| `landing/boot.js`, `styles/boot.css` | 건물이 준비될 때까지 떠 있는 로딩창입니다 |
 | `house/houseLight.js` | 빛 그림을 시각에 맞게 더하고, 그림자의 경계를 부드럽게 합니다 |
 | `house/houseMaterials.js` | 재질, 하늘, 바다, 호수, 나무, 잔디, 유리를 만듭니다 |
 | `house/houseLamps.js` | 밤의 조명 96개와 불빛 지도입니다 |
