@@ -91,7 +91,8 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
     setNear((near = first));
     setLayout((layout = null));
     setLeaving((leaving = null));
-    setFailed((failed = false));
+    // where the building never opened, no other room of it will
+    if (engineRef.current) setFailed((failed = false));
     shown.current = [];
   }
 
@@ -441,8 +442,8 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
       stageRef.current.focus({ preventScroll: true });
     }
     read(true);
-    waits.current = walkIn && !seen;
-    if (walkIn && seen) goTo(1, 0, { secs: WALK_IN });
+    waits.current = walkIn && !seen && !failed;
+    if (walkIn && (seen || failed)) goTo(1, 0, seen ? { secs: WALK_IN } : { jump: true });
     // once for every tour, when it is entered
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tour]);
