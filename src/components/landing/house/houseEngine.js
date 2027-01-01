@@ -807,6 +807,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
   let running = false;
   let visible = true;
   let counting = null;
+  let resting = false; // whether the dearest effects had to go
   const loop = (now) => {
     raf = requestAnimationFrame(loop);
     const past = now - last;
@@ -833,7 +834,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
     lay();
     name();
     if (counting && (counting.n += 1) && now - counting.since > 500) {
-      counting.tell(Math.round((counting.n * 1000) / (now - counting.since)));
+      counting.tell(Math.round((counting.n * 1000) / (now - counting.since)), resting ? 'rest' : sharpStep ? 'coarse' : null);
       counting.n = 0;
       counting.since = now;
     }
@@ -845,7 +846,10 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
       sharpStep += 1;
       size();
       // and at the last, the dearest of the effects go
-      if (sharpStep === sharp.length - 1) lens?.set({ ...q.lens, gaps: 0, shafts: 0 });
+      if (sharpStep === sharp.length - 1 && lens) {
+        lens.set({ ...q.lens, gaps: 0, shafts: 0 });
+        resting = Boolean(q.lens?.gaps || q.lens?.shafts);
+      }
     }
     tries.sum = tries.n = 0;
   };
@@ -1105,6 +1109,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
     effect: (name, on) => {
       if (name === 'mirrors' && on && !floorMirror) return null;
       q = withEffects(q, { [name]: on });
+      resting = false;
       if (q.lens && !lens) {
         focus();
         size();
@@ -1116,7 +1121,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
       dirty = true;
       return effectsOf(q);
     },
-    /** Tells how many pictures a second there are, twice a second, and draws as many as it can meanwhile. Returns how to end that. */
+    /** Tells how many pictures a second there are, twice a second, and what the card was spared ('coarse': points, 'rest': also effects); draws as many as it can meanwhile. Returns how to end that. */
     count: (tell) => {
       counting = { tell, n: 0, since: performance.now() };
       run();
@@ -1158,6 +1163,8 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
         let info = null;
         const t0 = performance.now();
         for (let i = 0; i < frames; i++) {
+          // the renderer works each effect out once between two frames of the page
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
           stand(pose0);
           const indoors = roofed(pose0.p);
           renderer.toneMappingExposure = exposure ?? exposureAt(indoors);
@@ -1169,7 +1176,6 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
           draw();
           info = { calls: renderer.info.render.drawCalls, triangles: renderer.info.render.triangles };
           // the last picture is read at once: a canvas is empty again as soon as the page has shown it
-          if (i < frames - 1) await new Promise((r) => setTimeout(r, 20));
         }
         const c = document.createElement('canvas');
         [c.width, c.height] = [canvas.width, canvas.height];

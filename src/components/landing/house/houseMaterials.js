@@ -497,8 +497,9 @@ export function createMaterials({ map, zones, aniso, floor: floorMirror, pond: p
     m.normalNode = transformNormalToView(vec3(0, 1, 0));
     const high = varying(positionLocal.y);
     const own = varying(mix(vec3(0.66, 0.78, 0.66), vec3(1.34, 1.16, 0.8), fract(where.z.mul(13.7))).mul(where.w.mul(0.4).add(0.8)));
-    // between the blades it is dark, and their tips have the light
-    const leaf = lawnAt(positionWorld.xz).mul(own).mul(mix(0.7, 2.05, high));
+    // between the blades it is dark, and their tips have the light; further off both run together into the tone of the lawn
+    const near = varying(smoothstep(round * 0.85, round * 0.2, away));
+    const leaf = lawnAt(positionWorld.xz).mul(mix(vec3(1), own, near.mul(0.6).add(0.4))).mul(mix(mix(1.15, 0.85, near), mix(1.75, 2.7, near), high));
     m.colorNode = leaf;
     const through = pow(clamp(dot(normalize(positionWorld.sub(cameraPosition)), u.sunTo), 0, 1), 3);
     const lamps = given(positionWorld.xz);

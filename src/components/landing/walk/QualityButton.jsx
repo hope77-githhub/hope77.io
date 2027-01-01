@@ -18,6 +18,12 @@ const EFFECTS = {
   grass: [['잔디', 'Grass'], ['발밑에 풀잎이 한 가닥씩 섭니다', 'Single blades stand at your feet']]
 };
 
+/** What the building left out by itself because the device could not keep up. */
+const SPARED = {
+  coarse: ['기기가 느려져 선명도를 낮췄습니다.', 'The picture is coarser, as the device was falling behind.'],
+  rest: ['기기가 느려져 선명도를 낮추고 구석 그늘과 빛줄기를 쉬게 했습니다.', 'The picture is coarser, and contact shadows and light shafts rest, as the device was falling behind.']
+};
+
 /**
  * How finely the building is drawn.
  * `level` is what is asked for, and `drawn` the level it is drawn at, which 'auto' has picked. `effects` says which effects there
@@ -46,7 +52,7 @@ export default function QualityButton({ level, drawn, ready, effects, own, onPic
   }, [open]);
   useEffect(() => {
     setPace(null);
-    return open && ready ? count(setPace) : undefined;
+    return open && ready ? count((n, spared) => setPace({ n, spared })) : undefined;
   }, [open, ready, count]);
   return (
     <div className={`ld-quality ${className}`} ref={ref}>
@@ -82,7 +88,10 @@ export default function QualityButton({ level, drawn, ready, effects, own, onPic
               </label>
             ))}
           </fieldset>
-          <p>{pace === null ? t('빠르기를 재는 중', 'Measuring the speed') : t(`지금 1초에 ${pace}장을 그립니다`, `Drawing ${pace} pictures a second now`)}</p>
+          <p>
+            {pace ? t(`지금 1초에 ${pace.n}장을 그립니다.`, `Drawing ${pace.n} pictures a second now.`) : t('빠르기를 재는 중', 'Measuring the speed')}
+            {pace?.spared && ` ${t(...SPARED[pace.spared])}`}
+          </p>
         </div>
       )}
     </div>
