@@ -7,6 +7,7 @@ import { createStride } from './stride';
 import { DESK, HALL, PACE } from './tours';
 import PlanButton from './PlanButton';
 import QualityButton from './QualityButton';
+import { FITS_ON } from '../house/deskPlan';
 import { choose, chosen } from '../house/quality';
 import { closeBoot, openBoot, tellBoot } from '../boot';
 import { startsInStudio } from '../../world/buildFilms';
@@ -597,7 +598,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
     return { ...stop(id), id, stop: i, surface, still, ahead: near < i, turn: turnAt(i), onTurn: (turn) => goTo(i, turn) };
   };
   const point = useCallback((id) => engineRef.current?.point(id), []);
-  const room = { stop, telling, goTo, toDesk, leave, warm, still, over, label, surface, point, onBoard: shape === 'wide' && !low, at: here };
+  const room = { stop, telling, goTo, toDesk, leave, warm, still, over, label, surface, point, onBoard: !low && !failed && FITS_ON(shape), at: here };
   const spot = place?.spots[stand.stop];
   const into = spot && { '--ld-into': `${Math.round((spot.left + Math.min(spot.right, place.w)) / 2)}px ${Math.round(spot.floor * 0.56)}px` };
   const kind = here == null ? 'none' : tour.stops[here].kind;

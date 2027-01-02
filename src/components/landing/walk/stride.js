@@ -13,7 +13,7 @@ const AHEAD = [0.2, 1];
 const RESTS = 130;
 const LIFTED = 20;
 /** A hand that turns on by so many screens a second is a slow one, and by so many a quick one. */
-const HANDS = [0.5, 3];
+const HANDS = [0.4, 2.2];
 const LATELY = 0.4; // over so many seconds
 /** What a finger on the glass moves for one of its own pixels, and how long a flick goes on, in seconds. */
 const TOUCH = 1.5;

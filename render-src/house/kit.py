@@ -138,13 +138,15 @@ class Kit:
         m = seg + 1; T = [x for i in range(len(p) - 1) for k in range(seg) for x in ((i * m + k, i * m + k + 1, (i + 1) * m + k + 1), (i * m + k, (i + 1) * m + k + 1, (i + 1) * m + k))]
         L = np.array(L); tw, th = TILE.get(mat.split('.')[0], (1, 1)); self.add(mat, P, N, L / [tw, th], T, (2 * np.pi * R, max(s[-1], 1e-3)), L)
 
-def pack(parts, size, pad=2, fill=None):
-    """Gives every surface its place in the light's picture of size x size. Returns pixels per metre."""
+def pack(parts, size, pad=2, fill=None, least=0):
+    """Gives every surface its place in the light's picture of size x size, at least so many pixels wide: one thinner than a pixel
+    gets no light of its own, and wears that of its neighbour in the picture. Returns pixels per metre."""
+    wide = lambda p, k: [max(least, q * k * p['dens']) for q in p['size'][:2]]
     def attempt(k):
         """Skyline packing with k pixels to the metre."""
         rect = []
         for i, p in enumerate(parts):
-            w, h = p['size'][0] * k * p['dens'], p['size'][1] * k * p['dens']; rect.append((max(2, int(np.ceil(w)) + 1), max(2, int(np.ceil(h)) + 1), i))
+            w, h = wide(p, k); rect.append((max(2, int(np.ceil(w)) + 1), max(2, int(np.ceil(h)) + 1), i))
         out = {}; sky = [(0, 0, size)]
         for w, h, i in sorted(rect, key=lambda r: (-min(r[1], r[0]), -max(r[0], r[1]))):
             turn = h > w; W, H = (h, w) if turn else (w, h); W += 2 * pad; H += 2 * pad
@@ -174,7 +176,7 @@ def pack(parts, size, pad=2, fill=None):
         else: hi = k
     k, got = best
     for i, p in enumerate(parts):
-        x, y, turn = got[i]; l = p['L'] * k * p['dens'] + .5
+        x, y, turn = got[i]; l = p['L'] / np.maximum(p['size'][:2], 1e-9) * wide(p, k) + .5
         if turn: l = l[:, ::-1]
         p['lm'] = (l + [x, y]) / size
     return k

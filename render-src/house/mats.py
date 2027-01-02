@@ -50,3 +50,4 @@ M['lawn']['tint'] = (.86, .84, .78); M['leaf.green']['tint'] = (.95, 1.0, .95); 
 M['plank']['tint'] = (1.08, 1.0, .88); M['beam']['tint'] = (.98, .85, .68); M['post']['tint'] = (.24, .185, .15); M['paver']['tint'] = (.90, .98, .98); M['felt']['tint'] = (.36, .37, .375); M['steel.rust']['col'] = (.20, .085, .045)
 M['steel.rust']['col'] = (.165, .066, .034); M['lawn']['tint'] = (.80, .80, .66)
 M['paver']['tint'] = (.90, .97, 1.0)
+M.update({'walnut': dict(tex='veneer', tint=(.155, .105, .078)), 'linen.bud': dict(col=(.62, .60, .55), rough=.9)})      # the board of the plan on the desk, and the buds of the twigs beside it

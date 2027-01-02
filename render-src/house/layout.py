@@ -15,6 +15,7 @@ def assemble(n=7, scale=1.0, trees=True, flip=False):
     """The building for n projects, every piece's surfaces in their places in its picture."""
     for a, size in ATLAS.items():
         ps = museum.piece(a)[0]
+        # the other pieces keep their places as they are until their light is worked out anew
         for p in ps: p['bake'] = p['mat'].split('.')[0] not in BARE
-        if 'lm' not in ps[0]: [p.__setitem__('lm', p['L'] * 0) for p in ps]; print(a, 'pixels per metre', round(pack([p for p in ps if p['bake']], int(size * scale)), 1), flush=True)
+        if 'lm' not in ps[0]: [p.__setitem__('lm', p['L'] * 0) for p in ps]; print(a, 'pixels per metre', round(pack([p for p in ps if p['bake']], int(size * scale), least=2.5 if a == 'villa' else 0), 1), flush=True)
     return museum.build(n, trees, flip)

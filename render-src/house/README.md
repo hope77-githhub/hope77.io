@@ -27,6 +27,8 @@ cp web/*.webp ../../src/assets/house/light/
 
 CPU 네 개로 `bakeall.sh 1`이 20분쯤 걸리고, 숫자에 비례해 길어집니다. 방 하나만 바꿨다면 `bake.py`와 `denoise.py`에 그 방 이름만 적으면 됩니다. 단, 면의 수나 크기가 바뀌면 `export.py`도 함께 돌려야 빛 그림의 자리가 맞습니다.
 
+그래픽카드가 있으면 훨씬 빠릅니다. 예를 들어 저택만 AMD 그래픽카드로 계산할 때는 `CARD=HIP python bake.py 192 sky,lamps,sunA,sunB,sunC 7 0 1 villa`로 2분이 걸립니다. NVIDIA는 `CARD=OPTIX`입니다.
+
 전시실은 길의 오른쪽이나 왼쪽에 놓이고, 왼쪽에 놓일 때는 반 바퀴 돌아갑니다. 하늘빛과 전등은 어느 쪽이든 같지만 해는 드는 방향이 달라서, 해의 빛 그림만 두 벌(`-R`, `-L`)을 만듭니다.
 
 ## 파일

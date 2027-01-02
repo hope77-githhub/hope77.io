@@ -54,9 +54,9 @@ for (zone, name), ps in sorted(groups.items()):
     m = dict(zone=zone, kind=name, atlas=atlas, n=len(P), t=len(idx), p=[put(q[:, i]) for i in range(3)], lo=r(lo), s=r(s), nrm=[put(n8[:, 0] | n8[:, 1] << 8), put(n8[:, 2])], uv=[put(u[:, 0]), put(u[:, 1])], ulo=r(ulo), us=r(us), lm=[put(np.round(np.clip(L[:, i], 0, 1) * 65535)) for i in range(2)], col=[put(C[:, 0] | C[:, 1] << 8), put(C[:, 2] | C[:, 3] << 8)], i=[put(idx & 0xffff)] + ([put(idx >> 16)] if big else []))
     meshes.append(m)
 surfaces = {n: {q: web(np.array(c)).round(4).tolist() for q, c in museum.piece(n)[2].items()} for n in museum.PIECES if museum.piece(n)[2]}
-# where the small building on the desk stands: its place in the hall's picture of light
-top = np.array([props.DESK[0] - props.LENGTH / 2 + .5, props.DESK[1] + .45, props.TOP + .17]); stand = min((p for p in museum.piece('villa')[0] if p['mat'] == 'veneer.dark' and p['N'].mean(0)[2] > .7), key=lambda p: np.linalg.norm(p['P'].mean(0) - top))['lm'].mean(0)
-head = dict(tint=TINT, meshes=meshes, surfaces=surfaces, stand=[round(float(v), 5) for v in stand])
+# the board of the plan on the desk: where its corners lie in the hall's picture of light (foot left, foot right, top right, top left)
+stand = next(p for p in museum.piece('villa')[0] if p['mat'] == 'walnut')['lm'].round(5).tolist()
+head = dict(tint=TINT, meshes=meshes, surfaces=surfaces, stand=stand)
 with open(f'{OUT}/house.bin.gz', 'wb') as f: f.write(gzip.compress(bytes(blob), 9, mtime=0))
 json.dump(head, open(f'{OUT}/house.json', 'w'), separators=(',', ':'))
 print('lifted', lifted, 'meshes', len(meshes), 'verts', sum(m['n'] for m in meshes), 'tris', sum(m['t'] for m in meshes) // 3, 'raw', len(blob), 'gz', os.path.getsize(f'{OUT}/house.bin.gz'), 'json', os.path.getsize(f'{OUT}/house.json'))

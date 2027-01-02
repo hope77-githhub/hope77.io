@@ -72,7 +72,7 @@ export function createLens(renderer, scene, eye, { gaps: looks = 12, bounce = 0,
     const v = soft.r;
     const often = v.mul(v.mul(a.mul(2.0404).sub(0.3324)).add(a.mul(-4.7951).add(0.6417))).add(a.mul(2.7552).add(0.6903)).mul(v);
     const inSun = smoothstep(bright.mul(0.55), bright.mul(1.3), lum).mul(0.65);
-    return col.mul(mix(1, max(v, often), contact.mul(inSun.oneMinus())));
+    return col.mul(mix(1, max(v, often), contact.mul(inSun.oneMinus()).mul(clamp(colour.a, 0, 1)))); // grass says by its `a` that it has no gaps
   };
 
   // ------------------------------------------------------------------ light that is thrown on

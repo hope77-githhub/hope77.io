@@ -11,7 +11,7 @@
 //   houseLens.js       contact shadows, the glow of the lamps, the colours of a photograph
 //   grass.js           the blades of grass round the eye
 //   houseSigns.js      what is written on its walls
-//   houseDesk.js       the small building of bronze on the desk
+//   houseDesk.js       the plan on the desk, all of wood, and deskPlan.js where everything lies on it
 //   houseEvening.js    the lit windows upstairs at night
 //   quality.js         how much of all this the graphics card is asked for
 //   route.js           where one stands and looks at every stop, and the ways between
@@ -183,7 +183,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
   const scene = new THREE.Scene();
   const eye = new Eye();
   const light = createLight(renderer, { parts: PLACES.map(litAs), scale: q.light });
-  const floorMirror = q.floor ? reflector({ resolutionScale: q.floor, generateMipmaps: true, bounces: false }) : null;
+  const floorMirror = q.floor ? reflector({ resolutionScale: q.floor, generateMipmaps: true, bounces: false, samples: 4 }) : null;
   const pondMirror = q.lake ? reflector({ resolutionScale: q.lake, bounces: false }) : null;
   for (const [m, y] of [[floorMirror, 0], [pondMirror, LAKE]]) {
     if (!m) continue;
@@ -273,7 +273,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
     for (const bay of BAYS) if (BEFORE[bay.project]) hangThen(bay);
     corners.hall = { directory: house.surfaces.villa.directory };
     layPark(house);
-    model = createModel({ stuff, at: house.stand });
+    model = createModel({ stuff, board: corners.hall.directory, lit: house.stand });
     scene.add(model.mesh);
     evening = createEvening({ stuff });
     evening.mesh.visible = hour.day < 0.9;
@@ -303,7 +303,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
     put(new THREE.BoxGeometry(w + 0.07, h + 0.07, 0.046), stuff.frame, -0.0245);
     put(new THREE.PlaneGeometry(w + 0.34, h + 0.34), stuff.behind, -0.046); // it keeps the light off the wall round it
   };
-  let model = null; // the small building on the desk
+  let model = null; // the wooden plan on the desk
   let evening = null; // the lit windows upstairs
   let lamps = null; // those of the park
   /** The park: each kind of thing is drawn once and stands in many places. */
@@ -819,7 +819,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
       follow(dt);
       dirty = true;
     }
-    if (flight) dirty = true;
+    if (flight || model?.tick(dt)) dirty = true;
     const moving = dirty;
     if (!dirty && alive() && now - calm > 1000 / CALM) dirty = true;
     if (!dirty) return;
@@ -1092,7 +1092,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
       if (from) takeOff(from, poseAt(at));
       dirty = true;
     },
-    /** Lights up a place in the small building on the desk, or none. */
+    /** Brings up a place on the wooden plan on the desk, or none. */
     point: (id) => {
       if (model?.point(id)) dirty = true;
     },

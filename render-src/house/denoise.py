@@ -1,6 +1,8 @@
 # Takes the grain out of the baked light with Blender's denoiser, fills the gaps between the surfaces, and packs every layer
 # into a picture: the root of the light, as a share of the layer's brightest. usage: denoise.py <piece, or piece-side> ... [layers=a,b]
-import sys, os, json, glob, fcntl
+import sys, os, json, glob
+try: import fcntl
+except ImportError: fcntl = None      # on Windows: clean one piece after the other there
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import numpy as np, bpy
 from PIL import Image
@@ -29,9 +31,11 @@ def grainy(a, have):
 def turns(have):
     """A direction for every surface."""
     at, n = ndimage.label(have); d = np.random.default_rng(5).normal(size=(n + 1, 3)).astype('f4'); d /= np.linalg.norm(d, axis=1, keepdims=True); i = ndimage.distance_transform_edt(~have, return_distances=False, return_indices=True); return d[at[i[0], i[1]]]
-def buried(part, n):
+def buried(part, have):
     """Points that no light reaches in any layer lie inside another thing, like the end of a bar that runs into its frame. Left as they
-    are, their black would show at the edge of what is in sight: so they take the light of the nearest point that has some."""
+    are, their black would show at the edge of what is in sight: so they take the light of the nearest point that has some. have: the
+    points that belong to a surface. The gaps between them are as dark, and must not eat into a thin one from both sides."""
+    n = len(have)
     base = part[:-2] if part[-2:] in ('-L', '-R') else part; total = None
     for f in sorted(glob.glob(f'{D}/{base}_*.npy')) + sorted(glob.glob(f'{D}/{base}-R_*.npy')):
         a = np.nan_to_num(np.load(f)[..., :3].astype('f4')).max(-1); m = a.shape[0]
@@ -39,7 +43,7 @@ def buried(part, n):
         elif m > n: a = a.reshape(n, m // n, n, m // n).max((1, 3))
         total = a if total is None else np.maximum(total, a)
     # a single dark point is only grain; a patch of them is a place inside something
-    return ndimage.binary_dilation(ndimage.binary_opening(total < 1e-6, np.ones((3, 3))), iterations=1)
+    return ndimage.binary_dilation(ndimage.binary_opening(total < 1e-6, np.ones((3, 3))) & have, iterations=1)
 if __name__ == '__main__':
     p = f'{WEB}/light.json'; only = [q[7:].split(',') for q in sys.argv if q.startswith('layers=')]
     for part in [q for q in sys.argv[1:] if '=' not in q]:
@@ -47,10 +51,11 @@ if __name__ == '__main__':
             layer = f.rsplit('_', 1)[1][:-4]
             if only and layer not in only[0]: continue
             a = np.load(f).astype('f4'); have = a[..., 3] > .5; rgb = np.nan_to_num(grainy(a[..., :3], have)); lim = np.percentile(rgb[have], 99.95); rgb = np.minimum(rgb, lim * 2)
-            out = np.maximum(clean(rgb, turns(have)), 0); have &= ~buried(part, a.shape[0]); out = fill(out, have);      # only now: before it, single dark points are grain that the denoiser needs to see
+            out = np.maximum(clean(rgb, turns(have)), 0); have &= ~buried(part, have); out = fill(out, have);      # only now: before it, single dark points are grain that the denoiser needs to see
             top = float(np.percentile(out[have].max(-1), 99.9))
             v = np.sqrt(np.clip(out / top, 0, 1)) * 255; v = np.floor(v + np.random.default_rng(1).random(v.shape)).clip(0, 255).astype('u1')
             Image.fromarray(v[::-1]).save(f'{WEB}/{part}-{layer}.webp', quality=80, method=6)
             with open(f'{D}/lock', 'w') as lock:      # several of these may run side by side
-                fcntl.flock(lock, fcntl.LOCK_EX); info = json.load(open(p)) if os.path.exists(p) else {}; info[f'{part}-{layer}'] = round(top, 4); json.dump(info, open(p, 'w'), indent=0, sort_keys=True)
+                if fcntl: fcntl.flock(lock, fcntl.LOCK_EX)
+                info = json.load(open(p)) if os.path.exists(p) else {}; info[f'{part}-{layer}'] = round(top, 4); json.dump(info, open(p, 'w'), indent=0, sort_keys=True)
             print(part, layer, 'top', round(top, 3), 'KB', os.path.getsize(f'{WEB}/{part}-{layer}.webp') // 1024, flush=True)

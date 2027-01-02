@@ -28,20 +28,19 @@ const win = (half, u, v, shape) => {
 const level = (u) => ({ u, to: u, half: 0, words: 0, snug: 0, slim: u });
 
 // ---------------------------------------------------------------- the stops outside the rooms
-/** The board on the desk: its middle, and how wide it is (render-src/house/props.py). */
-const BOARD_AT = { x: 1.8, z: -1.02, width: 2.9 };
-const NEAR = 3.35;
+/** The plan on the desk: the middle of its board, and how wide that is (render-src/house/props.py). One looks straight on and down on it, as through a shift lens. */
+const PLAN_AT = { x: 1.35, y: 1.385, z: -0.994, width: 1.34 };
 const ALONG = {
   wide: {
     hero: { eye: [-34, 23, 47], yaw: 33, pitch: 0, win: win(0.74, 0.5, 0.755, 'wide'), aim: level(0.5), floor: 0.7 },
-    desk: { eye: [BOARD_AT.x - 0.95, 1.6, BOARD_AT.z + NEAR], yaw: 0, pitch: 0, win: win(0.9, 0.5, 0.47, 'wide'), aim: { u: 0.5 + 0.95 / NEAR / 1.8, to: 0.64, half: (BOARD_AT.width / 2 / NEAR / 1.8) * SHAPE.wide, words: 0.335, snug: 0, slim: 0.62 }, floor: 0.66, on: 'directory' },
+    desk: { eye: [PLAN_AT.x, 1.9, PLAN_AT.z + 1.95], yaw: 0, pitch: 0, win: win(0.84, 0.5, 0.76, 'wide'), aim: { u: 0.5, to: 0.5, half: (PLAN_AT.width / 2 / 1.95 / 1.68) * SHAPE.wide, words: 0, snug: 0, slim: 0.5 }, floor: 0.9, on: 'directory' },
     window: { eye: [END.x, EYES, BACK + 6.3], yaw: 0, pitch: 0, win: win(0.66, 0.66, 0.44, 'wide'), aim: { u: 0.66, to: 0.66, half: 0.3, words: 0.36, snug: 0, slim: 0.66 }, floor: 0.7 },
     sea: { eye: [-4.2, 1.72, SHORE - 8.4], yaw: 11, pitch: 0, win: win(0.8, 0.5, 0.42, 'wide'), aim: level(0.58), floor: 0.7 },
     end: { eye: [-9.6, EYES, -VILLA.back], yaw: 78, pitch: 0, win: win(0.78, 0.5, 0.42, 'wide'), aim: level(0.56), floor: 0.7 }
   },
   tall: {
     hero: { eye: [-34, 24, 44], yaw: 36, pitch: 0, win: win(0.38, 0.5, 0.7, 'tall'), aim: level(0.5), floor: 0.6 },
-    desk: { eye: [-0.3, 1.62, 3.1], yaw: 0, pitch: 0, win: win(0.37, 0.5, 0.62, 'tall'), aim: level(0.5), floor: 0.5 },
+    desk: { eye: [PLAN_AT.x, 1.98, PLAN_AT.z + 2.2], yaw: 0, pitch: 0, win: win(0.226, 0.5, 0.72, 'tall'), aim: level(0.5), floor: 0.8 },
     window: { eye: [END.x, EYES, BACK + 6.6], yaw: 0, pitch: 0, win: win(0.4, 0.5, 0.58, 'tall'), aim: { ...level(0.5), half: 0.13 }, floor: 0.56 },
     sea: { eye: [-3, 1.72, SHORE - 9], yaw: 4, pitch: 0, win: win(0.36, 0.5, 0.4, 'tall'), aim: level(0.5), floor: 0.62 },
     end: { eye: [-10, EYES, -VILLA.back], yaw: 84, pitch: 0, win: win(0.36, 0.5, 0.52, 'tall'), aim: level(0.5), floor: 0.6 }
@@ -133,6 +132,8 @@ export const pathAt = (z) => {
   const [s, rest] = [PATH.from - z, z - PATH.to];
   return 1.5 * Math.sin((s * 2 * Math.PI) / 28.8) * Math.min(1, Math.max(0, Math.min(s, rest)) / 5);
 };
+/** That path as a line of points, for the plan on the desk. */
+export const PATH_IN_PARK = Array.from({ length: 41 }, (_, i) => PATH.from + ((PATH.to - PATH.from) * i) / 40).map((z) => [pathAt(z), z]);
 /** And the one from the terrace over the grass before the sea to the door of the left side. */
 export const WALK = [
   [ENDS.L.x, ENDS.L.z - 3.6],
@@ -152,6 +153,7 @@ const NODES = {
   drive: [0, 10.5],
   porch: [0, 5.2],
   door: [-0.4, 2.9],
+  desk: [0.9, 1.7],
   front: [-1.7, 1.2],
   lounge: [4.4, 1.25],
   past: [-2.3, -1.4],
@@ -172,6 +174,9 @@ const PATHS = [
   ['road', 'drive'],
   ['drive', 'porch'],
   ['porch', 'door'],
+  ['door', 'desk'],
+  ['desk', 'front'],
+  ['desk', 'lounge'],
   ['door', 'front'],
   ['door', 'lounge'],
   ['front', 'past'],
@@ -235,7 +240,7 @@ const galleryAt = (x, z) =>
 /** Where one gets on to the ways from a place: [the points up to there, the names of what lies next]. */
 function gate([x, z]) {
   if (z > VILLA.z + 0.4) return [[], [z > 15 ? 'road' : 'drive']];
-  if (Math.abs(x) < VILLA.x && z > -VILLA.z) return [[], [x > VILLA.hall - 0.4 ? 'lounge' : z < -1.2 ? 'past' : z > 2.2 ? 'door' : 'front']];
+  if (Math.abs(x) < VILLA.x && z > -VILLA.z) return [[], [x > VILLA.hall - 0.4 ? 'lounge' : z < -1.2 ? 'past' : z > 2.2 ? 'door' : x > 0.3 ? 'desk' : 'front']];
   if (Math.abs(x) < VILLA.x && z > -VILLA.back - 1.4) return [[], ['along', 'garden']];
   const bay = galleryAt(x, z);
   if (bay) return [Math.abs(x - bay.axis) > 1.4 ? [[bay.axis, z]] : [], [`${bay.side}${bay.row}`]];
@@ -289,7 +294,7 @@ export const DOORS = Object.fromEntries(BAYS.map((b) => [b.key, doorOf(b)]));
 export const THINGS = {
   living: { ...doorOf(LOUNGE), corners: [[VILLA.hall, 2.7, -2.1], [VILLA.hall, 2.7, 2.1], [VILLA.hall, 0, 2.1], [VILLA.hall, 0, -2.1]] },
   window: { label: [END.x, 2.5, BACK + 0.1], corners: [[-3.1, 2.8], [3.1, 2.8], [3.1, 0], [-3.1, 0]].map(([x, y]) => [END.x + x, y, BACK + 0.1]) },
-  desk: { label: [BOARD_AT.x, 2.62, BOARD_AT.z], corners: [[-0.65, 2.2], [3.35, 2.2], [3.35, 0], [-0.65, 0]].map(([x, y]) => [x, y, -0.55]) }
+  desk: { label: [PLAN_AT.x, 2.05, PLAN_AT.z], corners: [[-0.65, 1.66], [3.35, 1.66], [3.35, 0], [-0.65, 0]].map(([x, y]) => [x, y, -0.55]) }
 };
 /** The villa's front as it is seen from outside. */
 export const FRONTS = [

@@ -304,42 +304,46 @@ def sitting(k, off=0):     # the lounge: the career on the far wall, the certifi
     for at, to in (((-.3, 1.9), (-R, 1.9, 1.6)), ((.3, 1.4), (R - .05, 1.4, 1.6)), ((-.4, 3.4), (-1.8, RD, 1.0)), ((.4, 3.4), (1.8, RD, 1.0)), ((0, 3.2), (0, RD, 1.0)), ((0, 1.3), (-.1, 1.65, .33))): spot(k, (*at, 0), to, 40, 70)
     k.home()
 
-DESK, LENGTH, BOARD = (1.35, .55), 4.0, (2.90, 1.15, 8)     # where the desk begins (to the right, and into the hall), how long it is; how wide and how high the board on it is, and how far it leans back
+DESK, LENGTH = (1.35, .55), 4.0     # where the desk begins (to the right, and into the hall), and how long it is
 TOP = .98
-def desk_hall(k):   # the hall: a counter of oak on a base of brick, on it a board that lists every place, and the building itself in bronze
+PLAN = (1.34, 1.06, 42)     # the board with the ground plan on it: how wide it is, how long its slope, and how far it is tilted towards one
+def leaflets(k, x0, y0, z0, many, first):
+    """A tray of dark wood with a pile of leaflets for each of so many projects, leaning back a little."""
+    x1 = x0 + many * .1235 + .025; k.box('veneer.dark', (x0, y0, z0), (x1, y0 + .13, z0 + .018), r=.004); k.box('veneer.dark', (x0, y0, z0 + .018), (x1, y0 + .012, z0 + .06), r=.003)
+    b = np.radians(16); tilt = np.array([[1, 0, 0], [0, np.cos(b), np.sin(b)], [0, -np.sin(b), np.cos(b)]]); M, t = k.move; k.move = (M @ tilt, np.array([0, y0 + .022, z0 + .020]) @ M.T + t); k.box('veneer.dark', (x0, .050, 0), (x1, .060, .19), r=.003)
+    for j in range(many):
+        i = first + j; x = x0 + .021 + j * .1235; d = .018 + .004 * (i * 5 % 3); k.box(f'door{i}', (x, .046 - d, .0), (x + .105, .046, .225 - .004 * (i % 2)), r=.001, faces='xXyzZ')
+        k.plane('paper', (x + .012, .0452 - d, .028), X, Z, .081, .085); k.plane('paper', (x + .012, .0452 - d, .175), X, Z, .05 + .006 * (i % 3), .012)
+    k.move = (M, t)
+def desk_hall(k):   # the hall: a counter of oak on a base of brick, and on it what stands at the desk of a museum. The houses on the plan are put up in the browser (house/houseDesk.js)
     k.at((*DESK, 0), 0); w, h = LENGTH / 2, TOP     # here x is to the right as one stands before it, and y away from one
     k.box('bronze', (-w + .08, .08, 0), (w - .08, .84, .09), faces='xXyY'); k.box('brick', (-w, 0, .09), (w, .40, h - .05), faces='xXyYz'); k.box('veneer', (-w - .03, -.03, h - .05), (w + .03, .92, h), r=.006, faces='xXyYzZ', turn=False)
     k.box('veneer', (-w, .40, .70), (w, 1.15, .74), r=.005, faces='xXYzZ')
     for x in (-w, w - .04): k.box('veneer', (x, .40, .09), (x + .04, 1.1, h - .05), faces='xXY')
-    bw, bh, lean = BOARD; a = np.radians(lean); cx = w - bw / 2 - .10; up = np.array([0, np.sin(a), np.cos(a)]); n = np.array([0, -np.cos(a), np.sin(a)]); c = np.array([cx, .42, h + .05]) + up * (bh / 2 + .03)
-    M, o = k.move; k.move = (M @ np.stack([X, -n, up], 1), c @ M.T + o); k.box('bronze', (-bw / 2 - .035, 0, -bh / 2 - .03), (bw / 2 + .035, .045, bh / 2 + .035), r=.006); k.move = (M, o)
-    screen(k, 'directory', c + n * .0015, bw, bh, lean=lean, glow='slate')
-    for s in (-1, 1): q = cx + s * (bw / 2 - .3); k.box('bronze', (q - .03, .36, h), (q + .03, .78, h + .02), faces='xXyYZ'); k.tube('bronze', [(q, .76, h + .01), np.array([q, 0, 0]) + (c + up * .15 - n * .045) * [0, 1, 1]], .010, 8)
-    M, o = stand(k); k.box('veneer.dark', (0, 0, 0), (.88, .84, .035), r=.005); k.move = (M, o)      # what the small building stands on, tilted towards one
-    q = .84 * np.sin(np.radians(TILT)); k.box('veneer.dark', (-w + .12, .74, h), (-w + .88, .78, h + q - .02), faces='xXyY')
-    for i in range(9): k.box('paper', (w - .30 + .003 * (i % 3), .03, h + i * .004), (w - .09 + .003 * (i % 3), .18, h + .0036 + i * .004), faces='xXyYZ')
-    stool(k, (.2, 1.75), .66); stool(k, (-.9, 1.7), .66)
-    for at, to in (((0, -2.2), (cx - .5, .4, 1.75)), ((0, -2.0), (cx + .5, .4, 1.7)), ((0, -.6), (-w + .5, .46, h)), ((0, -1.9), (-.6, 0, .5))): spot(k, (*at, 0), to, 46, 64)
+    # the plan: a board of walnut on a wedge, with a rim round it
+    pw, deep, lean = PLAN; a = np.radians(lean); foot = .05; y0 = .05; up, n = np.array([0, np.cos(a), np.sin(a)]), np.array([0, -np.sin(a), np.cos(a)]); o = np.array([0, y0, h + foot]); far = o + up * deep; q = pw / 2 + .008
+    screen(k, 'directory', o + up * deep / 2, pw, deep, lean=90 - lean, glow='walnut')
+    for s in (-1, 1):
+        P = np.array([(s * q, y0, h), (s * q, far[1], h), (s * q, far[1], far[2] - .004), (s * q, y0, h + foot - .004)]); L = P[:, 1:] - P[0, 1:]
+        k.add('veneer.dark', P, np.tile(X * s, (4, 1)), L / 1.2, [(0, 1, 2), (0, 2, 3)] if s > 0 else [(0, 2, 1), (0, 3, 2)], (far[1] - y0, far[2] - h), L)
+    k.plane('veneer.dark', (q, far[1], h), -X, Z, 2 * q, far[2] - h - .004); k.plane('veneer.dark', (-q, y0, h), X, Z, 2 * q, foot - .004)
+    M, t = k.move; k.move = (M @ np.stack([X, up, n], 1), o @ M.T + t); e = .022; z0, z1 = -.02, .012
+    for a0, b0, a1, b1 in ((-pw / 2 - e, -e, pw / 2 + e, 0), (-pw / 2 - e, deep, pw / 2 + e, deep + e), (-pw / 2 - e, 0, -pw / 2, deep), (pw / 2, 0, pw / 2 + e, deep)): k.box('veneer.dark', (a0, b0, z0), (a1, b1, z1), r=.003)
+    k.move = (M, t)
+    # on the left a lamp over the plan, and a leaflet for every project
+    lampstand(k, (-.90, .60, h), 'brass', -18)
+    k.box('veneer.dark', (-1.47, .30, h), (-.951, .43, h + .085), r=.004); leaflets(k, -1.47, .30, h + .085, 4, 0); leaflets(k, -1.41, .15, h, 3, 4)
+    # on the right the bell, the screen of whoever works there, and a few twigs
+    c = (.87, .29, h); k.cyl('black', c, .046, .014, 32, bevel=.004); k.lathe('brass', [(.040, .014), (.041, .020), (.038, .034), (.028, .047), (.012, .054), (.006, .055), (.006, .062), (.009, .064), (.008, .069), (0, .070)], 36, 'z', c)
+    k.box('black', (.87, .56, h + .125), (1.37, .580, h + .420), r=.008); k.box('alu', (1.08, .584, h + .006), (1.16, .60, h + .25), r=.003); k.box('alu', (.99, .50, h), (1.25, .70, h + .008), r=.003); k.plane('screen.voice.voice', (1.36, .5815, h + .135), -X, Z, .48, .275); keyboard(k, (1.12, .80, h), .40, .12)
+    for i in range(7): k.box('paper', (1.14 + .003 * (i % 3), .08, h + i * .004), (1.35 + .003 * (i % 3), .23, h + .0036 + i * .004), faces='xXyYZ')
+    c = np.array((1.66, .44, h)); k.lathe('white', [(0, 0), (.046, 0), (.058, .01), (.078, .07), (.080, .12), (.060, .19), (.036, .235), (.034, .262), (.040, .270), (.035, .270), (.029, .258), (.029, .20), (0, .20)], 40, 'z', c); r = np.random.default_rng(12)
+    for i in range(8):
+        g = i * 2.4 + r.uniform(-.3, .3); out = np.array([np.cos(g), np.sin(g) * .7, 0]); tall, wide = r.uniform(.46, .72), r.uniform(.08, .24); pts = [c + Z * .2 + out * .012, c + Z * .27 + out * .024, c + Z * (.27 + tall * .45) + out * wide * .42, c + Z * (.27 + tall) + out * wide]; k.tube('post', pts, [.0034, .0032, .0025, .0013], 6, n=5)
+        for j in range(7): v = .22 + j * .125; p = c + Z * (.27 + tall * v) + out * (.024 + (wide - .024) * v ** 1.3); k.ball('linen.bud', p + np.array([r.uniform(-.006, .006), r.uniform(-.006, .006), 0]), .0085 - .0005 * j, 7)
+    stool(k, (.2, 1.75), .66); stool(k, (1.35, 1.7), .66)
+    for at, to, power in (((0, -1.7), (-.34, .42, 1.3), 15), ((0, -1.5), (.34, .48, 1.34), 15), ((0, -.5), (-1.45, .46, h), 20), ((0, -.3), (1.45, .46, h), 20), ((0, -1.9), (-1.0, 0, .5), 40)): spot(k, (*at, 0), to, power, 60)
     k.home(); bench(k, -4.1, .6)
-TILT = 20
-def stand(k):
-    M, o = k.move; a = np.radians(TILT); R = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]]); k.move = (M @ R, np.array([-LENGTH / 2 + .06, .03, TOP]) @ M.T + o); return M, o
-def model(k, n, size=(.80, .78)):
-    """The building in bronze, on the desk: as long as it is for n projects (drawn in the browser by house/houseDesk.js)."""
-    import museum
-    out, info = museum.plan(n); wide, y0, y1 = 72, -8, info['back'] + 9; q = min(size[0] / wide, size[1] / (y1 - y0)); k.at((*DESK, 0), 0); stand(k); ox, oy, oz = .44, .42 - q * (y0 + y1) / 2, .035
-    def block(x0, y0, x1, y1, h, m='bronze.pale', z=0): k.box(m, (ox + q * x0, oy + q * y0, oz + q * z), (ox + q * x1, oy + q * y1, oz + q * h * 1.5), faces='xXyYZ')
-    def way(pts, w=WIDTH):
-        for a0, b0, a1, b1, _ in museum.rects(pts, w): block(a0, b0, a1, b1, 2.7, 'bronze')
-    for name, x, y, turn, what in out:
-        if name.startswith('room.'): block(x + (XG if not turn else -XB) - .3, y - 3.75, x + (XB if not turn else -XG) + .3, y + 3.75, 4)
-        elif name == 'villa': block(-VX, -VY, VX, VY, 7); k.box('bronze.pale', (ox - q * 7, oy - q * 1.6, oz + q * 10.5), (ox + q * 7, oy + q * 1.6, oz + q * 13.5), faces='xXyYZ'); way([(-VX, BACK), (VX, BACK)])
-        elif name.startswith('arm'): s = 1 if name[-1] == 'R' else -1; way([(s * VX, BACK), (s * SIDE, BACK), (s * SIDE, STEP - 3.75)])
-        elif name.startswith('way.'): d = {'l': -1, 's': 0, 'r': 1}[name[-1]]; way([(x, y - 3.45), (x, y), (x + d * 4.8, y), (x + d * 4.8, y + 3.45)] if d else [(x, y - 3.45), (x, y + 3.45)])
-        elif name == 'end': block(x - 4.2, y + 2.4, x + 4.2, y + 9.6, 3.4, 'bronze'); block(x - 4.2, y + 9.6, x + 4.2, y + 17.2, 3.6)
-        elif name == 'gate': way([(x, y), (x, y + 2.4)])
-    k.home()
-WIDTH = 2.9
 
 def sconce(k, c, n, z=1.78):
     """A small lamp of brass beside a post; n says which way it stands off."""

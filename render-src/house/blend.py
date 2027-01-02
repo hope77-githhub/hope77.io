@@ -45,7 +45,11 @@ def mesh(name, parts, mats):
     for n in names: me.materials.append(mats[n])
     o = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o); return o
 def clear():
-    bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.device = 'CPU'; s.render.threads_mode = 'FIXED'; s.render.threads = 4; return s
+    bpy.ops.wm.read_factory_settings(use_empty=True); s = bpy.context.scene; s.render.engine = 'CYCLES'; s.cycles.device = 'CPU'; s.render.threads_mode = 'FIXED'; s.render.threads = int(os.environ.get('THREADS', 4))
+    if os.environ.get('CARD'):      # with a graphics card: CARD=HIP, OPTIX, CUDA, ONEAPI or METAL
+        p = bpy.context.preferences.addons['cycles'].preferences; p.compute_device_type = os.environ['CARD']; p.get_devices(); s.cycles.device = 'GPU'; big = [d for d in p.devices if d.type == os.environ['CARD']]
+        for d in p.devices: d.use = d in big[:1]
+    return s
 def sky(top=(.20, .36, .72), low=(.72, .82, .95), power=1.0):
     w = bpy.data.worlds.new('sky'); bpy.context.scene.world = w; w.use_nodes = True; nt = w.node_tree; nt.nodes.clear(); N, L = nt.nodes.new, nt.links.new
     g = N('ShaderNodeTexCoord'); s = N('ShaderNodeSeparateXYZ'); r = N('ShaderNodeValToRGB'); b = N('ShaderNodeBackground'); o = N('ShaderNodeOutputWorld'); L(g.outputs['Generated'], s.inputs[0]); L(s.outputs[2], r.inputs[0]); L(r.outputs[0], b.inputs[0]); L(b.outputs[0], o.inputs[0]); b.inputs[1].default_value = power

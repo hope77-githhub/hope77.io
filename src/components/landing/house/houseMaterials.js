@@ -39,7 +39,9 @@ import {
   sin,
   smoothstep,
   sqrt,
+  output,
   texture,
+  textureBicubicLevel,
   transformNormalToView,
   uniform,
   uv,
@@ -311,7 +313,10 @@ export function createMaterials({ map, zones, aniso, floor: floorMirror, pond: p
     if (!plain) {
       const fits = FITS[wears] || 1;
       const where = uv().mul(Array.isArray(fits) ? vec2(...fits) : fits);
-      const relief = texture(picture(`${wears}_n`, false), where);
+      const fine = texture(picture(`${wears}_n`, false), where);
+      // Further off a brick of the floor is smaller than a point of the picture. Each would still throw the light its own way, and as one walks the
+      // floor would flicker: so its grain is lost to the distance, as it is to the eye, and what is left is how rough the floor is as a whole
+      const relief = look === 'oak' || look === 'paver' ? mix(fine, vec4(0.5, 0.5, fine.level(8).z.add(0.05), 1), smoothstep(0.012, 0.05, max(dFdx(where).length(), dFdy(where).length()))) : fine;
       const xy = relief.xy.mul(2).sub(1);
       base = tint.mul(texture(picture(`${wears}_c`, true), where).rgb);
       m.normalNode = normalMap(vec3(xy, sqrt(max(float(1).sub(dot(xy, xy)), 0))).mul(0.5).add(0.5), vec2(RELIEF[wears], RELIEF[wears]));
@@ -341,7 +346,7 @@ export function createMaterials({ map, zones, aniso, floor: floorMirror, pond: p
         const [a, b] = [positionWorld.xz.sub(probes[zone].min.xz).abs(), positionWorld.xz.sub(probes[zone].max.xz).abs()];
         up = up.mul(smoothstep(0.03, positionWorld.sub(cameraPosition).length().mul(0.08).add(0.25), min(min(a.x, a.y), min(b.x, b.y)))); // the further off, the wider it is
       }
-      const image = floorMirror.sample(floorMirror.uvNode.add(vec2(n.x, n.z).mul(0.03))).bias(rough.mul(7)).rgb;
+      const image = textureBicubicLevel(floorMirror.sample(floorMirror.uvNode.add(vec2(n.x, n.z).mul(0.03))), max(rough.mul(7).sub(0.8), 0)).rgb;
       glance = mix(glance, image.mul(share(f0, rough.mul(0.85))).mul(1.1), up);
     }
     m.emissiveNode = albedo.mul(lit).mul(metal.mul(-0.85).add(1)).add(glance);
@@ -572,6 +577,10 @@ export function createMaterials({ map, zones, aniso, floor: floorMirror, pond: p
   // the white glass of a lamp, and the glow round it in the damp air of the evening
   const lamp = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
   lamp.colorNode = vec3(0.62, 0.61, 0.58).mul(u.sky.add(u.sunColour.mul(0.3))).mul(u.posts.oneMinus()).add(vec3(1, 0.74, 0.46).mul(u.posts).mul(5.5));
+  /** The soft shade round the foot of what stands on the plan on the desk: too fine for the picture of the light. */
+  const shade = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false });
+  shade.colorNode = vec3(0);
+  shade.opacityNode = pow(varying(attribute('dark', 'float')), 1.6).mul(0.62);
   const halo = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   {
     const place = attribute('place', 'vec4');
@@ -612,6 +621,8 @@ export function createMaterials({ map, zones, aniso, floor: floorMirror, pond: p
     const through = pow(clamp(dot(normalize(positionWorld.sub(cameraPosition)), u.sunTo), 0, 1), 3);
     const lamps = given(positionWorld.xz);
     m.emissiveNode = leaf.mul(open(float(1), LAMP.mul(u.posts).mul(lamps.z.add(lamps.w.mul(high).mul(0.1)))).add(u.sunColour.mul(through.mul(high).mul(0.35))));
+    // the lens leaves out the gaps between the blades (houseLens.js): they are finer than it can see, and would only flicker
+    m.outputNode = vec4(output.rgb, 0);
     return m;
   };
 
@@ -638,6 +649,7 @@ export function createMaterials({ map, zones, aniso, floor: floorMirror, pond: p
     behind,
     lamp,
     halo,
+    shade,
     lampLight,
     grass,
     glass,

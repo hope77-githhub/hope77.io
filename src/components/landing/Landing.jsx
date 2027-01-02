@@ -179,6 +179,7 @@ export default function Landing({ room, canEnterGarage, resume, isHere, planAske
             walk.goTo(LIVING);
           }}
           onContact={onContact}
+          onStop={(stop) => walk.goTo(stop, 0, { leap: true })}
         />
         <LivingStop {...walk.stop('living')} asked={asked} onOpenList={onOpenList} />
         {ROOMS.map((r) => (

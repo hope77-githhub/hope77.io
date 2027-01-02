@@ -2,9 +2,11 @@ import React from 'react';
 import { useLanguage } from '../../../context/LanguageContext';
 import { useTheme } from '../../../context/ThemeContext';
 import { warmBuild } from '../../world/buildFilms';
-import { DESK, ROOMS } from './tours';
+import { HOUSES, buttonOf, plateButton } from '../house/deskPlan';
+import { DESK, HALL, ROOMS } from './tours';
 import { show } from './showTexts';
 
+const [HERO, LIVING] = ['hero', 'living'].map(HALL.indexOf);
 /** What there is in the lounge: each opens there. */
 const KEPT = [
   { id: 'living', name: ['경력', 'Career'] },
@@ -12,19 +14,61 @@ const KEPT = [
   { id: 'bath', name: ['소개', 'About'] }
 ];
 
-/** Every place there is. It grows with the list of projects: more of them stand in more columns, and a little smaller. */
+/** What both the plan and the list do with the hand: the house one points at comes up, and what it needs is fetched. */
+const pointer = (onPoint) => (id, fetch) => ({
+  onPointerEnter: () => (onPoint(id), fetch?.()),
+  onPointerLeave: () => onPoint(null),
+  onFocus: () => (onPoint(id), fetch?.()),
+  onBlur: () => onPoint(null)
+});
+
+/**
+ * The names on the wooden plan: a button over every house on it, and one over each plate at its foot. Where they lie is worked out
+ * with the plan itself (house/deskPlan.js).
+ */
+function Plan({ onEnter, onGarage, onKept, onContact, onStop, onPoint, warm }) {
+  const { lang, t } = useLanguage();
+  const { theme } = useTheme();
+  const pointing = pointer(onPoint);
+  const others = {
+    window: { name: ['#77 개러지', 'Garage #77'], go: onGarage, fetch: () => warmBuild(theme) },
+    hero: { name: ['메인', 'Main'], go: () => onStop(HERO) },
+    living: { name: ['라운지', 'Lounge'], go: () => onStop(LIVING) }
+  };
+  const rooms = Object.fromEntries(ROOMS.map((r) => [r.key, { name: show(r.project).label, go: () => onEnter(r), fetch: () => warm(r) }]));
+  const plates = [...KEPT.map((k) => ({ ...k, go: () => onKept(k.id), house: 'living' })), { id: 'contact', name: ['연락', 'Contact'], go: onContact }];
+  return (
+    <nav className={`ld-wood is-${lang}`} aria-labelledby="ld-desk-title">
+      <ul>
+        {HOUSES.map((h) => {
+          const { name, go, fetch } = rooms[h.id] || others[h.id];
+          return (
+            <li key={h.id} className={`is-${h.side}`} style={buttonOf(h)}>
+              <button type="button" {...pointing(h.id, fetch)} onClick={go}>
+                <span>{t(...name)}</span>
+              </button>
+            </li>
+          );
+        })}
+        {plates.map((p, i) => (
+          <li key={p.id} className="is-plate" style={plateButton(i)}>
+            <button type="button" {...pointing(p.house || null)} onClick={p.go}>
+              <span>{t(...p.name)}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+/** The same places as a list. */
 function Directory({ onEnter, onGarage, onKept, onContact, onPoint, warm }) {
   const { t } = useLanguage();
   const { theme } = useTheme();
-  const pointing = (id, fetch) => ({
-    onPointerEnter: () => (onPoint(id), fetch?.()),
-    onPointerLeave: () => onPoint(null),
-    onFocus: () => (onPoint(id), fetch?.()),
-    onBlur: () => onPoint(null)
-  });
-  const rows = Math.max(4, Math.ceil((ROOMS.length + 1) / 3));
+  const pointing = pointer(onPoint);
   return (
-    <nav className="ld-list" aria-labelledby="ld-list-title" style={{ '--ld-rows': rows }}>
+    <nav className="ld-list" aria-labelledby="ld-list-title">
       <h3 id="ld-list-title">{t('어디로 안내해 드릴까요?', 'Where would you like to go?')}</h3>
       <div>
         <ul className="ld-list-rooms">
@@ -64,23 +108,22 @@ function Directory({ onEnter, onGarage, onKept, onContact, onPoint, warm }) {
 }
 
 /**
- * At the desk in the hall. The board on it lists everything the site has, and whoever presses a name is taken there along the
- * walks of the building. In a window that is upright or low the board would be too small to read: then the list
- * lies at the foot of the window.
+ * At the desk in the hall. On it lies the whole building as a wooden plan, and whoever presses a house is taken there along the
+ * walks of the building. In a window too low for its names to be read, or if the building did not open, a list lies at the foot
+ * of the window instead.
  */
 export default function DeskStop({ here, onFocus, style, surface, onBoard, ...places }) {
   const { t } = useLanguage();
   return (
-    <section className={`ld-stop ld-stop--desk${here ? ' is-here' : ''}${onBoard ? ' is-on-board' : ''}`} style={style} onFocus={onFocus} aria-labelledby="ld-desk-title">
+    <section className={`ld-stop ld-stop--desk${here ? ' is-here' : ''}`} style={style} onFocus={onFocus} aria-labelledby="ld-desk-title">
       <div className="ld-words">
         <h2 className="ld-title" id="ld-desk-title">
           {t('안내 데스크', 'Information desk')}
         </h2>
-        <p className="ld-text">{t('이름을 누르면 그 방까지 바로 갑니다. 계속 스크롤하면 걸어서 한 바퀴 돌아봅니다.', 'Press a name to go straight to its room, or keep scrolling to walk all the way round.')}</p>
       </div>
       {onBoard ? (
-        <div className="ld-surf ld-board" ref={surface('directory', { stop: DESK })}>
-          <Directory {...places} />
+        <div className="ld-surf ld-on-wood" ref={surface('directory', { stop: DESK })}>
+          <Plan {...places} />
         </div>
       ) : (
         <div className="ld-sheet">

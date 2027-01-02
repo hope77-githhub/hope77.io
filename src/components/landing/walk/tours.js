@@ -13,12 +13,12 @@ const STEP = 0.36;
 /**
  * How walking and scrolling belong together. The page never moves on by more than so many screens a second however hard
  * the wheel is turned (`PACE`: a gentle hand, and a quick one; see stride.js), and a way is as many screens long as makes
- * that a walk: `BRISK` metres a second, and on a long way through the park up to `LONG_WAY` more. So one notch of a wheel is
- * about a metre, a slow hand strolls, and a fast one walks faster but never runs.
+ * that a walk: `BRISK` half metres a screen, and on a long way through the park up to `LONG_WAY` more. So one notch of a wheel is
+ * a good metre, a slow hand walks, and a fast one is from one room at the next in about three seconds.
  */
-export const PACE = [0.4, 0.62];
-const BRISK = 3.1;
-const LONG_WAY = 1.7;
+export const PACE = [0.5, 0.9];
+const BRISK = 4.2;
+const LONG_WAY = 2.3;
 const walkOf = (metres) => BRISK + LONG_WAY * Math.min(1, Math.max(0, (metres - 15) / 30));
 /** A way of so many metres, on foot. */
 const walk = (metres) => ({ go: (metres / walkOf(metres)) * 0.5, metres });
@@ -101,8 +101,8 @@ const first = BAYS[TURN];
  * to the grass before the sea, back along the galleries on the left, and into the villa again.
  */
 export const HALL = tour('hall', [
-  { id: 'hero', kind: 'hero', stay: 0.12, go: 2.2 },
-  { id: 'desk', kind: 'desk', stay: 0.24, ...walk(8.7) },
+  { id: 'hero', kind: 'hero', stay: 0.12, go: 1.6 },
+  { id: 'desk', kind: 'desk', stay: 0.24, ...walk(6.5) },
   { id: 'living', kind: 'living', stay: 0.2, ...walk(BAYS[0].axis + Math.abs(BAYS[0].z) + 13) },
   ...doors.slice(0, TURN),
   { id: 'window', kind: 'window', stay: 0.24, ...walk(END.x + 14) },
