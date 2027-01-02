@@ -9,6 +9,7 @@ dist/
 backup-*/
 *.jpg
 !public/garage/*.jpg
+!public/share.jpg
 *.doc
 *.docx
 

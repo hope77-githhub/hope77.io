@@ -54,6 +54,8 @@ python album.py places ../../src/assets/house/places            # 사진을 웹�
 | `museum.py` | 저택, 유리 복도, 전시실, 끝 홀. 치수는 맨 위에 모여 있고 `plan.js`와 같습니다 |
 | `props.py` | 방마다 놓이는 물건과 전등, 안내 데스크, 라운지 |
 | `park.py` | 나무, 조각, 호수, 테라스, 바닷가 |
+| `shapes.py`, `shapes.json` | 방에 놓이는 글자, 손글씨, 문양, 사람 모형의 윤곽 |
+| `cardump.js`, `car.py`, `car.json.gz` | F125 방에 세운 자동차. 차고의 자동차(`garageCar.js`)에서 모양과 색만 가져와 면을 줄인 것입니다 |
 | `textures.py`, `mats.py` | 재질 그림과 색 |
 | `photos.py` | 실제 표면을 찍은 사진으로 만든 재질 그림 |
 | `leaves.py` | 스캔한 잎을 한 장씩 얹어 만든 나뭇가지 그림과 잎마다의 기울기 |
@@ -63,7 +65,7 @@ python album.py places ../../src/assets/house/places            # 사진을 웹�
 | `bake.py`, `denoise.py` | 빛 계산과 정리 |
 | `export.py` | 브라우저가 읽는 파일로 저장 |
 | `wood.py` | 멀리 보이는 나무를 그림 두 장으로 저장 |
-| `cull.py`, `hidden.json` | 빛이 전혀 닿지 않는 면(바닥에 붙은 가구 밑 등)을 찾아 빼는 목록. 첫 빛 계산 뒤에 한 번만 돌립니다 |
+| `cull.py`, `hidden.json` | 빛이 전혀 닿지 않는 면(바닥에 붙은 가구 밑 등)을 찾아 빼는 목록. 첫 빛 계산 뒤에 한 번만 돌립니다. 방 하나만 새로 꾸몄다면 `python cull.py room.voice`처럼 그 방만 적습니다 |
 | `film.py`, `filmway.py` | 입장 영상. 카메라가 지나는 자리는 `filmway.py`에 있습니다 |
 | `places.py`, `album.py` | 장소별 실사 사진과 웹용 저장 |
 | `join.py` | 영상의 장면을 잇고 mp4로 저장 |

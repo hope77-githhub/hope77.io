@@ -345,10 +345,6 @@ figcaption {
 /* --------------------------------------------------------------------------
    Top bar
    -------------------------------------------------------------------------- */
-.ui-short {
-    display: none;
-}
-
 .ui-topbar {
     position: sticky;
     top: 0;
@@ -552,6 +548,7 @@ figcaption {
 .ls-head .ls-links { margin-top: 16px; }
 
 .ls-part {
+    scroll-margin-top: calc(var(--ui-topbar-h) + 8px);
     display: grid;
     grid-template-columns: var(--ui-rail) minmax(0, 1fr);
     gap: 0 48px;
@@ -654,35 +651,10 @@ figcaption {
     padding: 8px 0 36px;
 }
 
-/* its story: the step, and a sentence for it */
-.pv-story {
-    display: grid;
-    gap: 12px;
-    margin: 0;
-}
-
-.pv-story > div {
-    display: grid;
-    gap: 2px 24px;
-}
-
-/* one column of names for the story and the facts under it */
 @media (min-width: 761px) {
-    .pv-story > div,
     .pv .ui-facts { grid-template-columns: 8.5rem minmax(0, 1fr); }
 }
 
-.pv-story dt {
-    font-weight: 600;
-    line-height: 1.55;
-    color: var(--c);
-}
-
-@media (max-width: 760px) {
-    .pv-story { gap: 16px; }
-}
-
-.pv-story dd,
 .pv-spot {
     margin: 0;
     line-height: 1.55;
@@ -1046,8 +1018,7 @@ figcaption {
     .ui-topbar-inner { grid-template-columns: auto 1fr auto; }
     .ui-topbar-nav { justify-self: center; }
     .ui-brand { padding: 0; }
-    .ui-brand-name, .ui-long { display: none; } /* the bar has no room for them */
-    .ui-short { display: inline; }
+    .ui-brand-name { display: none; } /* the bar has no room for them */
 }
 
 /* a phone on its side */
@@ -1056,9 +1027,11 @@ figcaption {
 }
 
 @media (max-width: 480px) {
-    .ui-topbar-inner { gap: 6px; }
+    header.ui-topbar .ui-topbar-inner { gap: 6px; padding-inline: 12px; }
     .ui-topbar-right { gap: 4px; }
-    .ui-topbar-nav .ui-seg-btn { padding: 0 11px; }
+    /* the four names share what the bar has left for them */
+    .ui-topbar-nav .ui-seg-btn { padding: 0 clamp(3px, (100vw - 290px) / 8, 11px); }
+    :lang(en) .ui-topbar-nav .ui-seg-btn { padding: 0 clamp(3px, (100vw - 346px) / 8, 11px); font-size: clamp(13px, 3.6vw, 15px); }
     .ui-topbar .ui-seg--pair .ui-seg-btn { min-width: 32px; padding: 0 4px; }
 }
 

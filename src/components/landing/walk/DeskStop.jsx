@@ -4,7 +4,7 @@ import { useTheme } from '../../../context/ThemeContext';
 import { warmBuild } from '../../world/buildFilms';
 import { HOUSES, buttonOf, plateButton } from '../house/deskPlan';
 import { DESK, HALL, ROOMS } from './tours';
-import { show } from './showTexts';
+import { CHOSEN, show } from './showTexts';
 
 const [HERO, LIVING] = ['hero', 'living'].map(HALL.indexOf);
 /** What there is in the lounge: each opens there. */
@@ -35,17 +35,20 @@ function Plan({ onEnter, onGarage, onKept, onContact, onStop, onPoint, warm }) {
     hero: { name: ['메인', 'Main'], go: () => onStop(HERO) },
     living: { name: ['라운지', 'Lounge'], go: () => onStop(LIVING) }
   };
-  const rooms = Object.fromEntries(ROOMS.map((r) => [r.key, { name: show(r.project).label, go: () => onEnter(r), fetch: () => warm(r) }]));
+  const rooms = Object.fromEntries(ROOMS.map((r, i) => [r.key, { name: show(r.project).label, kind: show(r.project).kind, chosen: i < CHOSEN, go: () => onEnter(r), fetch: () => warm(r) }]));
   const plates = [...KEPT.map((k) => ({ ...k, go: () => onKept(k.id), house: 'living' })), { id: 'contact', name: ['연락', 'Contact'], go: onContact }];
   return (
     <nav className={`ld-wood is-${lang}`} aria-labelledby="ld-desk-title">
       <ul>
         {HOUSES.map((h) => {
-          const { name, go, fetch } = rooms[h.id] || others[h.id];
+          const { name, kind, chosen, go, fetch } = rooms[h.id] || others[h.id];
           return (
-            <li key={h.id} className={`is-${h.side}`} style={buttonOf(h)}>
+            <li key={h.id} className={`is-${h.side}${chosen ? ' is-chosen' : ''}`} style={buttonOf(h)}>
               <button type="button" {...pointing(h.id, fetch)} onClick={go}>
-                <span>{t(...name)}</span>
+                <span>
+                  {t(...name)}
+                  {kind && <small>{t(...kind)}</small>}
+                </span>
               </button>
             </li>
           );
@@ -72,12 +75,15 @@ function Directory({ onEnter, onGarage, onKept, onContact, onPoint, warm }) {
       <h3 id="ld-list-title">{t('어디로 안내해 드릴까요?', 'Where would you like to go?')}</h3>
       <div>
         <ul className="ld-list-rooms">
-          {ROOMS.map((r) => {
+          {ROOMS.map((r, i) => {
             const p = show(r.project);
             return (
-              <li key={r.key}>
+              <li key={r.key} className={i < CHOSEN ? 'is-chosen' : ''}>
                 <button type="button" style={{ '--ld-door': p.colour }} {...pointing(r.key, () => warm(r))} onClick={() => onEnter(r)}>
-                  <span>{t(...p.label)}</span>
+                  <span>
+                    {t(...p.label)}
+                    {p.kind && <small>{t(...p.kind)}</small>}
+                  </span>
                 </button>
               </li>
             );

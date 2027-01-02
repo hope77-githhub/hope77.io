@@ -71,8 +71,8 @@ const beforeLounge = (shape) =>
 const MAIN = {
   voice: { on: 'voice', at: [0.1, 1.13, 4.42], width: 0.88, share: 0.375, tall: 0.757, foot: 0.585, label: 1.42 },
   checks: { on: 'board', at: [0, 1.56, 4.95], width: 1.02, share: 0.245, tall: 0.5, foot: 0.67, label: 2.4 },
-  telemetry: { on: 'low', at: [-0.06, 1.485, 4.7], width: 1.38, share: 0.45, tall: 0.94, foot: 0.65, label: 2.05 },
-  dressing: { on: 'board', at: [0, 1.56, 4.95], width: 1.02, share: 0.245, tall: 0.5, foot: 0.67, label: 2.4 },
+  telemetry: { on: 'low', at: [-0.06, 1.485, 4.7], width: 1.38, share: 0.45, tall: 0.94, foot: 0.65, label: 1.74, beside: 0.59 },
+  dressing: { on: 'board', at: [0, 1.56, 4.95], width: 1.02, share: 0.245, tall: 0.5, foot: 0.67, label: 2.16 },
   pitch: { on: 'board', at: [0, 1.56, 4.95], width: 1.02, share: 0.245, tall: 0.5, foot: 0.67, label: 2.4 },
   office: { on: 'laptop', at: [0, 0.875, 4.45], width: 0.332, share: 0.3406, tall: 0.72, foot: 0.6, pitch: -14, label: 1.02 },
   planets: { on: 'laptop', at: [0.62, 1.38, 4.833], width: 0.92, share: 0.37, tall: 0.8, foot: 0.6, label: 2.36 },
@@ -301,7 +301,7 @@ export const KEPT = Object.fromEntries(Object.entries({ career: [7.7, 1.42, 0], 
 /** The things in a room that have a label. */
 export const SPOTS = BAYS.map((b) => {
   const m = MAIN[b.part];
-  return { main: inRoom(b, [m.at[0], m.label, m.at[2]]), then: inRoom(b, [-HALF, THEN.y + 0.64, THEN.d]), wall: inRoom(b, [HALF, 2.16, BOARD.d]) };
+  return { main: inRoom(b, [m.at[0] + (m.beside || 0), m.label, m.at[2]]), then: inRoom(b, [-HALF, THEN.y + 0.64, THEN.d]), wall: inRoom(b, [HALF, 2.16, BOARD.d]) };
 });
 
 /** In which part of the building a place is. */

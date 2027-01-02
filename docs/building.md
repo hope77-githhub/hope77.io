@@ -32,7 +32,8 @@ export const PROJECT_ORDER = [
 
 | 바꾸고 싶은 것 | 파일 | 적지 않으면 |
 | --- | --- | --- |
-| 방의 색, 짧은 이름, 화면 이름 | `src/components/landing/walk/showTexts.js`의 `ROOM` | 준비된 여섯 색을 차례로 쓰고, 이름은 프로젝트 파일의 `tabLabelKo`를 씁니다 |
+| 방의 색, 짧은 이름, 화면 이름, 안내 데스크에 붙는 한두 마디(`kind`) | `src/components/landing/walk/showTexts.js`의 `ROOM` | 준비된 여섯 색을 차례로 쓰고, 이름은 프로젝트 파일의 `tabLabelKo`를 씁니다 |
+| 안내 데스크에서 돋보이는 대표작 수 | 같은 파일의 `CHOSEN` | 순서가 앞선 세 개 |
 | 전용 가구가 있는 방 | `render-src/house/props.py`, `house/plan.js`의 `FURNISHED` | 기본 전시 방을 씁니다 |
 | 목록과 상세 페이지의 색, 대표 수치 | `src/data/projects.js`의 `COLORS`, `CARD_EXTRAS` | 기본 색을 쓰고 수치는 비웁니다 |
 

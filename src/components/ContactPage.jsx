@@ -9,7 +9,7 @@ import usePageEnter from './usePageEnter';
  * Getting in touch: a mail can be written straight away. Whoever has something to say about one project opens the
  * list of them, and the mail is started with the one they press. Then the way to the career.
  */
-export default function ContactPage({ onOpenList }) {
+export default function ContactPage({ onOpenCareer }) {
   const { t } = useLanguage();
   const enter = usePageEnter();
   const [choosing, setChoosing] = useState(false); // the list of projects is open
@@ -55,7 +55,7 @@ export default function ContactPage({ onOpenList }) {
     <section className="ld ld-lead" aria-labelledby="ld-lead-title">
       <div className={`ld-wrap${enter}`}>
         <h1 className="ld-h2" id="ld-lead-title">
-          {t('77번을 투입하세요', 'Bring on number 77')}
+          {t('편하게 연락 주세요', 'Get in touch')}
         </h1>
 
         <div className="ld-actions">
@@ -98,8 +98,8 @@ export default function ContactPage({ onOpenList }) {
         </div>
 
         <div className="ld-lead-foot">
-          <span>&copy; 2026 {t('장자훈', 'Jahoon Jang')} (HOPE77)</span>
-          <button type="button" className="ld-link" onClick={onOpenList}>
+          <span>&copy; {new Date().getFullYear()} {t('장자훈', 'Jahoon Jang')} (HOPE77)</span>
+          <button type="button" className="ld-link" onClick={onOpenCareer}>
             {t('경력과 자격 보기', 'See the career and certifications')}
           </button>
         </div>

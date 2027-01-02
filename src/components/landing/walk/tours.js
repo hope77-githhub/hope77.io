@@ -2,11 +2,11 @@
 // it and every room is a tour: places the visitor rests at, in order, with a way from one to the next (see
 // house/houseEngine.js). The scrolling is the one control of all of them; from the desk in the hall one can also be taken
 // straight to any place. `stay` is the scrolling spent at a place and `go` that on the way to the next, in screens; `metres` is how long that way is.
-import { PROJECT_ORDER } from '../../../data/projects';
+import { PROJECT_ORDER, projectCard } from '../../../data/projects';
 import { BEFORE } from '../../../data/versions';
 import { BAYS, END, SHORE, TURN } from '../house/plan';
 
-/** How many steps a place has that tells something, and how much scrolling one step takes. */
+/** How many steps a place has that tells something, if it does not say so itself, and how much scrolling one step takes. */
 const STEPS = 3;
 const STEP = 0.36;
 
@@ -29,7 +29,7 @@ const IN_REACH = 3.6;
 const FIRST = import.meta.glob('../../../assets/house/first/*.webp', { query: '?url', import: 'default', eager: true });
 
 function tour(key, places) {
-  const stops = places.map((s) => (s.steps ? { ...s, turns: STEPS, stay: STEPS * STEP } : { ...s, turns: 1 }));
+  const stops = places.map((s) => (s.steps ? { ...s, turns: s.steps === true ? STEPS : s.steps, stay: (s.steps === true ? STEPS : s.steps) * STEP } : { ...s, turns: 1 }));
   const last = stops.length - 1;
   return {
     key,
@@ -114,14 +114,15 @@ export const HALL = tour('hall', [
 ]);
 export const DESK = HALL.indexOf('desk');
 
-/** In at the door, the whole room, how the project looked before (if it was made over), the thing in it that works, and the board on the wall with how it was made. */
+/** In at the door, the whole room, how the project looked before (if it was made over), the thing in it that works, and the board on the wall with what came of it: what was measured, and pictures of it if there are any. */
+const hasShots = (project) => projectCard(project).study.sections.some((s) => s.screenshots?.length);
 export const ROOMS = PROJECT_ORDER.map((project, i) => ({
   ...tour(`r${i}`, [
     { id: 'door', kind: 'door', stay: 0.04, go: 0.95 },
     { id: 'whole', kind: 'whole', stay: 0.3, go: 0.8 },
     ...(BEFORE[project] ? [{ id: 'then', kind: 'wall', steps: true, go: 0.9 }] : []),
     { id: 'main', kind: 'main', steps: true, go: 0.85 },
-    { id: 'wall', kind: 'wall', steps: true, go: 0 }
+    { id: 'wall', kind: 'wall', steps: hasShots(project) ? 2 : 1, go: 0 }
   ]),
   project,
   /** The walk's stop in front of it. */

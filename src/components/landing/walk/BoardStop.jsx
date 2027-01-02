@@ -3,6 +3,7 @@ import { useLanguage } from '../../../context/LanguageContext';
 import { BOARD, BOOSTS, BOOST_ORDER, CHECKS, HEADER, IDS, SETS, checkRecord, linkerOf, shotOf } from './tactics';
 import { createDirector, goneOver } from './boardActs';
 import magnets from '../../../assets/images/landing/magnets.webp';
+import BoostCard from './BoostCard';
 import Shows from './Shows';
 
 /** What each project plays on its board (see boardActs). */
@@ -322,6 +323,11 @@ export default function BoardStop({ project, surface, stop, still, near, turn, a
           {t('화살표 키로 옮기고, Enter 키로 다음 자석으로 갑니다.', 'Move it with the arrow keys; Enter goes to the next magnet.')}
         </p>
       </div>
+      {own === 'boost' && (
+        <div className="ld-surf" ref={surface('card', { stop, seen: 1 })}>
+          <BoostCard on={near && ahead} past={!ahead} still={still} />
+        </div>
+      )}
     </Shows>
   );
 }

@@ -128,7 +128,7 @@ const dataQualityGuard = {
           labelKo: '6개 영역의 매치 데이터 검사',
           labelEn: 'Checks applied to FC Online match data',
           noteKo: '세부 내용은 기술 상세 "검사 규칙"',
-          noteEn: 'See "Quality Rules" in the deep dive below'
+          noteEn: 'Listed under "Quality Rules"'
         }
       ],
       pointsKo: [

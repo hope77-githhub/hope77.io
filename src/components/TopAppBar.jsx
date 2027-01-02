@@ -6,7 +6,8 @@ import avatar from '../assets/images/profile/jahoon-jang-avatar.jpeg';
 
 const PAGES = [
   { key: 'home', ko: '메인', en: 'Main' },
-  { key: 'list', ko: '프로젝트 목록', en: 'Project list', short: ['목록', 'List'] },
+  { key: 'list', ko: '프로젝트', en: 'Projects' },
+  { key: 'career', ko: '경력', en: 'Career' },
   { key: 'contact', ko: '연락', en: 'Contact' }
 ];
 
@@ -41,14 +42,7 @@ export default function TopAppBar({ currentPage = 'home', onNavigate, variant = 
               aria-current={currentPage === page.key ? 'page' : undefined}
               onClick={() => onNavigate(page.key)}
             >
-              {page.short ? (
-                <>
-                  <span className="ui-long">{t(page.ko, page.en)}</span>
-                  <span className="ui-short">{t(...page.short)}</span>
-                </>
-              ) : (
-                t(page.ko, page.en)
-              )}
+              {t(page.ko, page.en)}
             </button>
           ))}
         </Seg>

@@ -1296,10 +1296,13 @@ button.ld-plan path.is-on {
     color: #aab4c7;
 }
 
+/* as many rows as the screen has room for */
 .ld-packets {
     display: grid;
-    grid-auto-rows: 1fr;
+    grid-template-rows: repeat(auto-fit, minmax(calc(var(--s-text) * 1.25), 1fr));
+    grid-auto-rows: 0;
     min-height: 0;
+    overflow: hidden;
 }
 
 .ld-packets .ld-packet {
@@ -1387,6 +1390,244 @@ button.ld-plan path.is-on {
 @keyframes ld-wave {
     to {
         transform: scaleY(1);
+    }
+}
+
+/* what is only for looking at from the door goes dark when he stands before something else, or it would show through the words there */
+.ld-scr--team > *,
+.ld-card > * {
+    transition: opacity 200ms ease;
+}
+
+:is(.ld-scr--team, .ld-card).is-past > * {
+    opacity: 0 !important;
+}
+
+/* the radio, large on the wall: who is spoken to, how soon, his engineer's voice, and the words */
+.ld-scr--team {
+    --team: var(--ld-yellow);
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 5cqh;
+    padding: 6cqh 5cqw 7cqh;
+}
+
+.ld-scr--team.is-now {
+    --team: #ff5a4a;
+}
+
+.ld-team-head {
+    display: flex;
+    align-items: center;
+    gap: 3cqw;
+    font-size: 6.4cqw;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+}
+
+.ld-team-head b {
+    padding: 0.16em 0.3em;
+    border-radius: 0.16em;
+    background: var(--ld-yellow);
+    color: #0a1230;
+    font-weight: 800;
+    font-style: italic;
+}
+
+.ld-team-head i {
+    margin-left: auto;
+    padding: 0.32em 0.5em;
+    border-radius: 0.2em;
+    background: var(--team);
+    color: #10131c;
+    font-size: 5cqw;
+    font-style: normal;
+}
+
+.ld-team-voice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 0;
+}
+
+.ld-team-voice i {
+    width: 1.5cqw;
+    height: 100%;
+    border-radius: 1cqw;
+    background: var(--team);
+    transform: scaleY(0.08);
+    animation: ld-team-voice var(--takes) ease-in-out 14 alternate;
+}
+
+@keyframes ld-team-voice {
+    to {
+        transform: scaleY(var(--high));
+    }
+}
+
+.ld-team-says {
+    display: grid;
+    align-items: end;
+    min-height: 2.5em;
+    font-size: 7.4cqw;
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.035em;
+    color: #fff;
+    text-wrap: balance;
+    word-break: keep-all;
+    animation: ld-radio-in 220ms var(--ld-ease-out);
+}
+
+/* the large card in BoostLab's room */
+.ld-card {
+    position: absolute;
+    inset: 0;
+    padding: 5cqw 6cqw;
+    background: linear-gradient(168deg, #14543f, #0c2e24 62%);
+    color: #eafff8;
+    line-height: 1;
+}
+
+.ld-card p {
+    position: absolute;
+    margin: 0;
+    white-space: nowrap;
+}
+
+.ld-card-top {
+    left: 7cqw;
+    top: 4.5cqh;
+    display: grid;
+    gap: 2.4cqh;
+    justify-items: start;
+}
+
+.ld-card-top b {
+    font-size: 36cqw;
+    font-weight: 800;
+    letter-spacing: -0.05em;
+    font-variant-numeric: tabular-nums;
+}
+
+.ld-card-top span {
+    padding: 0.35em 0.55em;
+    border-radius: 0.3em;
+    background: #86e6cf;
+    color: #0c2e24;
+    font-size: 8.4cqw;
+    font-weight: 700;
+}
+
+.ld-card-man {
+    position: absolute;
+    right: 5cqw;
+    top: 37cqh;
+    width: 58cqw;
+    fill: #86e6cf;
+}
+
+.ld-card-up {
+    left: 7cqw;
+    top: 43cqh;
+    display: grid;
+    gap: 2cqh;
+    justify-items: start;
+    color: #4ff09a;
+}
+
+.ld-card-up i {
+    width: 17cqw;
+    height: 15cqw;
+    background: currentColor;
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.ld-card-up b {
+    font-size: 21cqw;
+    font-weight: 800;
+    letter-spacing: -0.06em;
+}
+
+.ld-card-odds {
+    left: 7cqw;
+    right: 7cqw;
+    bottom: 14cqh;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 7.6cqw;
+    font-weight: 600;
+}
+
+.ld-card-odds b {
+    font-size: 14cqw;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+}
+
+.ld-card-bar {
+    position: absolute;
+    left: 7cqw;
+    right: 7cqw;
+    bottom: 6cqh;
+    height: 5cqh;
+    border-radius: 1cqh;
+    background: rgba(255, 255, 255, 0.16);
+    overflow: hidden;
+}
+
+.ld-card-bar i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: #4ff09a;
+    transform: scaleX(var(--odds));
+    transform-origin: 0 50%;
+    transition: transform 620ms var(--ld-ease-out);
+}
+
+.ld-card-hit {
+    right: 7cqw;
+    top: 58cqh;
+    padding: 0.24em 0.4em;
+    border: 0.12em solid #ffe27a;
+    border-radius: 0.24em;
+    background: rgba(12, 46, 36, 0.86);
+    color: #ffe27a;
+    font-size: 17cqw;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    transform: rotate(-9deg) scale(1.5);
+    opacity: 0;
+    transition: transform 240ms var(--ld-ease-out), opacity 120ms ease;
+}
+
+.ld-card.is-at-2 .ld-card-hit {
+    opacity: 1;
+    transform: rotate(-9deg);
+}
+
+/* before anything is predicted there is only what he is worth */
+.ld-card.is-at-0 :is(.ld-card-up, .ld-card-odds) {
+    opacity: 0;
+}
+
+.ld-card.is-at-0 .ld-card-bar i {
+    transform: scaleX(0);
+}
+
+.ld-card:not(.is-at-0) :is(.ld-card-top b, .ld-card-up b) {
+    animation: ld-card-up 320ms var(--ld-ease-out);
+}
+
+@keyframes ld-card-up {
+    from {
+        opacity: 0;
+        transform: translateY(0.45em);
     }
 }
 
@@ -2431,9 +2672,14 @@ button.ld-plan path.is-on {
     word-break: keep-all;
 }
 
-/* upright, the writing takes only a part of the board: at night it needs no ground of its own */
+/* upright, the writing takes only a part of the board, and its ground ends softly on it. By night the board is lit more brightly than by day */
+.is-tall .ld-wall {
+    --w-ground: rgba(8, 11, 18, 0.34);
+    background: linear-gradient(90deg, transparent, var(--w-ground) 7%, var(--w-ground) 93%, transparent);
+}
+
 [data-theme='dark'] .is-tall .ld-wall {
-    background: none;
+    --w-ground: rgba(8, 11, 18, 0.5);
 }
 
 .ld-wall :is(h3, p, ol, dl, dd, figure) {
@@ -2472,113 +2718,12 @@ button.ld-plan path.is-on {
     outline-offset: 2px;
 }
 
-/* the turns it took, along a line */
-.ld-path {
-    flex: 1;
-    min-height: 0;
-}
-
-.ld-path li {
-    position: relative;
-    padding: 0 0 4.4cqh 3.6cqw;
-}
-
-.ld-path li::before {
-    content: '';
-    position: absolute;
-    left: 0.62cqw;
-    top: 0.72em;
-    bottom: -0.72em;
-    width: 1px;
-    background: var(--w-line);
-}
-
-.ld-path li:last-child::before {
-    display: none;
-}
-
-.ld-path li::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: calc(var(--s-text) * 0.7 - 0.62cqw);
-    width: 1.3cqw;
-    height: 1.3cqw;
-    border-radius: 50%;
-    background: #c3ccdb;
-}
-
-.ld-path .is-open::after {
-    background: var(--ld-yellow);
-}
-
-.ld-path button {
-    display: block;
-    width: 100%;
-    padding: 0;
-    font-size: var(--s-text);
-    font-weight: 700;
-    line-height: 1.4;
-    letter-spacing: -0.015em;
-    text-align: left;
-    color: var(--w-soft);
-    transition: color 160ms ease;
-}
-
-.ld-path .is-open button {
-    color: #fff;
-}
-
-.ld-path p {
-    display: none;
-    padding-top: 0.8cqh;
-    font-size: var(--s-small);
-    line-height: 1.6;
-    color: var(--w-soft);
-    text-wrap: pretty;
-}
-
-.ld-path .is-open p {
-    display: block;
-}
-
-.ld-path strong {
-    font-weight: 700;
-    color: #fff;
-}
-
-/* what the work goes through, one after the other */
-.ld-flow {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1.6cqh 0;
-}
-
-.ld-flow li {
-    display: flex;
-    align-items: center;
-    font-size: var(--s-small);
-    font-weight: 600;
-    line-height: 1.35;
-    color: #fff;
-}
-
-.ld-flow li:not(:last-child)::after {
-    content: '';
-    width: 2.4cqw;
-    height: 1px;
-    margin: 0 1cqw;
-    background: rgba(255, 255, 255, 0.6);
-}
-
-.ld-does,
 .ld-counts {
     display: flex;
     flex: 1;
     flex-direction: column;
 }
 
-.ld-does > div,
 .ld-counts > div {
     display: grid;
     flex: 1;
@@ -2588,7 +2733,6 @@ button.ld-plan path.is-on {
     border-top: 1px solid var(--w-line);
 }
 
-.ld-does dt,
 .ld-counts b {
     font-size: var(--s-text);
     font-weight: 700;
@@ -2597,7 +2741,6 @@ button.ld-plan path.is-on {
     color: #fff;
 }
 
-.ld-does dd,
 .ld-counts :is(dt, span) {
     font-size: var(--s-small);
     line-height: 1.5;
@@ -2614,7 +2757,7 @@ button.ld-plan path.is-on {
 }
 
 /* a picture pinned to it */
-.ld-photo {
+.ld-pinned {
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -2622,20 +2765,20 @@ button.ld-plan path.is-on {
     min-height: 0;
 }
 
-.ld-photo button {
+.ld-pinned button {
     flex: 1;
     min-height: 0;
     padding: 0;
 }
 
-.ld-photo img {
+.ld-pinned img {
     display: block;
     width: 100%;
     height: 100%;
     object-fit: contain;
 }
 
-.ld-photo figcaption {
+.ld-pinned figcaption {
     font-size: var(--s-text);
     font-weight: 700;
     line-height: 1.35;
@@ -2667,16 +2810,7 @@ button.ld-plan path.is-on {
     cursor: default;
 }
 
-/* with the lines all in sight there is nothing to page through */
-.ld-face--path .ld-pager {
-    display: none;
-}
-
 @media (hover: hover) and (pointer: fine) {
-    .ld-path button:hover {
-        color: #fff;
-    }
-
     .ld-pager button:not(:disabled):hover {
         background: rgba(255, 255, 255, 0.24);
     }
@@ -2684,50 +2818,8 @@ button.ld-plan path.is-on {
 
 /* a small board has room for one turn at a time */
 @container (max-width: 560px) {
-    .ld-path li {
-        display: none;
-        padding: 0;
-    }
-
-    .ld-path li::before,
-    .ld-path li::after {
-        display: none;
-    }
-
-    .ld-path .is-at {
-        display: grid;
-        align-content: center;
-        gap: 6px;
-        height: 100%;
-    }
-
-    .ld-path .is-at p {
-        display: block;
-    }
-
-    .ld-path .is-at button {
-        font-size: 17px;
-        line-height: 1.35;
-        pointer-events: none;
-    }
-
-    .ld-path p {
-        padding: 0;
-        font-size: 14px;
-        line-height: 1.55;
-    }
-
-    .ld-face--path .ld-pager {
-        display: flex;
-    }
-
     .ld-pager button {
         min-height: 32px;
-    }
-
-    .ld-does > div {
-        grid-template-columns: 1fr;
-        align-content: center;
     }
 
     .ld-wall .ld-face {
@@ -2735,24 +2827,10 @@ button.ld-plan path.is-on {
         padding: 12px 16px;
     }
 
-    .ld-flow {
-        gap: 2px 0;
-    }
-}
-
-/* on the lowest windows the three things it does need the whole board; how it runs is on the project's page */
-@container (max-width: 380px) {
-    .is-low .ld-flow {
-        display: none;
-    }
 }
 
 /* on the smallest phones the English lines take the room of the third point */
 @container (max-width: 300px) {
-    .is-tall .ld-flow:lang(en) {
-        display: none;
-    }
-
     .is-tall .ld-counts :is(dt, span) {
         line-height: 1.35;
     }
@@ -2760,13 +2838,19 @@ button.ld-plan path.is-on {
 
 /* the narrowest of all keep the points and the figures, without what is said about them on the project's page */
 @container (max-width: 260px) {
-    .is-tall .ld-flow,
     .is-tall .ld-counts span {
         display: none;
     }
 
     .is-tall .ld-counts > div {
         grid-template-columns: minmax(0, 1fr) auto;
+    }
+}
+
+/* on a small phone a long list keeps its figures, and what is said of them stands on the project's page */
+@media (max-height: 760px) {
+    .is-tall .ld-counts:has(> div:nth-child(5)) span {
+        display: none;
     }
 }
 
@@ -2963,7 +3047,7 @@ button.ld-plan path.is-on {
 }
 
 /* the monitor beside the pair is cut by the window here: its first rows are on the upper one, and it stays a picture */
-.is-tall .ld-scr--order {
+.is-tall .ld-scr--order:not(.is-afar) {
     display: none;
 }
 
@@ -3329,6 +3413,9 @@ button.ld-plan path.is-on {
 
     .ld-radio,
     .ld-radio-wave i,
+    .ld-team-says,
+    .ld-team-voice i,
+    .ld-card :is(.ld-card-top b, .ld-card-up b),
     .ld-bytes-blocks span,
     .is-sure .ld-found p {
         animation: none;
@@ -3336,6 +3423,10 @@ button.ld-plan path.is-on {
 
     .ld-radio-wave i {
         transform: scaleY(0.6);
+    }
+
+    .ld-team-voice i {
+        transform: scaleY(var(--high));
     }
 
     .ld-btn,

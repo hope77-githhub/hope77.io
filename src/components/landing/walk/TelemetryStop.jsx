@@ -9,13 +9,13 @@ const PACE = 2.2;
 const MAP = { w: 620, h: 540, pad: 34 };
 const TRACE = { w: 1000, h: 132 };
 
-/** What is judged at which point of the lap, and what the engineer says to it. */
+/** What is judged at which point of the lap, and what the engineer says to it: at once where it is urgent (`now`), and otherwise on the next straight. */
 const CALLS = [
   { at: 0.005, caseKo: '앞차와의 간격', caseEn: 'Gap to the car ahead', ko: '앞차와 1.3초입니다. 지난 랩보다 0.2초 줄었습니다.', en: '1.3 seconds to the car ahead, down 0.2 on the last lap.' },
   { at: 0.24, caseKo: '이른 브레이크', caseEn: 'Early on the brakes', ko: '6번 코너, 브레이크가 지난 랩보다 일렀습니다.', en: 'Turn 6, you braked earlier than last lap.' },
-  { at: 0.5, caseKo: '옐로 플래그', caseEn: 'Yellow flag', ko: '섹터 3 옐로 플래그입니다. 추월하지 마세요.', en: 'Yellow flag in sector three. No overtaking.' },
+  { at: 0.5, now: true, caseKo: '옐로 플래그', caseEn: 'Yellow flag', ko: '섹터 3 옐로 플래그입니다. 추월하지 마세요.', en: 'Yellow flag in sector three. No overtaking.' },
   { at: 0.7, caseKo: '추월 기회', caseEn: 'A chance to pass', ko: '앞차와 1초 안입니다. 직선 끝에서 공격하세요.', en: 'Within a second. Attack at the end of the straight.' },
-  { at: 0.9, caseKo: '피트 인', caseEn: 'Time to pit', ko: '이번 랩 박스. 이번 랩 박스.', en: 'Box this lap. Box this lap.' }
+  { at: 0.9, now: true, caseKo: '피트 인', caseEn: 'Time to pit', ko: '이번 랩 박스. 이번 랩 박스.', en: 'Box this lap. Box this lap.' }
 ];
 const callAt = (f) => {
   let i = CALLS.length - 1;
@@ -75,18 +75,21 @@ const areaOf = (values, top, height) => `${traceOf(values, top, height, 1)}L${TR
 const THROTTLE_AREA = areaOf(LAP.throttle, 92, 16);
 const BRAKE_AREA = areaOf(LAP.brake, 114, 16);
 
+/** The engineer's voice on the large screen: how high each bar goes (a share), and how long it takes (ms). */
+const VOICE = Array.from({ length: 34 }, (_, i) => ({ '--high': (0.2 + 0.8 * Math.abs(Math.sin(i * 1.7) * Math.cos(i * 0.53 + 0.4))).toFixed(2), '--takes': `${300 + ((i * 97) % 240)}ms` }));
+
 /** The last packets of the game, a sixtieth of a second apart. */
 const PACKETS = 7;
 const PACKET_MS = 90;
 
 /**
- * The three monitors: a lap of Shanghai as the F125 Tool sees it. The upper one has the map and what the car
+ * The three monitors, and the radio on the wall: a lap of Shanghai as the F125 Tool sees it. The upper one has the map and what the car
  * is doing, and the upright one beside them the running order (an upright window is too narrow for it: there
  * its first rows are on the upper one). The lower one goes through the three steps: the values as the game
  * sends them, the graph with the situations judged on it, and what the engineer says on the radio. The car
  * drives by itself; rubbing along the graph (or the arrow keys on it) takes the lap back and forth.
  */
-export default function TelemetryStop({ surface, stop, near, still, turn, ...words }) {
+export default function TelemetryStop({ surface, stop, near, still, turn, ahead, ...words }) {
   const { t } = useLanguage();
   const rangeRef = useRef(null);
   const el = useRef({});
@@ -323,8 +326,30 @@ export default function TelemetryStop({ surface, stop, near, still, turn, ...wor
 
   const beside = (
     <div className="ld-surf" ref={surface('order', { stop })}>
-      <div className="ld-scr ld-scr--order">
+      <div className={`ld-scr ld-scr--order${ahead ? ' is-afar' : ''}`}>
         <RunningOrder {...order} />
+      </div>
+    </div>
+  );
+
+  // what is on the radio, large on the wall for whoever comes in
+  const { now, ko, en } = CALLS[call];
+  const radio = (
+    <div className="ld-surf" ref={surface('radio', { stop, seen: 1 })}>
+      <div className={`ld-scr ld-scr--team${now ? ' is-now' : ''}${ahead ? '' : ' is-past'}`} aria-hidden="true">
+        <p className="ld-team-head">
+          <b>77</b>
+          <span>{t('팀 라디오', 'Team radio')}</span>
+          <i>{now ? t('긴급, 바로', 'Urgent, at once') : t('일반, 직선에서', 'On the straight')}</i>
+        </p>
+        <div className="ld-team-voice" key={call}>
+          {VOICE.map((style, i) => (
+            <i key={i} style={style} />
+          ))}
+        </div>
+        <p className="ld-team-says" key={`said-${call}`}>
+          {t(ko, en)}
+        </p>
       </div>
     </div>
   );
@@ -334,6 +359,7 @@ export default function TelemetryStop({ surface, stop, near, still, turn, ...wor
       {upper}
       {lower}
       {beside}
+      {radio}
     </Shows>
   );
 }

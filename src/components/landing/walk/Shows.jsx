@@ -24,7 +24,7 @@ function Steps({ steps, step, onStep }) {
 }
 
 /**
- * The words beside a thing in a room, which are laid out alike everywhere: what it is called, three steps, the
+ * The words beside a thing in a room, which are laid out alike everywhere: what it is called, its steps if it has more than one, the
  * one at hand with what it shows on the thing, and where to go from there. `said` replaces a step's sentences
  * where the thing itself has something to say.
  */
@@ -39,7 +39,7 @@ export default function Shows({ id, here, onFocus, style, turn, onTurn, title, t
           </h2>
           {text && <p className="ld-text">{t(...text)}</p>}
         </header>
-        <Steps steps={steps} step={turn} onStep={onTurn} />
+        {steps.length > 1 && <Steps steps={steps} step={turn} onStep={onTurn} />}
         <div className="ld-show-foot">
           {/* all three lie in one place, so that what is under them never moves */}
           <div className="ld-says">

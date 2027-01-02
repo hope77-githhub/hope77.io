@@ -868,8 +868,8 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
   };
   begin();
 
-  /** Goes over to another tour, at place `at` of it. */
-  const enter = (of, at) => {
+  /** Goes over to another tour, at place `at` of it: along the ways of the building, or at once (`cut`). */
+  const enter = (of, at, cut = false) => {
     if (of === tour) return true;
     const from = standing0();
     tour = of;
@@ -880,8 +880,9 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
     look.yaw = look.pitch = look.vy = look.vp = 0;
     over.layOut();
     if (!ready) return false;
-    if (still) {
-      dissolve();
+    if (still || cut) {
+      if (!cut) dissolve();
+      flight = null;
       dirty = true;
     } else takeOff(from, poseAt(at));
     return true;

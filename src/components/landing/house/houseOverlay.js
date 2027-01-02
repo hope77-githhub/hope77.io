@@ -17,7 +17,7 @@ import { DOORS, KEPT, SPOTS, THINGS, whereIs } from './route';
  * @param {(place: object) => void} onPlace   where the words may stand at each stop, after every resize
  */
 export function createOverlay(now, onPlace) {
-  const surfaces = new Map(); // name -> { el, w, h, stop, alpha }
+  const surfaces = new Map(); // name -> { el, w, h, stop, seen, alpha }
   const labels = new Map(); // id -> element
 
   /** The corners of a live surface. Upright, the board on the wall is as wide as a phone can show it: its middle part. */
@@ -30,8 +30,8 @@ export function createOverlay(now, onPlace) {
   };
   const fit = (name, s) => {
     const q = cornersOf(name);
-    if (!q || !now.views[s.stop]) return;
-    const c = now.seenFrom(s.stop, q);
+    if (!q || !now.views[s.seen]) return;
+    const c = now.seenFrom(s.seen, q);
     if (c.some((p) => !p)) return;
     s.w = Math.max(1, Math.round(c[1][0] - c[0][0]));
     s.h = Math.max(1, Math.round(c[3][1] - c[0][1]));
@@ -159,9 +159,9 @@ export function createOverlay(now, onPlace) {
     unhang: (id, el) => {
       if (surfaces.get(id)?.el === el) surfaces.delete(id);
     },
-    /** Hangs an element on a surface of the room; `stop` is where it is looked at. */
-    hang: (id, el, { stop }) => {
-      const s = { el, w: 1, h: 1, stop, alpha: null };
+    /** Hangs an element on a surface of the room; `stop` is where it is looked at, and it is as sharp as it has to be from there, or from `seen`. */
+    hang: (id, el, { stop, seen = stop }) => {
+      const s = { el, w: 1, h: 1, stop, seen, alpha: null };
       surfaces.set(id, s);
       fit(id, s);
     },

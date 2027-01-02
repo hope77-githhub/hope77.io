@@ -44,7 +44,7 @@ const spotsOf = (r) =>
   [
     BEFORE[r.project] && { id: 'then', name: ['예전 모습', 'Before'] },
     { id: 'main', name: show(r.project).thing },
-    { id: 'wall', name: ['만든 과정', 'How it was made'] }
+    { id: 'wall', name: ['결과', 'The result'] }
   ]
     .filter(Boolean)
     .map((s) => ({ ...s, stop: r.indexOf(s.id) }));
@@ -63,9 +63,10 @@ const LIVING = HALL.indexOf('living');
  * The home page: a villa with galleries round a park by the sea, one for every project. In its hall is a desk
  * with a board of everything there is, from which one is taken to any place, and scrolling on leads from room to room all the way
  * round (see walk/tours.js). A room is a page of its own, with an address, but the walk goes on into it: `room` is the
- * project whose room the visitor is in. `planAsked` changes whenever the front of the building or the desk is asked for.
+ * project whose room the visitor is in. `planAsked` changes whenever the front of the building or the desk is asked for. While another page
+ * is read it stays, unseen (`away`), and `visit` counts how often the visitor has come back to it.
  */
-export default function Landing({ room, canEnterGarage, resume, isHere, planAsked, onDesk, onAtPlan, onEnterGarage, onOpenProject, onOpenList, onContact, onEnterRoom, onLeaveRoom }) {
+export default function Landing({ away, visit, room, canEnterGarage, resume, isHere, planAsked, onDesk, onAtPlan, onEnterGarage, onOpenProject, onOpenList, onOpenCareer, onContact, onEnterRoom, onLeaveRoom }) {
   const { t } = useLanguage();
   const [asked, setAsked] = useState(null); // what was asked for in the lounge
   const tour = room ? roomOf(room) : HALL;
@@ -76,23 +77,28 @@ export default function Landing({ room, canEnterGarage, resume, isHere, planAske
   const [begun, setBegun] = useState(() => {
     const kept = resume ? places[tour.key] : isFirstRender() ? keptPlace() / window.innerHeight : 0;
     // at a room's door there is nothing to read: straight in it begins with the whole of it
-    return { tour, at: Math.max(kept || 0, room ? tour.screensTo(WHOLE) : 0), walkIn: false, planAsked };
+    return { tour, at: Math.max(kept || 0, room ? tour.screensTo(WHOLE) : 0), walkIn: false, planAsked, visit };
   });
   let start = begun;
-  if (begun.tour !== tour) {
+  if (begun.visit !== visit) {
+    // back from another page
+    start = { tour, at: Math.max((resume && places[tour.key]) || 0, room ? tour.screensTo(WHOLE) : 0), walkIn: false, planAsked, visit };
+    setBegun(start);
+  } else if (begun.tour !== tour) {
     const walkedOut = !(places[begun.tour.key] > 0.1);
     const atDoor = room ? 0 : HALL.screensTo(begun.tour.door);
     const at = room ? 0 : planAsked !== begun.planAsked ? (planAsked.at === 'desk' ? HALL.screensTo(DESK) : 0) : walkedOut ? atDoor : (places.hall ?? atDoor);
-    start = { tour, at, walkIn: Boolean(room), planAsked };
+    start = { tour, at, walkIn: Boolean(room), planAsked, visit };
     setBegun(start);
   }
 
   // The page goes dark behind the home page.
   useEffect(() => {
+    if (away) return undefined;
     const root = document.documentElement;
     root.classList.add('ld-page');
     return () => root.classList.remove('ld-page');
-  }, []);
+  }, [away]);
 
   // The 3D garage's code is large: fetch it once the page is idle on a computer, so entering is quick.
   useEffect(() => {
@@ -181,7 +187,7 @@ export default function Landing({ room, canEnterGarage, resume, isHere, planAske
           onContact={onContact}
           onStop={(stop) => walk.goTo(stop, 0, { leap: true })}
         />
-        <LivingStop {...walk.stop('living')} asked={asked} onOpenList={onOpenList} />
+        <LivingStop {...walk.stop('living')} asked={asked} onOpenCareer={onOpenCareer} />
         {ROOMS.map((r) => (
           <DoorStop key={r.key} {...walk.stop(r.key)} room={r} warm={walk.warm} onEnter={onEnterRoom} />
         ))}
@@ -233,7 +239,7 @@ export default function Landing({ room, canEnterGarage, resume, isHere, planAske
               steps={p.steps}
               actions={
                 <button type="button" className="ld-btn ld-btn--light" onClick={() => walk.goTo(r.indexOf('wall'))}>
-                  {t('만든 과정 보기', 'How it was made')}
+                  {t('결과 보기', 'See the result')}
                 </button>
               }
             />
@@ -258,8 +264,8 @@ export default function Landing({ room, canEnterGarage, resume, isHere, planAske
   };
 
   return (
-    <div className="ld">
-      <Walk tour={tour} startAt={start.at} walkIn={start.walkIn} isHere={isHere} onPlace={onPlace} planAsked={planAsked} onDesk={onDesk} onAtPlan={onAtPlan} {...(room ? inside(tour) : hall)} />
+    <div className={`ld${away ? ' is-away' : ''}`} {...(away ? { inert: '', 'aria-hidden': true } : {})}>
+      <Walk away={away} visit={visit} tour={tour} startAt={start.at} walkIn={start.walkIn} isHere={isHere} onPlace={onPlace} planAsked={planAsked} onDesk={onDesk} onAtPlan={onAtPlan} {...(room ? inside(tour) : hall)} />
     </div>
   );
 }

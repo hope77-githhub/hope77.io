@@ -16,7 +16,7 @@ const Row = ({ name, line, when }) => (
 );
 
 /** What is opened beside the picture: the career, the certificates, and who he is. And how the visits and likes add up. */
-export default function PlanPanel({ room, onClose, onOpenList }) {
+export default function PlanPanel({ room, onClose, onOpenCareer }) {
   const { t } = useLanguage();
   useEffect(() => {
     const onKey = (e) => {
@@ -65,7 +65,7 @@ export default function PlanPanel({ room, onClose, onOpenList }) {
       )}
       {room === 'tally' && <Trend />}
       {room === 'living' && (
-        <button type="button" className="ld-link" onClick={onOpenList}>
+        <button type="button" className="ld-link" onClick={onOpenCareer}>
           {t('전체 보기', 'See all of it')}
         </button>
       )}

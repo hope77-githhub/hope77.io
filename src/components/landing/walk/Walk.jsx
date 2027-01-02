@@ -50,9 +50,10 @@ const DRAG = 6;
  * door, and goes in. `onBack` is called when he comes back to the first place of a tour that has one before it.
  * `planAsked` changes when the front of the building, or the desk in its hall (`planAsked.at`), is asked for from outside, and `onDesk` asks for the desk from a room.
  * `onAtPlan` hears whether it is the front that is on show.
+ * While another page is read the building stays as it is, unseen and at rest (`away`); `visit` changes when he comes back.
  * `children` gets what a stop needs to know, and returns the stops.
  */
-export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlace, onBack, onDesk, planAsked, onAtPlan, onDoor, heading, alt, children }) {
+export default function Walk({ away = false, visit = 0, tour, startAt = 0, walkIn = false, isHere, onPlace, onBack, onDesk, planAsked, onAtPlan, onDoor, heading, alt, children }) {
   const { t, lang } = useLanguage();
   const { theme, sun } = useTheme();
   const rootRef = useRef(null);
@@ -66,6 +67,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
   const [drawn, setDrawn] = useState(null);
   const leftBehind = useRef(null); // the last picture at the level before, until there is one at the new level
   const [inside, setInside] = useState(tour);
+  const [visited, setVisited] = useState(visit);
   let [stand, setStand] = useState(() => tour.standAt(startAt)); // the stop come to last, and the step it is at
   const at = useRef(stand.at);
   let [here, setHere] = useState(Math.round(stand.at)); // the stop the words belong to, or null on the way between two
@@ -94,28 +96,30 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
   onBackRef.current = onBack;
 
   // another tour: everything begins at the place it is entered at. This pass goes on with the new places as
-  // well, since a stop of the old tour may not exist in the new one
-  if (inside !== tour) {
+  // well, since a stop of the old tour may not exist in the new one. And so it does when he comes back from another page
+  const back = visited !== visit;
+  if (inside !== tour || back) {
     const begin = tour.standAt(startAt);
     const first = Math.round(begin.at);
     // the home in front of a door and the room behind it begin with the same picture, so nothing has to go dark in between
-    const door = (inside.key === 'hall' && here === tour.door) || (tour.key === 'hall' && first === inside.door && near === 0);
+    const door = !back && ((inside.key === 'hall' && here === tour.door) || (tour.key === 'hall' && first === inside.door && near === 0));
     setMoved(door ? 'door' : 'dark');
     setInside(tour);
+    setVisited(visit);
     setStand((stand = begin));
     setHere((here = walkIn ? null : first));
     setNear((near = first));
-    setLayout((layout = null));
+    if (inside !== tour) setLayout((layout = null));
     setLeaving((leaving = null));
-    setEntering((entering = null));
+    setEntering((entering = back && films && !filmSeen() && tour === HALL && first < DESK ? 'first' : null));
     // where the building never opened, no other room of it will
     if (engineRef.current) setFailed((failed = false));
     shown.current = [];
   }
 
   const outside = tour === HALL && near < DESK;
-  const outsideRef = useRef(outside);
-  outsideRef.current = outside;
+  const outsideRef = useRef(outside || away); // nobody sees the building
+  outsideRef.current = outside || away;
   /** What lies over the building: the front, the film that leads in, its last picture until there is something behind it, or nothing. */
   const front = outside ? (entering ? 'way' : 'front') : tour === HALL && !ready && !moved && !leftBehind.current ? 'held' : 'in';
 
@@ -195,18 +199,19 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
   }, [still, quality, pictures, mayBuild]);
   // in before it is there: the loading window lies over the last picture of the film
   useEffect(() => {
-    if (outside || ready || failed || !mayBuild) return;
+    if (away) closeBoot({ now: true });
+    if (outside || away || ready || failed || !mayBuild) return;
     openBoot(langRef.current);
     tellBoot(share.current);
-  }, [outside, ready, failed, mayBuild]);
+  }, [outside, away, ready, failed, mayBuild]);
   // as long as one is outside it is not seen, and is not drawn
   useEffect(() => {
-    engineRef.current?.rest(outside);
-    if (outside) return;
+    engineRef.current?.rest(outside || away);
+    if (outside || away) return;
     seeFilm();
     setEntering(null);
     setMayBuild(true);
-  }, [outside]);
+  }, [outside, away]);
   const pickQuality = (level) => {
     choose(level);
     if (level === quality) return;
@@ -416,10 +421,10 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
   };
   // a slow line must not keep the building waiting for the film for ever
   useEffect(() => {
-    if (mayBuild) return undefined;
+    if (mayBuild || away) return undefined;
     const timer = setTimeout(() => setMayBuild(true), 7000);
     return () => clearTimeout(timer);
-  }, [mayBuild]);
+  }, [mayBuild, away]);
   // the hand walks him: the wheel, a finger on the glass, or the arrow keys up and down
   const mayWalk = useRef(null);
   const stroke = useRef({ last: 0, from: 0, sum: 0, done: false }); // one turn of the hand: where he was when it began, and how far it has gone
@@ -498,7 +503,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
     let last = window.scrollY;
     let onward = true;
     const settle = () => {
-      if (travel.current || stride.current?.walks()) return;
+      if (!isHere() || travel.current || stride.current?.walks()) return;
       const to = tourRef.current.bound(at.current, onward);
       if (to != null) goToRef.current(to, onward ? 0 : tourRef.current.stops[to].turns - 1);
     };
@@ -514,10 +519,14 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
       clearTimeout(timer);
       window.removeEventListener('scroll', onScroll);
     };
-  }, [still]);
+  }, [still, isHere]);
+  // another page is being read: he stands where he is
+  useLayoutEffect(() => {
+    if (away) halt();
+  }, [away, halt]);
 
   // a tour begins at its place: where a project was opened from, at a door of the home, or at the door of a room
-  const came = useRef(false);
+  const came = useRef(null); // the tour he is in, and since which visit
   useEffect(() => {
     if ((!ready && !failed) || !waits.current) return;
     waits.current = false;
@@ -527,7 +536,9 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
   }, [ready, failed]);
   useLayoutEffect(() => {
     const first = !came.current;
-    came.current = true;
+    const same = came.current?.tour === tour;
+    const outOfSight = !first && came.current.visit !== visit; // he comes from another page, and not along the ways of the building
+    came.current = { tour, visit };
     further.current = false;
     gone.current = false;
     if (first && !startAt) return;
@@ -537,7 +548,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
     window.scrollTo({ top: y, behavior: 'instant' });
     pin.current = !first && !walkIn ? { y, last: performance.now(), until: performance.now() + 1200 } : null;
     const place = tour.standAt(startAt).at;
-    const seen = !first && engineRef.current?.enter(tour, inward(tour, place)) === true;
+    const seen = !first && (same ? ready : engineRef.current?.enter(tour, inward(tour, place), outOfSight) === true);
     if (!first) {
       setReady(seen);
       // what was pressed is gone with the place it was in: the keyboard goes on from here
@@ -546,9 +557,9 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
     read(true);
     waits.current = walkIn && !seen && !failed;
     if (walkIn && (seen || failed)) goTo(1, 0, seen ? { secs: WALK_IN } : { jump: true });
-    // once for every tour, when it is entered
+    // once for every tour, when it is entered, and when he comes back to it
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tour]);
+  }, [tour, visit]);
 
   // back to the desk, from wherever in the building he is
   const toDesk = () => {
@@ -568,6 +579,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
   const atDesk = tour === HALL && near === DESK;
   // stepping back shows the whole of a room again, then the desk, and then the front of the building; left and right turn the head
   useEffect(() => {
+    if (away) return undefined;
     const onKey = (e) => {
       if (!outside && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.defaultPrevented && !e.altKey && !e.metaKey && !e.ctrlKey && !e.target.closest?.('input, textarea, [role="slider"], [contenteditable]')) {
         engineRef.current?.nudge(e.key === 'ArrowLeft' ? -1 : 1);
@@ -718,7 +730,7 @@ export default function Walk({ tour, startAt = 0, walkIn = false, isHere, onPlac
     >
       <div className="ld-room" ref={stageRef} style={into} tabIndex={-1} onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onClick={onClick}>
         <canvas className="ld-room-film" key={quality} ref={canvasRef} role="img" aria-label={alt} />
-        {tour === HALL && (
+        {tour === HALL && !(away && entering) && (
           <EntryFilm
             at={front}
             waits={stopped}

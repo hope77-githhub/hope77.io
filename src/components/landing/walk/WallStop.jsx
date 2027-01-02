@@ -3,9 +3,6 @@ import { useLanguage } from '../../../context/LanguageContext';
 import { show } from './showTexts';
 import Shows from './Shows';
 
-/** Text with **strong** parts in it. */
-const Rich = ({ children }) => children.split('**').map((part, i) => (i % 2 ? <strong key={i}>{part}</strong> : part));
-
 /** Back and forth through a few things on the board. */
 function Pager({ at, of, onGo, name, box }) {
   const { t } = useLanguage();
@@ -24,64 +21,6 @@ function Pager({ at, of, onGo, name, box }) {
   );
 }
 
-/**
- * How it was worked out, turn by turn: one is open, and the others wait behind their first line. Pressing the
- * open one folds it, unless the board is so small that it shows one turn at a time.
- */
-function Path({ name, turns }) {
-  const { t } = useLanguage();
-  const [at, setAt] = useState(0);
-  const [folded, setFolded] = useState(false);
-  const pager = useRef(null);
-  const go = (i) => {
-    setFolded(i === at && !folded && pager.current.offsetParent === null);
-    setAt(i);
-  };
-  return (
-    <>
-      <h3>{t(...name)}</h3>
-      <ol className="ld-path">
-        {turns.map((turn, i) => (
-          <li key={turn.titleKo} className={i !== at ? '' : folded ? 'is-at' : 'is-at is-open'}>
-            <button type="button" aria-expanded={i === at && !folded} onClick={() => go(i)}>
-              {t(turn.titleKo, turn.titleEn)}
-            </button>
-            <p>
-              <Rich>{t(turn.textKo, turn.textEn)}</Rich>
-            </p>
-          </li>
-        ))}
-      </ol>
-      <Pager at={at} of={turns.length} onGo={go} name={t(...name)} box={pager} />
-    </>
-  );
-}
-
-/** What was made: the way the work goes through it, and the three things it does. */
-function Made({ made }) {
-  const { t } = useLanguage();
-  return (
-    <>
-      <h3>{t('만든 것', 'What I made')}</h3>
-      {made.flow && (
-        <ol className="ld-flow" aria-label={t('처리 순서', 'How the work goes through it')}>
-          {made.flow.map((f) => (
-            <li key={f.titleKo}>{t(f.titleKo, f.titleEn)}</li>
-          ))}
-        </ol>
-      )}
-      <dl className="ld-does">
-        {made.does.map((d) => (
-          <div key={d.titleKo}>
-            <dt>{t(d.titleKo, d.titleEn)}</dt>
-            <dd>{t(d.textKo, d.textEn)}</dd>
-          </div>
-        ))}
-      </dl>
-    </>
-  );
-}
-
 /** Pictures of it, pinned to the board one at a time. */
 function Shots({ shots }) {
   const { t, lang } = useLanguage();
@@ -90,7 +29,7 @@ function Shots({ shots }) {
   const title = t(shot.titleKo, shot.titleEn).replace(/^\d+\.\s*/, '');
   return (
     <>
-      <figure className="ld-photo">
+      <figure className="ld-pinned">
         <button type="button" onClick={() => setAt((at + 1) % shots.length)} aria-label={t(`${title}. 누르면 다음 화면`, `${title}. Press for the next one`)}>
           <img key={shot.src} src={(lang === 'en' && shot.srcEn) || shot.src} alt="" decoding="async" />
         </button>
@@ -123,33 +62,30 @@ function Result({ result }) {
 }
 
 /**
- * The board on a room's wall, where the project is laid out in full: how it was worked out, what was made, and
- * its pictures or what was measured. It is written on the board of the rendered room, whose colour shows through.
+ * The board on a room's wall, with what came of the project: what was measured, and pictures of it if there are any. How it was
+ * made is told on the project's own page. It is written on the board of the rendered room, whose colour shows through.
  */
 export default function WallStop({ project, surface, stop, turn, actions, ...words }) {
   const { t } = useLanguage();
-  const p = show(project);
-  const { study } = p.card;
-  const { story } = study;
+  const { study } = show(project).card;
+  const { result, made } = study.story;
   const shots = useMemo(() => study.sections.flatMap((s) => s.screenshots || []), [study]);
   const steps = [
-    { key: 'path', name: p.steps[1].name, text: [story.start.headlineKo, story.start.headlineEn] },
-    { key: 'made', name: ['만든 것', 'What I made'], text: [story.made.headlineKo, story.made.headlineEn] },
-    shots.length
-      ? { key: 'shots', name: ['화면', 'Screens'], text: [story.result.headlineKo, story.result.headlineEn] }
-      : { key: 'result', name: ['결과', 'The result'], text: [story.result.headlineKo, story.result.headlineEn] }
-  ];
+    { key: 'result', name: ['결과', 'The result'], text: [result.headlineKo, result.headlineEn] },
+    shots.length > 0 && { key: 'shots', name: ['화면', 'Screens'], text: [made.headlineKo, made.headlineEn] }
+  ].filter(Boolean);
   const face = (i, kind) => ({ className: `ld-face ld-face--${kind}${turn === i ? ' is-on' : ''}` });
   return (
-    <Shows title={['만든 과정', 'How it was made']} steps={steps} turn={turn} actions={actions} {...words}>
+    <Shows title={['결과', 'The result']} steps={steps} turn={turn} actions={actions} {...words}>
       <div className="ld-surf ld-wall" ref={surface('wall', { stop })} role="group" aria-label={t('벽 보드', 'The board on the wall')}>
-        <div {...face(0, 'path')}>
-          <Path name={p.steps[1].name} turns={story.fix.turns} />
+        <div {...face(0, 'result')}>
+          <Result result={result} />
         </div>
-        <div {...face(1, 'made')}>
-          <Made made={story.made} />
-        </div>
-        <div {...face(2, shots.length ? 'shots' : 'result')}>{shots.length ? <Shots shots={shots} /> : <Result result={story.result} />}</div>
+        {shots.length > 0 && (
+          <div {...face(1, 'shots')}>
+            <Shots shots={shots} />
+          </div>
+        )}
       </div>
     </Shows>
   );

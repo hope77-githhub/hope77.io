@@ -4,13 +4,16 @@ export const PROFILE = {
   nameKo: '장자훈',
   nameEn: 'Jahoon Jang',
   handle: 'hope77',
+  /** What he does, in the fewest words */
+  doesKo: '자동화 도구 개발자',
+  doesEn: 'Automation Tool Builder',
   roleKo: '문제 해결사 · 자동화 도구 개발자',
   roleEn: 'Problem Solver · Automation Tool Builder',
   currentKo: 'EA 코리아',
   currentEn: 'EA Korea',
   currentSince: '2025.11 –',
-  introKo: '반복 작업을 자동화해 업무 효율을 80% 높이고, 숨은 엣지 케이스를 먼저 찾습니다.',
-  introEn: 'I automate repetitive work to raise efficiency by 80% and find the edge cases people tend to miss, faster.',
+  introKo: '반복 작업을 자동화하고, 숨은 엣지 케이스를 먼저 찾습니다.',
+  introEn: 'I automate repetitive work, and find the edge cases people tend to miss.',
   email: 'bijabi99@gmail.com',
   github: 'https://github.com/hope77-githhub',
   githubLabel: 'github.com/hope77-githhub'

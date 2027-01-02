@@ -10,7 +10,7 @@ const ABOUT = [
 ];
 
 /** In the lobby: who he is, with the career on the shelf, the certificates in their frames and the portrait. `asked` is what was pressed in the picture. */
-export default function LivingStop({ here, onFocus, style, asked, onOpenList }) {
+export default function LivingStop({ here, onFocus, style, asked, onOpenCareer }) {
   const { t } = useLanguage();
   const [open, setOpen] = useState(null);
   const [was, setWas] = useState(asked);
@@ -32,7 +32,7 @@ export default function LivingStop({ here, onFocus, style, asked, onOpenList }) 
             </button>
           ))}
         </div>
-        {open && <PlanPanel room={open} onClose={() => setOpen(null)} onOpenList={onOpenList} />}
+        {open && <PlanPanel room={open} onClose={() => setOpen(null)} onOpenCareer={onOpenCareer} />}
       </div>
     </section>
   );

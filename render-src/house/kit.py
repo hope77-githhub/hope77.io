@@ -15,7 +15,7 @@ class Kit:
     def add(self, mat, P, N, UV, T, size, L):
         P, N = np.asarray(P, float), unit(np.asarray(N, float))
         if self.move is not None:
-            M, t = self.move; P = P @ M.T + t; N = N @ M.T
+            M, t = self.move; P = P @ M.T + t; N = unit(N @ M.T)
             if np.linalg.det(M) < 0: T = np.asarray(T)[:, ::-1]
         self.parts.append(dict(zone=self.zone, mat=mat, P=P, N=N, UV=np.asarray(UV, float), T=np.asarray(T, int), size=tuple(size), L=np.asarray(L, float), dens=self.dens))
     def at(self, t=(0, 0, 0), turn=0, scale=1, tilt=None):
