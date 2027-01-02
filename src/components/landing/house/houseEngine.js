@@ -206,6 +206,11 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
       out.forEach((o) => (o.visible = true));
       return drawn;
     };
+    // Three keeps a picture for every camera that ever looked into a mirror, and the pictures of each place (shoot) are taken with six new ones
+    // every time. Each look draws the mirror anew right before it is needed, so one picture does for them all
+    const pictureFor = mirror.getRenderTarget.bind(mirror);
+    const all = {};
+    mirror.getRenderTarget = () => pictureFor(all);
   }
   const signs = createSigns({ lang });
   const soil = shadeOfGround();
