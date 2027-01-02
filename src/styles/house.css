@@ -31,6 +31,121 @@
     }
 }
 
+/* ---------- in front of the building: its picture, and the film that leads in ---------- */
+
+.ld-front {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: var(--ld-room-back);
+}
+
+.ld-front.is-again {
+    animation: ld-front-in 480ms ease both;
+}
+
+.ld-front.is-off {
+    animation: none;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 480ms ease;
+}
+
+@keyframes ld-front-in {
+    from {
+        opacity: 0;
+    }
+}
+
+/* what hangs in the building is covered with it */
+.ld-walk.is-covered :is(.ld-surf, .ld-labels) {
+    opacity: 0 !important;
+    visibility: hidden !important;
+}
+
+/* laid as the building itself is at the desk, so that the one goes over into the other */
+.ld-front-film {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 20%;
+    opacity: 0;
+}
+
+.ld-front-film.is-wide {
+    object-position: 50% 50%;
+}
+
+.ld-front-film.is-on {
+    opacity: 1;
+}
+
+.is-low .ld-front-film {
+    top: 16px;
+}
+
+/* at night the moon lights the sky over the sea, too much for white words: it is a deeper blue where they stand, until they are gone */
+[data-theme='dark'] .ld-front::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgb(112, 139, 188) 0, rgb(118, 145, 192) 30%, rgb(178, 194, 220) 38%, #fff 48%);
+    mix-blend-mode: multiply;
+    transition: opacity 700ms ease;
+}
+
+[data-theme='dark'] .is-tall .ld-front::after {
+    background: linear-gradient(180deg, rgb(112, 139, 188) 0, rgb(118, 145, 192) 21%, rgb(178, 194, 220) 29%, #fff 40%);
+}
+
+[data-theme='dark'] .ld-front.is-deep::after {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 700ms ease, visibility 0s 700ms;
+}
+
+/* the building in photographs */
+.ld-photos {
+    overflow: hidden;
+}
+
+.ld-photo {
+    position: absolute;
+    overflow: hidden;
+    will-change: transform, opacity;
+}
+
+/* what is written on the walls takes their light */
+.ld-photo canvas {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform-origin: 0 0;
+    mix-blend-mode: multiply;
+}
+
+.ld-photo canvas[hidden] {
+    display: none;
+}
+
+.ld-photo img {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+/* the words in the sky stay behind when he goes in */
+.ld-stop--hero.goes-in .ld-over {
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 700ms ease, visibility 0s 700ms;
+}
+
 /* one place going over into another */
 .ld-house-over {
     position: absolute;

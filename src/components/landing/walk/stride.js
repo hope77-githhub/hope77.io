@@ -124,19 +124,21 @@ export function createStride({ screen, range, pace, onStep, onRest, onStand }) {
   };
 
   /**
-   * Listens to the hand over `root`. `may()` says whether it may move him now: true, false, or null where the scrolling is
-   * not about him at all. `onHand` hears that it moves him, and `onFinger` that a finger does, which then does not look around.
+   * Listens to the hand over `root`. `may(px)` says whether it may move him now by so many pixels: true, false, or null where the scrolling is
+   * not about him at all. Without a number a finger has come down. `onHand` hears that it moves him, and `onFinger` that a finger does, which then does not look around.
    */
   const listen = (root, { may, onHand, onFinger }) => {
     const wheel = (e) => {
       // two fingers that pinch, or that go to the side, mean something else
       if (e.defaultPrevented || e.ctrlKey || e.metaKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-      const can = may();
-      if (can == null || e.target.closest?.('[role="dialog"]') || own(e.target, root)) return;
+      if (e.target.closest?.('[role="dialog"]') || own(e.target, root)) return;
+      const px = e.deltaY * (e.deltaMode === 1 ? LINE : e.deltaMode === 2 ? screen() * 0.9 : 1);
+      const can = may(px);
+      if (can == null) return;
       e.preventDefault();
       if (!can) return;
       onHand();
-      push(e.deltaY * (e.deltaMode === 1 ? LINE : e.deltaMode === 2 ? screen() * 0.9 : 1));
+      push(px);
     };
     let finger = null;
     const down = (e) => {
@@ -172,7 +174,7 @@ export function createStride({ screen, range, pace, onStep, onRest, onStand }) {
       finger.speed += (by / dt - finger.speed) * 0.35;
       finger.at = t.clientY;
       finger.then = e.timeStamp;
-      if (!may()) return;
+      if (!may(by * TOUCH)) return;
       push(by * TOUCH);
       held = true;
     };
@@ -186,10 +188,14 @@ export function createStride({ screen, range, pace, onStep, onRest, onStand }) {
     };
     const key = (e) => {
       if (e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
-      if (!may() || e.target.closest?.('input, textarea, select, [role="slider"], [role="dialog"], [contenteditable]') || (e.target !== document.body && own(e.target, root))) return;
+      if (e.target.closest?.('input, textarea, select, [role="slider"], [role="dialog"], [contenteditable]') || (e.target !== document.body && own(e.target, root))) return;
+      const px = e.key === 'ArrowDown' ? KEY : -KEY;
+      const can = may(px);
+      if (can == null) return;
       e.preventDefault();
+      if (!can) return;
       onHand();
-      push(e.key === 'ArrowDown' ? KEY : -KEY);
+      push(px);
     };
     // the bar over the page belongs to the walk as well
     window.addEventListener('wheel', wheel, { passive: false });

@@ -10,7 +10,7 @@
 //   houseSky.js        the sky, out of photographs of a real one
 //   houseLens.js       contact shadows, the glow of the lamps, the colours of a photograph
 //   grass.js           the blades of grass round the eye
-//   houseSigns.js      what is written on its walls
+//   houseSigns.js      what is written on its walls (signTexts.js)
 //   houseDesk.js       the plan on the desk, all of wood, and deskPlan.js where everything lies on it
 //   houseEvening.js    the lit windows upstairs at night
 //   quality.js         how much of all this the graphics card is asked for
@@ -21,7 +21,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { show as projectOf } from '../walk/showTexts';
 import { shareOf } from '../walk/sunPath';
 import { DESK, HALL } from '../walk/tours';
-import { LOW, shapeOf } from '../walk/shape';
+import { shapeOf } from '../walk/shape';
 import { createLight, lightAt, softShadow, sunShadow } from './houseLight';
 import { createLens } from './houseLens';
 import { createMaterials } from './houseMaterials';
@@ -38,19 +38,14 @@ import { loadHouse } from './houseFile';
 import { createCaustics } from './houseCaustics';
 import { GROUND, HAS_LAKE, LAKE_AT, THINGS_IN_PARK, WATERLINE, WOOD, footOf, lawn, paths, sea, shadeOfGround } from './park';
 import { BACK, BAYS, END, LAKE, LAWN, PLACES, SHORE, STEP, ZONES, intoBay } from './plan';
-import { DOORS, FRONTS, KEPT, SHAPE, SPOTS, THINGS, roofed, thenOf, viewsOf, wayBetween, whereIs } from './route';
+import { createOverlay } from './houseOverlay';
+import { clamp, ease, lerp, lie as lieOf, windowOf } from './houseView';
+import { roofed, thenOf, viewsOf, wayBetween } from './route';
 
 /** What is seen of the garage through the glass at the end of the walk: a picture of the real one, by night and by day. */
 const GARAGE = import.meta.glob('../../../assets/house/garage-*.webp', { query: '?url', import: 'default', eager: true });
 
-const { clamp, lerp, smoothstep, degToRad } = THREE.MathUtils;
-/** An upright picture counts as no wider than this, as a share of the window's height; what lies beside it is seen as well. */
-const WIDEST_UPRIGHT = 0.62;
-/** Below this shape a window shows less of a wide picture, and looks at a place of its own in it. */
-const SLIM = 1.5;
-/** In a window this low the picture hangs lower by this much, out from behind the top bar: at the entrance, and further in. */
-const DROP = [16, 34];
-const HANG = 46;
+const { smoothstep, degToRad } = THREE.MathUtils;
 /** The camera follows the scroll as if on a spring that never swings over: this many seconds behind, with a mouse or trackpad and with a finger. */
 const BEHIND = [0.17, 0.1];
 /** How far one can look round from the way, in degrees: to the sides, and up or down. Past that it gives way less and less. */
@@ -74,7 +69,6 @@ const TRIED = 45;
 /** How much wider than outside the eyes are open in the middle of a room by day. */
 const INDOORS = 2.9;
 
-const ease = (u) => u * u * (3 - 2 * u);
 const soft = (u) => lerp(u, ease(u), 0.72); // a walk that neither starts nor stops with a jolt, and still follows the hand
 /**
  * How far along a way he is after a share of its scrolling. On foot that goes evenly, so that he follows the hand, and only the
@@ -113,25 +107,6 @@ class Eye extends THREE.PerspectiveCamera {
   }
 }
 
-/** The matrix that lays a w by h rectangle onto four corners (top left, top right, bottom right, bottom left). */
-function matrixOnto(w, h, [x0, y0, x1, y1, x2, y2, x3, y3]) {
-  const dx1 = x1 - x2;
-  const dx2 = x3 - x2;
-  const dy1 = y1 - y2;
-  const dy2 = y3 - y2;
-  const sx = x0 - x1 + x2 - x3;
-  const sy = y0 - y1 + y2 - y3;
-  const det = dx1 * dy2 - dx2 * dy1;
-  const g = (sx * dy2 - dx2 * sy) / det;
-  const k = (dx1 * sy - sx * dy1) / det;
-  const a = x1 - x0 + g * x1;
-  const b = x3 - x0 + k * x3;
-  const d = y1 - y0 + g * y1;
-  const e = y3 - y0 + k * y3;
-  const n = (v) => +v.toFixed(8);
-  return `matrix3d(${n(a / w)},${n(d / w)},0,${n(g / w)},${n(b / h)},${n(e / h)},0,${n(k / h)},0,0,1,0,${n(x0)},${n(y0)},0,1)`;
-}
-
 /**
  * @param {object} opts
  * @param {HTMLElement} opts.stage        the pinned screen the walk is shown on
@@ -151,8 +126,6 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
   const phone = window.matchMedia('(pointer: coarse)').matches;
   const thrifty = Boolean(navigator.connection?.saveData);
   const gone = new AbortController();
-  const surfaces = new Map(); // name -> { el, w, h, stop, alpha }
-  const labels = new Map(); // id -> element
   let W = 1; // the stage, in the page's pixels
   let H = 1;
   let shape = 'wide';
@@ -475,8 +448,8 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
     await light.fetch(null); // both ends of it, and all between
     if (disposed) return;
     turn?.half();
-    if (still) {
-      dissolve();
+    if (still || resting) {
+      if (!resting) dissolve();
       Object.assign(hour, to);
       setHour();
       return;
@@ -512,26 +485,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
   };
 
   // ------------------------------------------------------------------ where the picture lies on the stage, and what is seen
-  const aim = (at, k) => {
-    const i = clamp(Math.floor(at), 0, views.length - 2);
-    return lerp(views[i].aim[k], views[i + 1].aim[k], ease(clamp(at - i, 0, 1)));
-  };
-  /** The picture's place on the stage: as laid out for the words at each stop (as the film's was). */
-  const lie = (at) => {
-    const ratio = SHAPE[shape];
-    const boxW = shape === 'tall' ? Math.min(W, H * WIDEST_UPRIGHT) : W;
-    const low = shape === 'wide' && H <= LOW;
-    const near = aim(at, 'snug');
-    const h = lerp(Math.max(H, boxW / ratio), low ? H : Math.max(H, boxW / ratio), near);
-    const w = h * ratio;
-    const half = aim(at, 'half') * h;
-    const u = aim(at, W / H < SLIM ? 'slim' : 'u');
-    const to = shape === 'tall' ? 0.5 : Math.max(Math.min(aim(at, 'to'), 1 - (half + W * 0.025) / W), aim(at, 'words') + half / W);
-    const left = (W - boxW) / 2;
-    const x = clamp(left + boxW * to - u * w, left + boxW - w, Math.max(left, left + boxW - w));
-    const y = (H - h) * (shape === 'tall' ? 0.2 : 0.5) + (low ? lerp(...DROP, near) : 0) + (shape === 'tall' && tour !== HALL ? clamp((H - 700) / 2, 0, HANG) * clamp(at - 1, 0, 1) : 0);
-    return { x, y, w, h, left, boxW };
-  };
+  const lie = (at) => lieOf({ tour, views, shape, W, H }, at);
   /** A way through places, softly bent, of which one can ask where it is after a share of it and which way it leads there. */
   const wayOf = (points) => {
     const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)), false, 'centripetal');
@@ -577,10 +531,8 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
     const yaw = walks ? lookAlong(way, a.yaw, b.yaw, u) : turnTo(a.yaw, b.yaw, ease(f));
     const l = lie(at);
     const win = a.win.map((v, k) => lerp(v, b.win[k], u));
-    return { p, yaw, pitch: lerp(a.pitch, b.pitch, u), win: windowOf(win, l) };
+    return { p, yaw, pitch: lerp(a.pitch, b.pitch, u), win: windowOf(win, l, W, H) };
   };
-  /** What is seen through the whole stage when the picture with window `win` lies at `l`. */
-  const windowOf = ([x0, x1, y0, y1], l) => [x0 - (l.x / l.w) * (x1 - x0), x0 + ((W - l.x) / l.w) * (x1 - x0), y1 - ((H - l.y) / l.h) * (y1 - y0), y1 + (l.y / l.h) * (y1 - y0)];
   const stand = ({ p, yaw, pitch, win }, cam = eye) => {
     cam.position.set(...p);
     cam.rotation.set(degToRad(pitch), degToRad(-yaw), 0, 'YXZ');
@@ -629,110 +581,31 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
     point.set(x, y, z, 1).applyMatrix4(cam.matrixWorldInverse).applyMatrix4(cam.projectionMatrix);
     return point.w < 0.05 ? null : [(point.x / point.w / 2 + 0.5) * W, (0.5 - point.y / point.w / 2) * H, point.w];
   };
-  /** The corners of a live surface. Upright, the board on the wall is as wide as a phone can show it: its middle part. */
-  const cornersOf = (name, key = tour.key) => {
-    const q = corners[key]?.[name];
-    if (!q || name !== 'wall' || shape === 'wide') return q;
-    const k = (1 - 1.227 / 1.7) / 2;
-    const between = (a, b, t) => a.map((v, i) => lerp(v, b[i], t));
-    return [between(q[0], q[1], k), between(q[0], q[1], 1 - k), between(q[3], q[2], 1 - k), between(q[3], q[2], k)];
-  };
   const rest = new Eye(); // an eye that stands at a stop, to lay the words out by
   const seenFrom = (stop, points) => {
     rest.coordinateSystem = eye.coordinateSystem;
     stand(poseAt(stop), rest);
     return points.map((p) => p && project(rest, p));
   };
-  const fit = (name, s) => {
-    const q = cornersOf(name);
-    if (!q || !views[s.stop]) return;
-    const c = seenFrom(s.stop, q);
-    if (c.some((p) => !p)) return;
-    s.w = Math.max(1, Math.round(c[1][0] - c[0][0]));
-    s.h = Math.max(1, Math.round(c[3][1] - c[0][1]));
-    s.el.style.width = `${s.w}px`;
-    s.el.style.height = `${s.h}px`;
-    // what the window's right edge takes off it: its contents keep clear of that part
-    s.el.style.setProperty('--ld-cut', `${Math.round(clamp(Math.max(c[1][0], c[2][0]) - W, 0, s.w / 2))}px`);
-  };
-  /** For each stop: the edge of the thing looked at, which the words must not cross, and where the labels go. */
-  const layOut = () => {
-    if (!views.length) return;
-    const spots = views.map((v, n) => {
-      const l = lie(n);
-      const q = v.on && cornersOf(v.on);
-      const c = q && seenFrom(n, q);
-      const half = v.aim.half / (l.w / l.h);
-      const [from, to] = c?.every(Boolean) ? [Math.min(c[0][0], c[3][0]), Math.max(c[1][0], c[2][0])] : [l.x + (v.aim.u - half) * l.w, l.x + (v.aim.u + half) * l.w];
-      return { left: from, right: to, floor: l.y + v.floor * l.h, wall: 0 };
-    });
-    for (const [name, s] of surfaces) fit(name, s);
-    const inside = tour === HALL ? null : SPOTS[Number(tour.key.slice(1))];
-    const pins = views.map((_, n) => {
-      if (!inside || n !== 1) return {};
-      const ids = Object.keys(inside);
-      const c = seenFrom(n, ids.map((k) => inside[k]));
-      return Object.fromEntries(ids.map((k, i) => [k, c[i] && [clamp(c[i][0], 34, W - 34), c[i][1]]]).filter(([, p]) => p));
-    });
-    onPlace?.({ tour: tour.key, shape, spots, pins, w: W, h: H });
-  };
-  /** Puts every live surface where it is seen from here. */
-  const lay = () => {
-    // the board on the desk from near by, and what hangs in a room once one is inside
-    const near = flight ? false : tour === HALL ? Math.abs(shown - DESK) < 0.34 : shown > 0.55;
-    for (const [name, s] of surfaces) {
-      const q = cornersOf(name);
-      const c = q && q.map((p) => project(eye, p));
-      let alpha = c && c.every(Boolean) && near ? 1 : 0;
-      if (alpha) {
-        const flat = c.flatMap(([x, y]) => [x, y]);
-        const xs = c.map((p) => p[0]);
-        const ys = c.map((p) => p[1]);
-        // from behind, or out of sight
-        const front = (c[1][0] - c[0][0]) * (c[3][1] - c[0][1]) - (c[1][1] - c[0][1]) * (c[3][0] - c[0][0]) > 0;
-        if (!front || Math.max(...xs) < 0 || Math.max(...ys) < 0 || Math.min(...xs) > W || Math.min(...ys) > H) alpha = 0;
-        else s.el.style.transform = matrixOnto(s.w, s.h, flat);
-      }
-      if (alpha !== s.alpha) {
-        s.el.style.opacity = String(alpha);
-        s.el.style.visibility = alpha ? 'visible' : 'hidden';
-        s.alpha = alpha;
-      }
-    }
-  };
-  /** Where each thing one can go to has its name, and how near one has to be to read it. */
-  const placeOfLabel = (id) => {
-    const here = whereIs(eye.position.toArray());
-    // from outside there is nothing to name yet, and in the depth of a room neither
-    if (here === 'front' || here === 'room') return null;
-    if (KEPT[id]) return here === 'lounge' || here === 'hall' ? [KEPT[id], 11] : null;
-    if (DOORS[id]) return [DOORS[id].label, here === 'hall' || here === 'lounge' ? 0 : here === 'park' ? 30 : 24];
-    if (id === 'window') return [THINGS.window.label, here === 'end' || here === 'park' ? 30 : 12];
-    return THINGS[id] && (here === 'hall' || here === 'back') ? [THINGS[id].label, 16] : null;
-  };
-  const name = () => {
-    const taken = [];
-    // at the desk the board has all the names, and nothing may lie over it
-    const named = tour === HALL && !flight && Math.abs(shown - DESK) > 0.34;
-    const seen = [...labels].map(([id, el]) => {
-      const found = named ? placeOfLabel(id) : null;
-      const c = found && project(eye, found[0]);
-      return { el, c, far: found?.[1] };
-    });
-    // the nearest first: one that would lie over it is left out
-    seen.sort((a, b) => (a.c?.[2] ?? Infinity) - (b.c?.[2] ?? Infinity));
-    for (const { el, c, far } of seen) {
-      let on = Boolean(c && c[2] < far && c[2] > 1.6 && c[0] > 30 && c[0] < W - 30 && c[1] > 70 && c[1] < H - 20);
-      if (on) {
-        const half = (el.ldWidth ??= el.firstElementChild?.offsetWidth || 90) / 2 + 5;
-        on = !taken.some(([x, y, h]) => Math.abs(x - c[0]) < h + half && Math.abs(y - c[1]) < 36);
-        if (on) taken.push([c[0], c[1], half]);
-      }
-      if (on) el.style.transform = `translate(${c[0].toFixed(1)}px, ${c[1].toFixed(1)}px)`;
-      if (el.dataset.on !== String(on)) el.dataset.on = String(on);
-      if (on) el.style.setProperty('--far', String(clamp((c[2] - 6) / 22, 0, 1).toFixed(2)));
-    }
-  };
+  const over = createOverlay(
+    {
+      get tour() { return tour; },
+      get shape() { return shape; },
+      get views() { return views; },
+      get W() { return W; },
+      get H() { return H; },
+      get shown() { return shown; },
+      get flight() { return Boolean(flight); },
+      get ready() { return ready; },
+      get eye() { return eye.position.toArray(); },
+      corners,
+      lie,
+      project: (p) => project(eye, p),
+      seenFrom,
+      onPlan: (x, y, seen) => model?.at(x, y, seen)
+    },
+    onPlace
+  );
 
   // ------------------------------------------------------------------ one place goes over into another
   const veil = document.createElement('canvas');
@@ -814,6 +687,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
   let calm = 0;
   let running = false;
   let visible = true;
+  let resting = false; // something lies over it
   const loop = (now) => {
     raf = requestAnimationFrame(loop);
     const past = now - last;
@@ -836,8 +710,8 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
     followSun();
     reflect();
     draw();
-    lay();
-    name();
+    over.lay();
+    over.name();
     // a graphics card that cannot keep up gets fewer points
     if (!moving || past > 400) return;
     tries.sum += past;
@@ -850,7 +724,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
     tries.sum = tries.n = 0;
   };
   const run = () => {
-    const should = ready && visible && !document.hidden && !disposed;
+    const should = ready && visible && !resting && !document.hidden && !disposed;
     if (should === running) return;
     running = should;
     cancelAnimationFrame(raf);
@@ -871,7 +745,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
     views = viewsOf(tour, shape);
     ways.clear();
     size();
-    layOut();
+    over.layOut();
   };
   const seen = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
@@ -926,7 +800,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
   const rehearse = async () => {
     const [tour0, views0] = [tour, views];
     [tour, views] = [HALL, viewsOf(HALL, shape)];
-    const poses = views.map((_, i) => poseAt(i));
+    const poses = views.map((_, i) => poseAt(i)).slice(1); // from in front of it only the film is seen
     [tour, views] = [tour0, views0];
     if (tour !== HALL) poses.push(...views.map((_, i) => poseAt(i)));
     const breath = breather();
@@ -956,7 +830,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
     begun = raise(counting('house'))
       .then(async () => {
         if (disposed) return;
-        layOut();
+        over.layOut();
         camera(performance.now(), 0);
         // its programs are put together while its pictures are still on their way
         let late = true;
@@ -974,8 +848,8 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
         camera(performance.now(), 0);
         followSun();
         draw();
-        lay();
-        name();
+        over.lay();
+        over.name();
         ready = true;
         run();
         onReady?.(q.level);
@@ -994,34 +868,6 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
   };
   begin();
 
-  /** Whether the place of the stage lies in four corners seen from here. */
-  const inside = (points, x, y) => {
-    const c = points.map((p) => project(eye, p));
-    if (c.some((p) => !p)) return false;
-    const side = c.map(([x0, y0], i) => {
-      const [x1, y1] = c[(i + 1) % 4];
-      return Math.sign((x1 - x0) * (y - y0) - (y1 - y0) * (x - x0));
-    });
-    return side.every((n) => n === side[0]);
-  };
-  const thingAt = (x, y) => {
-    if (!ready || flight) return null;
-    if (tour === HALL && whereIs(eye.position.toArray()) === 'front') return FRONTS.some((q) => inside(q, x, y)) ? { stop: DESK, id: 'entry' } : null;
-    if (tour === HALL && Math.abs(shown - DESK) < 0.3) {
-      const found = model?.at(x, y, (p) => project(eye, p));
-      if (found) return found;
-    }
-    if (tour === HALL) {
-      const ids = [...Object.keys(DOORS), ...Object.keys(THINGS)].filter((id) => placeOfLabel(id) && inside((DOORS[id] || THINGS[id]).corners, x, y));
-      if (!ids.length) return null;
-      // one behind the other: the nearest
-      const far = (id) => eye.position.distanceTo(spot.set(...(DOORS[id] || THINGS[id]).label));
-      const [id] = ids.sort((a, b) => far(a) - far(b));
-      return THINGS[id] && id !== 'window' ? { stop: HALL.indexOf(id), id } : { door: id, id };
-    }
-    const found = Object.keys(corners[tour.key] || {}).find((k) => surfaces.has(k) && inside(cornersOf(k), x, y));
-    return found ? { stop: surfaces.get(found).stop, id: found } : null;
-  };
   /** Goes over to another tour, at place `at` of it. */
   const enter = (of, at) => {
     if (of === tour) return true;
@@ -1032,7 +878,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
     want = shown = at;
     speed = 0;
     look.yaw = look.pitch = look.vy = look.vp = 0;
-    layOut();
+    over.layOut();
     if (!ready) return false;
     if (still) {
       dissolve();
@@ -1074,7 +920,13 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
       });
     },
     enter,
-    thingAt,
+    /** Something lies over the picture, and it need not go on; or it is seen again. */
+    rest: (v) => {
+      resting = v;
+      dirty = true;
+      run();
+    },
+    thingAt: over.thingAt,
     warm: () => Promise.resolve(),
     /** Asks once more for what did not arrive. */
     retry: begin,
@@ -1153,26 +1005,19 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
         kept.animate([{ opacity: 1 }, { opacity: 0 }], { duration: OVER, easing: 'ease-out', fill: 'forwards' }).finished.finally(() => kept.remove());
       };
     },
-    unhang: (id, el) => {
-      if (surfaces.get(id)?.el === el) surfaces.delete(id);
-    },
-    /** Hangs an element on a surface of the room; `stop` is where it is looked at. */
-    hang: (id, el, { stop }) => {
-      const s = { el, w: 1, h: 1, stop, alpha: null };
-      surfaces.set(id, s);
-      fit(id, s);
+    unhang: over.unhang,
+    hang: (id, el, how) => {
+      over.hang(id, el, how);
       dirty = true;
     },
-    /** Gives a thing in the hall its label. */
     label: (id, el) => {
-      if (el) labels.set(id, el);
-      else labels.delete(id);
+      over.label(id, el);
       dirty = true;
     },
     /** The writing on the walls in another language. */
     write: (next) => {
       signs.write(next);
-      labels.forEach((el) => delete el.ldWidth);
+      over.renamed();
       dirty = true;
     },
     state: () => ({ tour: tour.key, want, shown, ready, flight: Boolean(flight), hour: { ...hour }, at: eye.position.toArray(), sharp: sharp[sharpStep], level: q.level, backend: renderer.backend.isWebGPUBackend ? 'webgpu' : 'webgl2', calls: renderer.info.render.drawCalls, triangles: renderer.info.render.triangles, W, H }),
@@ -1237,8 +1082,7 @@ export async function createHouse({ stage, canvas, tour: start, theme: first = '
       document.removeEventListener('visibilitychange', run);
       seen.disconnect();
       ro.disconnect();
-      surfaces.clear();
-      labels.clear();
+      over.dispose();
       veil.remove();
       shots.forEach((s) => s.target.dispose());
       blank.dispose();

@@ -6,7 +6,7 @@ import { keptPlace } from '../../utils/keepPlace';
 import { isFirstRender } from '../usePageEnter';
 import { DESK, HALL, ROOMS, roomOf } from './walk/tours';
 import { show } from './walk/showTexts';
-import Walk, { COME_IN } from './walk/Walk';
+import Walk from './walk/Walk';
 import HeroStop from './walk/HeroStop';
 import DeskStop from './walk/DeskStop';
 import EndStop from './walk/EndStop';
@@ -165,7 +165,7 @@ export default function Landing({ room, canEnterGarage, resume, isHere, planAske
             </div>
           ))}
         </div>
-        <HeroStop {...walk.stop('hero')} onDesk={() => walk.goTo(DESK, 0, { leap: true })} onWalkIn={() => walk.goTo(DESK, 0, { secs: COME_IN })} />
+        <HeroStop {...walk.stop('hero')} entering={walk.entering} goesIn={walk.goesIn} onStopped={walk.onStopped} onDesk={walk.through} onGoIn={walk.goIn} />
         <DeskStop
           {...walk.stop('desk')}
           surface={walk.surface}

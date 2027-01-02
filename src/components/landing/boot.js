@@ -111,6 +111,12 @@ export function openBoot(lang = 'ko') {
   patience = setTimeout(() => mine === turn && closeBoot(), PATIENCE);
 }
 
+/** There is nothing to wait for after all: the window that was there before the scripts goes. */
+export function skipBoot() {
+  const p = parts();
+  if (p && !on) p.el.hidden = true;
+}
+
 /** So much of the building is there, as a share of it. */
 export function tellBoot(share) {
   if (on) move(CODE + (1 - CODE) * share);

@@ -80,6 +80,8 @@ function tour(key, places) {
     /** The step stop i is at: a stop not come to yet waits at its first, and one left behind stays at its last. */
     turnOf: (stand, i) => (i < stand.stop ? stops[i].turns - 1 : i > stand.stop ? 0 : stand.turn),
 
+    /** And to come to it. */
+    startOf: (i) => stops.slice(0, i).reduce((sum, s) => sum + s.stay + s.go, 0),
     /** How far to scroll, in screens, to rest at one step of stop i. */
     screensTo: (i, turn = 0) => {
       let sum = 0;
@@ -101,7 +103,7 @@ const first = BAYS[TURN];
  * to the grass before the sea, back along the galleries on the left, and into the villa again.
  */
 export const HALL = tour('hall', [
-  { id: 'hero', kind: 'hero', stay: 0.12, go: 1.6 },
+  { id: 'hero', kind: 'hero', stay: 0.12, go: 0.6 }, // the way in is a film (EntryFilm.jsx), and no scrolling
   { id: 'desk', kind: 'desk', stay: 0.24, ...walk(6.5) },
   { id: 'living', kind: 'living', stay: 0.2, ...walk(BAYS[0].axis + Math.abs(BAYS[0].z) + 13) },
   ...doors.slice(0, TURN),

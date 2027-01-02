@@ -27,14 +27,23 @@
 </head>
 <body>
     <div id="root"></div>
-    <!-- The loading window over the home, there before the scripts are (src/components/landing/boot.js) -->
+    <!-- The loading window over the home, there before the scripts are (src/components/landing/boot.js): in a room, or where one was inside already. In front of the building there is its picture, and the film that leads in -->
     <div class="boot" id="boot" role="dialog" aria-modal="true" aria-labelledby="boot-name" tabindex="-1" hidden>
         <div class="boot-card">
             <p><span class="boot-name" id="boot-name">불러오는 중</span><span class="boot-count" aria-hidden="true"></span></p>
             <div class="boot-bar" role="progressbar" aria-labelledby="boot-name" aria-valuemin="0" aria-valuemax="100"><i></i></div>
         </div>
     </div>
-    <script>if (/^(#\/?|#\/room.*)?$/.test(location.hash)) document.getElementById('boot').hidden = false;</script>
+    <script>
+        (function () {
+            var hash = location.hash, inside = /^#\/room/.test(hash);
+            try {
+                var how = performance.getEntriesByType('navigation')[0].type, place = JSON.parse(sessionStorage.getItem('hope77.place'));
+                inside = inside || (/^(#\/?)?$/.test(hash) && how !== 'navigate' && place.hash === hash && place.y > innerHeight / 2);
+            } catch (e) {}
+            if (inside) document.getElementById('boot').hidden = false;
+        })();
+    </script>
     <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>

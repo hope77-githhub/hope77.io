@@ -296,11 +296,6 @@ export const THINGS = {
   window: { label: [END.x, 2.5, BACK + 0.1], corners: [[-3.1, 2.8], [3.1, 2.8], [3.1, 0], [-3.1, 0]].map(([x, y]) => [END.x + x, y, BACK + 0.1]) },
   desk: { label: [PLAN_AT.x, 2.05, PLAN_AT.z], corners: [[-0.65, 1.66], [3.35, 1.66], [3.35, 0], [-0.65, 0]].map(([x, y]) => [x, y, -0.55]) }
 };
-/** The villa's front as it is seen from outside. */
-export const FRONTS = [
-  [[-VILLA.x, 7, VILLA.z], [VILLA.x, 7, VILLA.z], [VILLA.x, 0, VILLA.z], [-VILLA.x, 0, VILLA.z]],
-  [[-VILLA.x, 7, -VILLA.z], [-VILLA.x, 7, VILLA.z], [-VILLA.x, 0, VILLA.z], [-VILLA.x, 0, -VILLA.z]]
-];
 /** In the lounge: the shelf of the career, the certificates in their frames, and the portrait. */
 export const KEPT = Object.fromEntries(Object.entries({ career: [7.7, 1.42, 0], certs: [4.93, 2.3, -3.4], about: [4.4, 2.42, 3.3] }).map(([k, p]) => [k, intoBay(LOUNGE, p)]));
 /** The things in a room that have a label. */

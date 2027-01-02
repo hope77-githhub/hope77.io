@@ -1,0 +1,9 @@
+// The wooden plan on the desk and the lamps of the park, as the page builds them, for film.py (extras.json.gz).
+//   Open the page with ?walk=1 on a computer, go to the desk, run this in the browser's console, and save what it gives as extras.json; then gzip -9 extras.json
+(() => { const d = window.__walk.debug; const kinds = new Map(['veneer', 'plain'].map((k) => [d.stuff.of(k, { zone: 'desk', part: 'villa' }), k])); kinds.set(d.stuff.lamp, 'lamp'); const out = [];
+const b64 = (a) => { const u = new Uint8Array(a.buffer, a.byteOffset, a.byteLength); let t = ''; for (let i = 0; i < u.length; i += 32768) t += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(t); };
+const plain = (a, n) => { const o = new Float32Array(a.count * n); for (let i = 0; i < a.count; i++) for (let k = 0; k < n; k++) o[i * n + k] = a.getComponent(i, k); return o; };
+d.scene.updateMatrixWorld(true);
+d.scene.traverse((o) => { if (!o.isMesh) return; const g = o.geometry; const isPlan = o.parent !== d.scene; const isLamp = o.parent === d.scene && o.isInstancedMesh && o.count < 200 && !g.index?.count !== undefined && !!g.attributes.paint && (g.userData.lamp || g.attributes.position.count < 3000) && !g.attributes.uv2; if (!(isPlan || isLamp || o.material === d.stuff.lamp) || !o.visible) return;
+  out.push({ plan: isPlan, kind: kinds.get(o.material) || 'other', m: o.matrixWorld.toArray(), at: o.isInstancedMesh ? b64(new Float32Array(o.instanceMatrix.array)) : null, n: o.isInstancedMesh ? o.count : 1, P: b64(plain(g.attributes.position, 3)), N: b64(plain(g.attributes.normal, 3)), C: g.attributes.paint ? b64(plain(g.attributes.paint, 4)) : null, I: g.index ? b64(new Uint32Array(g.index.array)) : null }); });
+const halo = d.scene.children.find((o) => o.material === d.stuff.halo); return JSON.stringify({ out, halo: halo ? Array.from(halo.geometry.attributes.place.array) : [] }); })()

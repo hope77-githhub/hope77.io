@@ -12,7 +12,10 @@
 //   soft     with how many looks the edge of a shadow is drawn that grows wider the further off is what throws it (0: alike everywhere)
 //   lens     what a camera does to a picture: contact shadows in `gaps` looks a point, light that is thrown on in `bounce` directions, shafts of light in the
 //            air in `shafts` steps, and what moves past smeared in `smear` looks; the glow round lamps and the film are always there
-export const LEVELS = ['low', 'medium', 'high'];
+//
+// Before all of them comes 'photo': the building is not drawn at all, but shown in photographs of every place (housePhotos.js). That is what a phone
+// or a tablet gets by itself: it has neither the memory nor the strength to spare.
+export const LEVELS = ['photo', 'low', 'medium', 'high'];
 
 const SETTINGS = {
   low: { sharp: 1.25, shadow: 2048, lake: 0, floor: 0, light: 1, probe: 128, leaves: 0.8, grass: 0, soft: 0, lens: null },
@@ -40,6 +43,9 @@ export const choose = (level) => {
     // private mode: it holds until the page is left
   }
 };
+
+/** Whether what was chosen means photographs on this device. */
+export const inPictures = (asked) => asked === 'photo' || (asked === 'auto' && (window.matchMedia('(pointer: coarse)').matches || Boolean(navigator.connection?.saveData)));
 
 /**
  * The name of the graphics card, as far as the browser tells it. The new way to the card (WebGPU) only tells its family, as in "amd rdna-4",
@@ -78,7 +84,7 @@ function fitting(renderer) {
 
 /** What to draw with: the level asked for, or the one that fits. */
 export function settingsFor(asked, renderer) {
-  const level = LEVELS.includes(asked) ? asked : fitting(renderer);
+  const level = SETTINGS[asked] ? asked : fitting(renderer);
   const hand = window.matchMedia('(pointer: coarse)').matches || Math.min(window.innerWidth, window.innerHeight) < 600;
   const thrifty = Boolean(navigator.connection?.saveData);
   const out = { level, ...SETTINGS[level], ...(hand && level === 'low' && !thrifty ? IN_HAND : {}) };
